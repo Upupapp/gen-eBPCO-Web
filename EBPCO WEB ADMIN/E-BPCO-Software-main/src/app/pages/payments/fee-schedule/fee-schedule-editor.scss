@@ -1,0 +1,562 @@
+@use '../../../shared/styles/tokens' as *;
+
+.fse-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(20, 20, 30, 0.45);
+}
+
+.fse {
+  display: flex;
+  flex-direction: column;
+  width: min(1120px, 100%);
+  max-height: min(92vh, 900px);
+  background: $color-surface;
+  border-radius: $radius-xl;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.2);
+  text-align: left;
+  overflow: hidden;
+}
+
+// ---- Header and steps -------------------------------------------------------
+
+.fse-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.4rem 1.75rem 0.6rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.3rem;
+    color: $color-ink-900;
+  }
+}
+
+.fse-sub {
+  margin: 0.3rem 0 0;
+  font-size: 0.88rem;
+  color: $color-ink-400;
+}
+
+.fse-close {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  font-size: 1.1rem;
+  color: $color-ink-300;
+  cursor: pointer;
+  padding: 0.25rem 0.4rem;
+  border-radius: $radius-sm;
+
+  &:hover {
+    background: $color-bg-muted;
+  }
+}
+
+.fse-steps {
+  display: flex;
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0.4rem 1.75rem 0.9rem;
+  list-style: none;
+  border-bottom: 1px solid $color-border;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: $color-ink-200;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .is-current {
+    color: $color-brand-600;
+  }
+
+  .is-done {
+    color: $color-ink-500;
+  }
+}
+
+.fse-step-no {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: $color-bg-muted;
+  font-size: 0.75rem;
+
+  .is-current & {
+    background: $color-brand-600;
+    color: #fff;
+  }
+
+  .is-done & {
+    background: $color-success-bg;
+    color: $color-success;
+  }
+}
+
+// ---- Body ---------------------------------------------------------------------
+
+.fse-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.1rem 1.75rem 1.25rem;
+}
+
+.fse-howto {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem 0.75rem 2rem;
+  border-radius: $radius-md;
+  background: $color-info-bg-soft;
+  color: $color-ink-600;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.fse-fill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+  font-size: 0.85rem;
+
+  select {
+    border: 1px solid $color-border-strong;
+    border-radius: $radius-sm;
+    padding: 0.45rem 0.55rem;
+    font: inherit;
+    color: $color-ink-700;
+  }
+}
+
+.fse-fill-label {
+  font-weight: 600;
+  color: $color-ink-500;
+}
+
+.fse-peso-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid $color-border-strong;
+  border-radius: $radius-sm;
+  padding: 0 0.55rem;
+  color: $color-ink-300;
+
+  input {
+    width: 7rem;
+    border: 0;
+    padding: 0.45rem 0;
+    font: inherit;
+    color: $color-ink-700;
+    outline: none;
+  }
+
+  &:focus-within {
+    border-color: $color-brand-600;
+  }
+}
+
+// ---- The fee grid ---------------------------------------------------------------
+
+.fse-grid-wrap {
+  overflow: auto;
+  border: 1px solid $color-border-strong;
+  border-radius: $radius-md;
+}
+
+.fse-grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+
+  th,
+  td {
+    padding: 0.35rem 0.4rem;
+    border-bottom: 1px solid $color-border;
+    white-space: nowrap;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 0.6rem 0.4rem;
+    background: $color-bg-subtle;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: $color-ink-400;
+    text-align: right;
+  }
+
+  tbody th {
+    font-weight: 600;
+    color: $color-ink-700;
+    text-align: left;
+  }
+
+  tbody tr:last-child th,
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+}
+
+.fse-type {
+  padding-left: 0.85rem !important;
+  text-align: left !important;
+  min-width: 12rem;
+}
+
+// The permit type stays in view while the fee columns scroll on a narrow screen.
+.fse-grid th.fse-type {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: $color-surface;
+  box-shadow: 1px 0 0 $color-border;
+}
+
+.fse-grid thead th.fse-type {
+  z-index: 2;
+  background: $color-bg-subtle;
+}
+
+.fse-total {
+  padding-right: 0.85rem !important;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: $color-ink-900;
+  background: $color-bg-subtle;
+}
+
+.fse-group th {
+  padding: 0.7rem 0.85rem 0.45rem !important;
+  background: $color-bg-muted;
+  font-size: 0.78rem;
+  color: $color-ink-500 !important;
+
+  span {
+    margin-left: 0.4rem;
+    font-weight: 400;
+    color: $color-ink-300;
+  }
+}
+
+.fse-row-missing th,
+.fse-row-missing td,
+.fse-grid .fse-row-missing th.fse-type {
+  background: $color-danger-bg-soft;
+}
+
+.fse-row-error {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: $color-danger;
+}
+
+.fse-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  min-width: 6.2rem;
+  border: 1px solid $color-border-strong;
+  border-radius: $radius-sm;
+  padding: 0 0.4rem;
+  background: $color-surface;
+
+  input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    padding: 0.4rem 0;
+    background: transparent;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    color: $color-ink-700;
+    outline: none;
+  }
+
+  &:focus-within {
+    border-color: $color-brand-600;
+    box-shadow: 0 0 0 3px $color-brand-focus-ring;
+  }
+
+  &.is-changed {
+    background: $color-warning-bg;
+    border-color: #f2c94c;
+  }
+
+  &.is-added {
+    background: $color-success-bg-soft;
+    border-color: #86d9a3;
+  }
+
+  &.is-removed {
+    background: $color-bg-muted;
+    border-style: dashed;
+  }
+
+  &.is-invalid {
+    background: $color-danger-bg-soft;
+    border-color: $color-danger;
+  }
+}
+
+.fse-peso {
+  font-size: 0.78rem;
+  color: $color-ink-100;
+}
+
+.fse-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 0.55rem;
+  font-size: 0.76rem;
+  color: $color-ink-300;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .sw {
+    display: inline-block;
+    width: 0.85rem;
+    height: 0.85rem;
+    border-radius: 0.2rem;
+    border: 1px solid $color-border-strong;
+
+    &.is-changed {
+      background: $color-warning-bg;
+      border-color: #f2c94c;
+    }
+    &.is-added {
+      background: $color-success-bg-soft;
+      border-color: #86d9a3;
+    }
+    &.is-removed {
+      background: $color-bg-muted;
+      border-style: dashed;
+    }
+  }
+}
+
+.fse-problems {
+  margin-top: 0.9rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid $color-brand-border;
+  border-radius: $radius-md;
+  background: $color-danger-bg-soft;
+  color: $color-ink-700;
+  font-size: 0.85rem;
+  line-height: 1.5;
+
+  p {
+    margin: 0;
+  }
+
+  p + p {
+    margin-top: 0.35rem;
+  }
+}
+
+// ---- Step 2 ------------------------------------------------------------------------
+
+.fse-section {
+  margin-bottom: 1.25rem;
+
+  h3 {
+    margin: 0 0 0.6rem;
+    font-size: 0.95rem;
+    color: $color-ink-900;
+  }
+}
+
+.fse-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem 1.25rem;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.fse-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.82rem;
+
+  > span {
+    font-weight: 700;
+    color: $color-ink-600;
+  }
+
+  input {
+    border: 1px solid $color-border-strong;
+    border-radius: $radius-sm;
+    padding: 0.55rem 0.7rem;
+    font: inherit;
+    font-size: 0.9rem;
+    color: $color-ink-700;
+
+    &:focus-visible {
+      outline: none;
+      border-color: $color-brand-600;
+    }
+  }
+
+  small {
+    color: $color-ink-300;
+    font-size: 0.76rem;
+  }
+
+  &--wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.fse-changes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.86rem;
+  color: $color-ink-600;
+
+  > li {
+    padding: 0.55rem 0.8rem;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+
+    & + li {
+      margin-top: 0.4rem;
+    }
+  }
+
+  ul {
+    margin: 0.25rem 0 0;
+    padding-left: 1.1rem;
+  }
+
+  s {
+    color: $color-ink-200;
+  }
+}
+
+.fse-muted {
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
+  color: $color-ink-400;
+}
+
+.fse-effect ul {
+  margin: 0;
+  padding: 0.7rem 1rem 0.7rem 2rem;
+  border-radius: $radius-md;
+  background: $color-warning-bg-soft;
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: $color-ink-600;
+}
+
+.fse-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: $color-ink-700;
+  cursor: pointer;
+
+  input {
+    margin-top: 0.2rem;
+    accent-color: $color-brand-600;
+  }
+}
+
+// ---- Footer --------------------------------------------------------------------------
+
+.fse-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.85rem 1.75rem;
+  border-top: 1px solid $color-border;
+  background: $color-bg-subtle;
+}
+
+.fse-count {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: $color-ink-400;
+}
+
+.fse-actions {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.fse-btn {
+  border-radius: $radius-md;
+  padding: 0.55rem 1.1rem;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  &--primary {
+    background: $color-brand-600;
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      background: $color-brand-700;
+    }
+  }
+
+  &--ghost {
+    background: $color-surface;
+    border-color: $color-border-strong;
+    color: $color-ink-600;
+
+    &:hover:not(:disabled) {
+      border-color: $color-ink-200;
+    }
+  }
+
+  &--link {
+    background: none;
+    padding-inline: 0.4rem;
+    color: $color-info;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}

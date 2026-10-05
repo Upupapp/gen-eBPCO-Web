@@ -1242,3 +1242,70 @@ h3 {
     font-weight: 400;
   }
 }
+
+// ---- Fee Schedule tab -------------------------------------------------------
+
+.fee-current {
+  margin-bottom: 1.75rem;
+}
+
+.fee-current-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+
+  h3 {
+    margin: 0;
+    font-size: 1.05rem;
+    color: $color-ink-900;
+  }
+}
+
+.fee-meta {
+  margin: 0.25rem 0 0.6rem;
+  font-size: 0.85rem;
+  color: $color-ink-400;
+}
+
+.fee-next {
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: $radius-md;
+  background: $color-info-bg-soft;
+  color: $color-info-700;
+  font-size: 0.85rem;
+}
+
+.fee-howto {
+  margin-bottom: 0.9rem;
+  font-size: 0.85rem;
+  color: $color-ink-600;
+
+  summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: $color-info;
+  }
+
+  ul {
+    margin: 0.5rem 0 0;
+    padding: 0.7rem 1rem 0.7rem 2rem;
+    border-radius: $radius-md;
+    background: $color-bg-subtle;
+    line-height: 1.6;
+  }
+}
+
+.fee-history-title {
+  margin: 0;
+  font-size: 1rem;
+  color: $color-ink-900;
+}
+
+.fee-expanded {
+  padding: 0.75rem !important;
+  background: $color-bg-subtle;
+}

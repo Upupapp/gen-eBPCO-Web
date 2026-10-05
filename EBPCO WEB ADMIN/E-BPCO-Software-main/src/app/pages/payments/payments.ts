@@ -20,7 +20,6 @@ import { PayrollStaffMember } from '../../core/domain/payroll.model';
 import { SessionService } from '../../core/session/session.service';
 import { ACTION_PERMISSIONS } from '../../core/session/permissions';
 import { NavigationHistory } from '../../core/session/navigation-history';
-import { ALL_PERMIT_TYPES, PermitType } from '../../core/domain/permit.model';
 import {
   StaffApplicationsApi,
   type ApplicationPaymentRow,
@@ -37,7 +36,6 @@ import {
 import {
   StaffFeeConfigApi,
   FeeSchedule,
-  FeeScheduleEntry,
   PaymentMethodConfig,
 } from '../../core/api/staff-fee-config.api';
 import { QueueLoadNotice } from '../../shared/queue-load-notice/queue-load-notice';
@@ -45,6 +43,9 @@ import { DocumentPreview } from '../../shared/document-preview/document-preview'
 import { ApplicantPhotoService } from '../../shared/avatar/applicant-photo.service';
 import { onTick } from '../../core/session/live-refresh';
 import { officialReceiptProblem } from '../../core/domain/official-receipt';
+import { formatDocDate } from '../../shared/generated-document/doc-format';
+import { FeeScheduleEditor } from './fee-schedule/fee-schedule-editor';
+import { FeeScheduleTable } from './fee-schedule/fee-schedule-table';
 
 type PaymentsTab = 'transactions' | 'fee-schedule' | 'configuration';
 type ConfigSubTab = 'payment-methods' | 'bank-information' | 'payroll';
@@ -123,6 +124,8 @@ interface PaymentRow {
     ConfirmDialog,
     OverlayModule,
     DocumentPreview,
+    FeeScheduleEditor,
+    FeeScheduleTable,
   ],
   templateUrl: './payments.html',
   styleUrl: './payments.scss',
@@ -942,7 +945,6 @@ export class Payments {
   // Fee Schedule tab — GET/POST /staff/config/fee-schedules
   // ============================================================
 
-  protected readonly permitTypeOptions = ALL_PERMIT_TYPES;
   protected readonly schedulesLoading = signal(false);
   protected readonly schedulesUnavailable = signal(false);
   protected readonly schedulesError = signal<string | null>(null);
@@ -971,99 +973,21 @@ export class Payments {
     this.expandedScheduleVersion.update((current) => (current === version ? null : version));
   }
 
-  // ---- Publishing a new schedule (minimal: build entries one at a time) --
+  // ---- Changing fees: see fee-schedule/fee-schedule-editor.ts --------------
 
-  protected readonly showPublishForm = signal(false);
-  protected publishForm = { version: '', effectiveFrom: '', publishedBy: '' };
-  protected readonly publishEntries = signal<FeeScheduleEntry[]>([]);
-  protected newEntry: { permitType: PermitType; line: FeeLine; amount: string; basis: string } = {
-    permitType: ALL_PERMIT_TYPES[0],
-    line: 'filing',
-    amount: '',
-    basis: '',
-  };
+  protected readonly formatDocDate = formatDocDate;
+  protected readonly showFeeEditor = signal(false);
+  protected readonly feeScheduleInForce = computed(() => this.schedules().find((s) => s.status === 'In force') ?? null);
+  protected readonly feeScheduleScheduled = computed(() => this.schedules().find((s) => s.status === 'Scheduled') ?? null);
 
-  protected openPublishForm(): void {
+  protected openFeeEditor(): void {
     if (!this.canConfigurePayments()) return;
-    this.publishForm = { version: '', effectiveFrom: new Date().toISOString().slice(0, 10), publishedBy: '' };
-    this.publishEntries.set([]);
-    this.showPublishForm.set(true);
+    this.showFeeEditor.set(true);
   }
 
-  protected cancelPublishForm(): void {
-    this.showPublishForm.set(false);
-  }
-
-  protected addPublishEntry(): void {
-    const pesos = Number(this.newEntry.amount);
-    if (!Number.isFinite(pesos) || pesos < 0) {
-      this.toast.error('Enter a valid, non-negative amount.');
-      return;
-    }
-    if (!this.newEntry.basis.trim()) {
-      this.toast.error('Name the ordinance or issuance this line rests on.');
-      return;
-    }
-    const entry: FeeScheduleEntry = {
-      permitType: this.newEntry.permitType,
-      line: this.newEntry.line,
-      amountCentavos: Math.round(pesos * 100),
-      basis: this.newEntry.basis.trim(),
-    };
-    this.publishEntries.update((rows) => [
-      ...rows.filter((r) => !(r.permitType === entry.permitType && r.line === entry.line)),
-      entry,
-    ]);
-    this.newEntry = { ...this.newEntry, amount: '', basis: '' };
-  }
-
-  protected removePublishEntry(entry: FeeScheduleEntry): void {
-    this.publishEntries.update((rows) =>
-      rows.filter((r) => !(r.permitType === entry.permitType && r.line === entry.line)),
-    );
-  }
-
-  protected async confirmPublish(): Promise<void> {
-    if (!this.canConfigurePayments()) return;
-    const { version, effectiveFrom, publishedBy } = this.publishForm;
-    if (!version.trim() || !effectiveFrom || !publishedBy.trim()) {
-      this.toast.error('Version, effective date, and the authorizing ordinance/issuance are all required.');
-      return;
-    }
-    if (this.publishEntries().length === 0) {
-      this.toast.error('Add at least one fee line before publishing.');
-      return;
-    }
-    // `feeConfigApi.publish()` only ever REJECTS for something that isn't an
-    // `ApiError` at all (a genuine network failure, a non-Problem-Details
-    // response) — its own catch block turns every real HTTP refusal,
-    // including this one, into a resolved `{kind:'refused', message}`. That
-    // rejection path had nothing here to catch it: an uncaught rejection is
-    // silent to a user (Angular only logs it to the console), which is
-    // exactly the "no toast, no inline error, nothing" symptom a past-date
-    // Effective From produced — the server's own clear, helpful refusal
-    // reason was being computed and then never given anywhere to land.
-    try {
-      const result = await this.feeConfigApi.publish({
-        version: version.trim(),
-        effectiveFrom,
-        publishedBy: publishedBy.trim(),
-        entries: this.publishEntries(),
-      });
-      if (result.kind === 'done') {
-        this.toast.success(`Fee schedule "${result.schedule.version}" published.`);
-        this.showPublishForm.set(false);
-        await this.loadSchedules();
-        return;
-      }
-      this.toast.error(
-        result.kind === 'unavailable' ? 'This deployment cannot publish a fee schedule yet.' : result.message,
-      );
-    } catch (error) {
-      this.toast.error(
-        error instanceof Error && error.message !== '' ? error.message : 'That could not be published. Try again.',
-      );
-    }
+  protected async onFeeSchedulePublished(): Promise<void> {
+    this.showFeeEditor.set(false);
+    await this.loadSchedules();
   }
 
   // ============================================================

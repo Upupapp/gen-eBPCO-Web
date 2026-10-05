@@ -1,0 +1,240 @@
+<div class="fse-backdrop" (click)="close()">
+  <div
+    class="fse"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="fse-title"
+    (click)="$event.stopPropagation()"
+    (keydown.escape)="close()"
+  >
+    <header class="fse-head">
+      <div>
+        <h2 id="fse-title">Change fees</h2>
+        <p class="fse-sub">
+          @if (base(); as b) {
+            Starting from version <strong>{{ b.version }}</strong>, the fees
+            {{ b.status === 'Scheduled' ? 'scheduled from ' + date(b.effectiveFrom) : 'in force now' }}.
+          } @else {
+            No fee schedule has been published yet. Enter the fees for each permit type.
+          }
+        </p>
+      </div>
+      <button type="button" class="fse-close" aria-label="Close" (click)="close()">✕</button>
+    </header>
+
+    <ol class="fse-steps" aria-label="Steps">
+      <li [class.is-current]="step() === 'fees'" [class.is-done]="step() === 'review'">
+        <span class="fse-step-no">1</span> Set the fees
+      </li>
+      <li [class.is-current]="step() === 'review'">
+        <span class="fse-step-no">2</span> Review and publish
+      </li>
+    </ol>
+
+    <div class="fse-body">
+      @if (step() === 'fees') {
+        <ul class="fse-howto">
+          <li>Change only the amounts that are different. Everything else is already filled in.</li>
+          <li>Leave a box <strong>blank</strong> if that fee is not charged. Type <strong>0</strong> if a permit is free.</li>
+          <li>Changed boxes turn yellow. Hover over one to see the old amount.</li>
+        </ul>
+
+        <div class="fse-fill">
+          <span class="fse-fill-label">Same fee for every permit type:</span>
+          <select aria-label="Fee to set for every permit type" [value]="fillLine()" (change)="setFillLine($event)">
+            @for (line of lines; track line) {
+              <option [value]="line">{{ lineLabels[line] }}</option>
+            }
+          </select>
+          <span class="fse-peso-field">
+            <span aria-hidden="true">₱</span>
+            <input
+              type="text"
+              inputmode="decimal"
+              placeholder="Amount"
+              aria-label="Amount for every permit type"
+              [value]="fillAmount()"
+              (input)="fillAmount.set($any($event.target).value)"
+              (keydown.enter)="applyFill()"
+            />
+          </span>
+          <button type="button" class="fse-btn fse-btn--ghost" (click)="applyFill()">Apply</button>
+          <button type="button" class="fse-btn fse-btn--link" (click)="reset()">Undo all changes</button>
+        </div>
+
+        <div class="fse-grid-wrap">
+          <table class="fse-grid">
+            <thead>
+              <tr>
+                <th scope="col" class="fse-type">Permit type</th>
+                @for (line of lines; track line) {
+                  <th scope="col" [title]="lineLabels[line]">{{ lineShort[line] }}</th>
+                }
+                <th scope="col" class="fse-total">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.permitType; let i = $index) {
+                @if (!row.required && (i === 0 || rows()[i - 1].required)) {
+                  <tr class="fse-group">
+                    <th colspan="8" scope="colgroup">
+                      Other permit types on the current schedule
+                      <span>Not filed through eBPCO. Clear a row to drop it from the new schedule.</span>
+                    </th>
+                  </tr>
+                }
+                <tr [class.fse-row-missing]="triedNext() && rowMissing(row.permitType)">
+                  <th scope="row" class="fse-type">
+                    {{ row.permitType }}
+                    @if (triedNext() && rowMissing(row.permitType)) {
+                      <span class="fse-row-error">Needs at least one fee</span>
+                    }
+                  </th>
+                  @for (line of lines; track line) {
+                    <td>
+                      <span [class]="'fse-cell is-' + (stateOf(row.permitType, line) || 'same')">
+                        <span class="fse-peso" aria-hidden="true">₱</span>
+                        <input
+                          type="text"
+                          inputmode="decimal"
+                          [attr.aria-label]="row.permitType + ', ' + lineLabels[line]"
+                          [title]="stateOf(row.permitType, line) ? wasText(row.permitType, line) : ''"
+                          [value]="cell(row.permitType, line)"
+                          (input)="setCell(row.permitType, line, $event)"
+                        />
+                      </span>
+                    </td>
+                  }
+                  <td class="fse-total">{{ php(total(row.permitType)) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="fse-legend" aria-hidden="true">
+          <span><i class="sw is-changed"></i>Changed</span>
+          <span><i class="sw is-added"></i>New fee</span>
+          <span><i class="sw is-removed"></i>No longer charged</span>
+        </div>
+
+        @if (triedNext() && (invalid().length > 0 || missing().length > 0)) {
+          <div class="fse-problems" role="alert">
+            @if (invalid().length > 0) {
+              <p><strong>Check these amounts:</strong> {{ invalid().join('; ') }}. Use numbers only, like 500 or 1200.50.</p>
+            }
+            @if (missing().length > 0) {
+              <p>
+                <strong>{{ missing().join(', ') }}</strong>
+                {{ missing().length === 1 ? 'has' : 'have' }} no fees. Applications of that type could not be assessed.
+                Enter at least one fee, or 0 if it is free.
+              </p>
+            }
+          </div>
+        }
+      } @else {
+        <section class="fse-section">
+          <h3>About this schedule</h3>
+          <div class="fse-fields">
+            <label class="fse-field fse-field--wide">
+              <span>Which ordinance or issuance sets these fees?</span>
+              <input
+                type="text"
+                maxlength="200"
+                placeholder="e.g. Municipal Ordinance No. 2026-011"
+                [value]="ordinance()"
+                (input)="setOrdinance($event)"
+              />
+              <small>Fees you changed or added will cite it. Fees you left alone keep the ordinance they cite now.</small>
+            </label>
+            <label class="fse-field">
+              <span>When do these fees take effect?</span>
+              <input type="date" [min]="today" [value]="effectiveFrom()" (input)="setEffectiveFrom($event)" />
+              <small>Today or later.</small>
+            </label>
+            <label class="fse-field">
+              <span>Version name</span>
+              <input type="text" maxlength="40" [value]="version()" (input)="setVersion($event)" />
+              <small>A label to tell schedules apart. Orders of Payment show it.</small>
+            </label>
+          </div>
+        </section>
+
+        <section class="fse-section">
+          <h3>What changes</h3>
+          @if (changes().length === 0 && droppedTypes().length === 0) {
+            <p class="fse-muted">
+              No fee is different from version {{ base()?.version }}. Publishing still records the new ordinance and start date.
+            </p>
+          } @else {
+            <ul class="fse-changes">
+              @for (group of changeGroups(); track group.permitType) {
+                <li>
+                  <strong>{{ group.permitType }}</strong>
+                  <ul>
+                    @for (c of group.items; track c.line) {
+                      <li>
+                        {{ lineLabels[c.line] }}:
+                        @switch (c.kind) {
+                          @case ('changed') { <s>{{ php(c.before) }}</s> → <b>{{ php(c.after) }}</b> }
+                          @case ('added') { new, <b>{{ php(c.after) }}</b> }
+                          @case ('removed') { no longer charged (was {{ php(c.before) }}) }
+                        }
+                      </li>
+                    }
+                  </ul>
+                </li>
+              }
+            </ul>
+            @if (droppedTypes().length > 0) {
+              <p class="fse-muted">Dropped from the schedule: {{ droppedTypes().join(', ') }}.</p>
+            }
+          }
+        </section>
+
+        <section class="fse-section fse-effect">
+          <h3>What happens when you publish</h3>
+          <ul>
+            <li>{{ effectSentence() }}</li>
+            <li>Orders of Payment already issued keep their amounts.</li>
+            <li>A published schedule cannot be edited. To correct it, publish another one.</li>
+          </ul>
+        </section>
+
+        <label class="fse-confirm">
+          <input type="checkbox" [checked]="confirmed()" (change)="setConfirmed($event)" />
+          I checked these fees against the ordinance, and they are the fees the Municipality charges.
+        </label>
+
+        @if (triedPublish() && detailProblems().length > 0) {
+          <div class="fse-problems" role="alert">
+            @for (p of detailProblems(); track p) {
+              <p>{{ p }}</p>
+            }
+          </div>
+        }
+      }
+    </div>
+
+    <footer class="fse-foot">
+      <span class="fse-count">
+        @if (changes().length === 0) {
+          No changes yet
+        } @else {
+          {{ changes().length }} {{ changes().length === 1 ? 'fee' : 'fees' }} different
+        }
+      </span>
+      <div class="fse-actions">
+        @if (step() === 'fees') {
+          <button type="button" class="fse-btn fse-btn--ghost" (click)="close()">Cancel</button>
+          <button type="button" class="fse-btn fse-btn--primary" (click)="next()">Next: review</button>
+        } @else {
+          <button type="button" class="fse-btn fse-btn--ghost" [disabled]="publishing()" (click)="back()">Back to fees</button>
+          <button type="button" class="fse-btn fse-btn--primary" [disabled]="publishing()" (click)="publish()">
+            {{ publishing() ? 'Publishing…' : 'Publish fee schedule' }}
+          </button>
+        }
+      </div>
+    </footer>
+  </div>
+</div>

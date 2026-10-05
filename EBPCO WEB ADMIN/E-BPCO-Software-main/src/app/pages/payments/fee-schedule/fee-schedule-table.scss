@@ -1,0 +1,89 @@
+@use '../../../shared/styles/tokens' as *;
+
+:host {
+  display: block;
+}
+
+.fst-wrap {
+  overflow-x: auto;
+  border: 1px solid $color-border-strong;
+  border-radius: $radius-md;
+  background: $color-surface;
+}
+
+.fst {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+
+  th,
+  td {
+    padding: 0.55rem 0.75rem;
+    border-bottom: 1px solid $color-border;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    background: $color-bg-subtle;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: $color-ink-400;
+  }
+
+  tbody tr:last-child th,
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  tbody th {
+    font-weight: 600;
+    color: $color-ink-700;
+  }
+}
+
+.fst-num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.fst-blank {
+  color: $color-ink-100;
+}
+
+.fst-total {
+  font-weight: 700;
+  color: $color-ink-900;
+  background: $color-bg-subtle;
+}
+
+.fst-other th,
+.fst-other td {
+  color: $color-ink-300;
+}
+
+.fst-tag {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: $radius-pill;
+  background: $color-bg-muted;
+  color: $color-ink-300;
+  font-size: 0.7rem;
+  font-weight: 600;
+
+  &--warn {
+    background: $color-danger-bg;
+    color: $color-danger;
+  }
+}
+
+.fst-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.78rem;
+  color: $color-ink-300;
+}
