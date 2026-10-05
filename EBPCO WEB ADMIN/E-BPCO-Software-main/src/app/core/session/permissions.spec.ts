@@ -30,9 +30,9 @@ describe('ACTION_PERMISSIONS — payment-assessment workflow enforcement', () =>
     expect(ACTION_PERMISSIONS.adjustPayment('Payment Officer')).toBe(true);
   });
 
-  it('configurePayments (the Payments > Configuration tab, incl. fee-rule applicability edits) is Super Admin only', () => {
+  it('configurePayments (the fee schedule and the Payments > Configuration tab) is Super Admin and Administrator', () => {
     const allowed = allowedRoles(ACTION_PERMISSIONS.configurePayments);
-    expect(allowed).toEqual(['Super Admin']);
+    expect(allowed).toEqual(['Super Admin', 'Administrator']);
   });
 
   it('no role outside the ones explicitly listed can perform any payment-workflow action', () => {
@@ -179,8 +179,10 @@ describe('officer positions — which screens an officer sees', () => {
     expect(keys).toContain('user-roles');
     expect(keys).toContain('workflow');
     expect(keys).toContain('applications');
-    // Viewing is not deciding: no evaluation, payment or release screens.
+    // Viewing is not deciding: no evaluation screen.
     expect(keys).not.toContain('evaluations');
+    // Payments, for the fee schedule and payment methods (owner ruling 2026-10-06).
+    expect(keys).toContain('payments');
     // The owner's ruling: approving access requests is the super admin's alone.
     expect(keys).not.toContain('access-requests');
   });
@@ -276,8 +278,15 @@ describe('officer positions — actions follow the server scope, not the portal 
     }
   });
 
-  it('only the super admin configures payments, whatever scopes an Administrator holds', () => {
-    expect(ACTION_PERMISSIONS.configurePayments(officer(SCOPES.administrator, null, 'Administrator'))).toBe(false);
+  it('the super admin and an Administrator set fees and payment methods; the Assessor and Cashier never do', () => {
+    const administrator = officer(SCOPES.administrator, null, 'Administrator');
+    expect(ACTION_PERMISSIONS.configurePayments(administrator)).toBe(true);
     expect(ACTION_PERMISSIONS.configurePayments(superAdmin)).toBe(true);
+    expect(ACTION_PERMISSIONS.configurePayments(officer(SCOPES.assessor, null, 'Payment Officer'))).toBe(false);
+    expect(ACTION_PERMISSIONS.configurePayments(officer(SCOPES.cashier, null, 'Payment Officer'))).toBe(false);
+    // Reaching Payments gives an Administrator no payment decisions.
+    expect(ACTION_PERMISSIONS.verifyPayment(administrator)).toBe(false);
+    expect(ACTION_PERMISSIONS.approveAssessment(administrator)).toBe(false);
+    expect(ACTION_PERMISSIONS.recordPayment(administrator)).toBe(false);
   });
 });

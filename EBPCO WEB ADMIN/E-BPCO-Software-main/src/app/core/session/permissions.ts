@@ -145,7 +145,10 @@ export const NAV_MODULES: NavModule[] = [
     icon: 'wallet',
     path: '/payments',
     group: 'operations',
-    scopes: ['staff:assess', 'staff:verify-payment', 'audit:read'],
+    // `staff:administer` so an Administrator reaches the Fee Schedule and
+    // Configuration tabs (owner ruling 2026-10-06). Their other payment
+    // actions stay behind their own scopes.
+    scopes: ['staff:assess', 'staff:verify-payment', 'audit:read', 'staff:administer'],
     roles: ['Super Admin', 'Administrator', 'Payment Officer'],
   },
   {
@@ -382,9 +385,15 @@ export const ACTION_PERMISSIONS = {
   adjustPayment: action(['staff:verify-payment'], ['Super Admin', 'Administrator', 'Payment Officer']),
   generatePermit: action(['staff:approve'], ['Super Admin', 'Administrator', 'Approving Officer']),
   releasePermit: action(['staff:release'], ['Super Admin', 'Administrator', 'Releasing Officer']),
-  /** The fee schedule and payment channels — the super admin's alone (owner ruling). */
+  /**
+   * The fee schedule and payment channels: Super Admin and Administrator
+   * (`staff:administer`, the scope the server checks on both). Owner ruling
+   * 2026-10-06; until then the super admin's alone. Never the Assessor or the
+   * Cashier: the officer who computes or collects a fee must not set it.
+   */
   configurePayments: (who: Authority | StaffRole): boolean =>
-    typeof who === 'string' ? who === 'Super Admin' : who.superAdmin,
+    (typeof who !== 'string' && who.superAdmin)
+    || action(['staff:administer'], ['Super Admin', 'Administrator'])(who),
   /** Editing a permit type's required-document checklist. Anyone who can reach Permit Release may VIEW it. */
   configureRequirements: action(['staff:administer'], ['Super Admin', 'Administrator']),
 
