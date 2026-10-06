@@ -1,4 +1,4 @@
-<div class="modal-backdrop print-root" (click)="close()">
+<div class="modal-backdrop print-root" (click)="close()" (document:keydown.escape)="close()">
   <div class="doc-modal-shell" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Generated permit document">
     <div class="doc-toolbar no-print">
       <span>Permit Preview</span>

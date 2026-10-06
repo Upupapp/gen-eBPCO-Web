@@ -188,9 +188,14 @@
                 <input type="date" [min]="tomorrowIso" [(ngModel)]="orderDueDate" name="orderDueDate"
                   aria-label="Date the applicant must pay by" required />
               </label>
-              <button type="button" class="btn-primary" [disabled]="workspaceWorking() || !orderDueDate" (click)="issueOrder()">
+              <button type="button" class="btn-primary" [disabled]="workspaceWorking() || !orderDueDate" (click)="issueOrder()"
+                [attr.title]="orderDueDate ? null : 'Set the Payment due date first.'">
                 Issue Order of Payment
               </button>
+              @if (!orderDueDate) {
+                <!-- The button was disabled with nothing saying why (6 Oct 2026 live test). -->
+                <p class="due-date-hint">Set the Payment due date first; it is printed on the Order.</p>
+              }
             }
           </div>
         </div>
@@ -729,7 +734,7 @@
 }
 
 @if (proofPreview(); as proof) {
-  <div class="modal-backdrop" (click)="closeProof()">
+  <div class="modal-backdrop" (click)="closeProof()" (document:keydown.escape)="closeProof()">
     <div class="modal-box doc-preview-box" [class.doc-preview-box-real]="proof.real" (click)="$event.stopPropagation()">
       <button type="button" class="modal-close" (click)="closeProof()">&#10005;</button>
       <h2>Proof of Payment</h2>

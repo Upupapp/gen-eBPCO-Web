@@ -57,7 +57,11 @@ export type EvaluationQueueResult =
   | { readonly kind: 'failed'; readonly message: string };
 
 export type EvaluationWriteResult =
-  | { readonly kind: 'done'; readonly evaluationId: string; readonly evaluationsComplete: boolean }
+  | {
+      readonly kind: 'done'; readonly evaluationId: string; readonly evaluationsComplete: boolean;
+      /** The application's new status when the verdict also moved it (an Initial pass, a return); null when it did not. */
+      readonly status: string | null;
+    }
   | { readonly kind: 'refused'; readonly message: string }
   | { readonly kind: 'failed'; readonly message: string };
 
@@ -92,11 +96,14 @@ export class StaffEvaluationsApi {
     decision: { stage: EvaluationStage; result: EvaluationResult; remarks?: string },
   ): Promise<EvaluationWriteResult> {
     try {
-      const result = await this.api.post<{ evaluationId: string; evaluationsComplete: boolean }>(
+      const result = await this.api.post<{ evaluationId: string; evaluationsComplete: boolean; status?: string }>(
         `/staff/applications/${encodeURIComponent(applicationId)}/evaluations`,
         decision,
       );
-      return { kind: 'done', evaluationId: result.evaluationId, evaluationsComplete: result.evaluationsComplete };
+      return {
+        kind: 'done', evaluationId: result.evaluationId, evaluationsComplete: result.evaluationsComplete,
+        status: result.status ?? null,
+      };
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.status === 403 || error.status === 409 || error.status === 422) {

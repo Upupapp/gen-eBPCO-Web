@@ -886,10 +886,19 @@ export class Evaluations implements OnInit {
       // issued`, lifecycle.ts). Issuing that Order is the next act and is
       // what moves it, so say so here rather than let the officer look for
       // a status change that is not owed yet.
+      // Passing Initial at Document Verification also sends the application to
+      // evaluation (server, 2026-10-07). If that move was refused, say where it
+      // stands rather than let it look stuck, as it did in the 6 Oct live test.
+      const stillAtDocumentCheck = stage === 'Initial' && result.status === null
+        && row.row.lifecycleStatus === 'Document Verification';
       this.toast.success(
         result.evaluationsComplete
           ? `All five stages passed for ${row.applicant}'s application. Next: assess the fee — it moves to Assessed once the Order of Payment is issued.`
-          : `${row.applicant}'s application advanced past ${card.title}.`,
+          : result.status === 'Under Evaluation'
+            ? `${row.applicant}'s application passed ${card.title} and is now Under Evaluation, with the next team.`
+            : stillAtDocumentCheck
+              ? `${row.applicant}'s application passed ${card.title} but is still at Document Verification. Open it and use Action > Send to Evaluation to see what is missing.`
+              : `${row.applicant}'s application advanced past ${card.title}.`,
       );
       await this.loadQueue();
       // Re-sync selectedCard/selectedRow to the application's real new

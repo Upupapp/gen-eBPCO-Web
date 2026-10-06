@@ -1475,7 +1475,7 @@
 }
 
 @if (previewItem(); as doc) {
-  <div class="modal-backdrop" (click)="closeDocPreview()">
+  <div class="modal-backdrop" (click)="closeDocPreview()" (document:keydown.escape)="closeDocPreview()">
     <div class="modal-box doc-preview-box" [class.doc-preview-box-real]="doc.real" (click)="$event.stopPropagation()">
       <button type="button" class="modal-close" (click)="closeDocPreview()">&#10005;</button>
 

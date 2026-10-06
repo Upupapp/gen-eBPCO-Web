@@ -85,7 +85,7 @@ describe('Evaluations — record view is genuinely store-sourced (not the old Ap
         decision.remarks,
       );
       return ok
-        ? { kind: 'done', evaluationId: `TEST-${applicationId}`, evaluationsComplete: false }
+        ? { kind: 'done', evaluationId: `TEST-${applicationId}`, evaluationsComplete: false, status: null }
         : { kind: 'refused', message: 'The server refused this decision.' };
     },
   };

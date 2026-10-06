@@ -1,4 +1,4 @@
-<div class="modal-backdrop print-root" (click)="close()">
+<div class="modal-backdrop print-root" (click)="close()" (document:keydown.escape)="close()">
   <div
     class="doc-shell"
     (click)="$event.stopPropagation()"

@@ -1309,3 +1309,10 @@ h3 {
   padding: 0.75rem !important;
   background: $color-bg-subtle;
 }
+
+// Why Issue Order of Payment is disabled, said where the officer is looking.
+.due-date-hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.78rem;
+  color: $color-warning;
+}
