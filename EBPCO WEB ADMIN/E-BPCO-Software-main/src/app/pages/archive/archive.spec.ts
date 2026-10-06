@@ -25,6 +25,10 @@ const ITEMS: readonly ArchivedItem[] = [
   item({ kind: 'staff', id: 's1', title: 'Ben Reyes', subtitle: 'ben@castilla.test · evaluator', reason: 'Transferred', canRestore: false }),
   item({ kind: 'business', id: 'b1', title: 'Santos Store', subtitle: 'BN-1', reason: null }),
   item({ kind: 'requirement', id: 'r1', title: 'Fence plan', subtitle: 'Checklist: Fencing Permit', reason: null }),
+  item({
+    kind: 'citizen', id: 'c9', title: 'Kim Shen', subtitle: 'Erased account — sign-in and contact details removed',
+    archivedBy: 'The citizen', reason: 'Deleted their own account.', canRestore: false, erased: true,
+  }),
 ];
 
 function render(restore: (kind: ArchiveKind, id: string) => Promise<Write> = async () => ({ kind: 'done', detail: 'Restored.' })) {
@@ -61,8 +65,8 @@ describe('Archive', () => {
     await settle(fixture);
     const page = fixture.nativeElement as HTMLElement;
 
-    const titles = Array.from(page.querySelectorAll('.item-title')).map((el) => el.textContent?.trim());
-    expect(titles).toEqual(['E-BPCO-2026-000101', 'Ben Reyes', 'Santos Store', 'Fence plan']);
+    const titles = Array.from(page.querySelectorAll('.item-title')).map((el) => el.textContent?.replace(/\s+/g, ' ').trim());
+    expect(titles).toEqual(['E-BPCO-2026-000101', 'Ben Reyes', 'Santos Store', 'Fence plan', 'Kim Shen Erased']);
     expect(page.textContent).toContain('Joel Dimaano');
     expect(page.textContent).toContain('Duplicate filing');
     expect(page.textContent).toContain('Not recorded');
@@ -117,6 +121,18 @@ describe('Archive', () => {
     await settle(fixture);
 
     expect(toast.error).toHaveBeenCalledWith('Only a super admin can restore a staff account.');
+  });
+
+  it('lists an erased citizen account as Erased, with no way to restore it (owner request 2026-10-06)', async () => {
+    const { fixture } = render();
+    fixture.detectChanges();
+    await settle(fixture);
+    const row = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')]
+      .find((tr) => tr.textContent?.includes('Kim Shen'))!;
+    expect(row.textContent).toContain('Erased');
+    expect(row.textContent).toContain('Deleted their own account.');
+    expect(row.textContent).toContain('Cannot be restored');
+    expect(row.querySelector('button')).toBeNull();
   });
 
   it('never offers a way to delete anything', async () => {

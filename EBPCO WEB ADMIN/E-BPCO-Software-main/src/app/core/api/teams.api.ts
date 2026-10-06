@@ -40,6 +40,12 @@ export interface ArchivedItem {
   readonly archivedBy: string | null;
   readonly reason: string | null;
   readonly canRestore: boolean;
+  /**
+   * A citizen account erased on request under the Data Privacy Act: listed so
+   * the Archive accounts for it, never restorable. Absent from servers before
+   * 2026-10-06, which did not list erased accounts at all.
+   */
+  readonly erased?: boolean;
 }
 
 export type Read<T> =

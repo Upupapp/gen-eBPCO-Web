@@ -7,6 +7,8 @@
       Nothing in eBPCO is deleted — not by any officer, the super admin included. Applications, staff and citizen
       accounts, businesses, checklist documents and permit types that were set aside are kept here with who archived
       them, when and why. <strong>Restore</strong> puts one back exactly where it was.
+      The one exception is a citizen's request to erase their account under the Data Privacy Act: it is listed here
+      as <strong>Erased</strong> and cannot be restored.
     </p>
   </div>
 
@@ -88,7 +90,12 @@
                 @for (item of visible(); track item.kind + item.id) {
                   <tr>
                     <td>
-                      <span class="item-title">{{ item.title }}</span>
+                      <span class="item-title">
+                        {{ item.title }}
+                        @if (item.erased) {
+                          <span class="erased-tag">Erased</span>
+                        }
+                      </span>
                       @if (item.subtitle) {
                         <span class="item-subtitle">{{ item.subtitle }}</span>
                       }
@@ -104,7 +111,12 @@
                       }
                     </td>
                     <td class="action-cell">
-                      @if (item.canRestore) {
+                      @if (item.erased) {
+                        <span
+                          class="muted"
+                          title="The citizen's sign-in and contact details were erased under the Data Privacy Act. The account cannot be brought back; the person can register again."
+                        >Cannot be restored</span>
+                      } @else if (item.canRestore) {
                         <button
                           type="button"
                           class="btn-outline restore-btn"
