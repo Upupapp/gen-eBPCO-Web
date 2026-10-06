@@ -747,8 +747,13 @@
                       }}
                       still missing</strong
                     >
+                  } @else if (requiredAwaitingReview() > 0) {
+                    — every required document is uploaded;
+                    <strong class="missing-count"
+                      >{{ requiredAwaitingReview() }} not accepted yet</strong
+                    >. Each evaluation stage accepts the documents it checks before it can pass.
                   } @else {
-                    — all required documents resolved
+                    — every required document is accepted
                   }
                 </p>
               </div>

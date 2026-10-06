@@ -1892,6 +1892,17 @@ export class Applications {
     () => this.documentRows().filter((r) => r.required && !r.doc).length,
   );
 
+  /**
+   * Required documents uploaded but not accepted yet. The checklist said "all
+   * required documents resolved" as soon as every file was uploaded, which
+   * read as reviewed (found 2026-10-06). Documents are accepted during
+   * evaluation, by the stage that checks each one, and a stage cannot pass
+   * until its documents are accepted.
+   */
+  protected readonly requiredAwaitingReview = computed(
+    () => this.documentRows().filter((r) => r.required && r.doc && r.doc.status !== 'Accepted').length,
+  );
+
   /** The requirements catalog's own source citations for the open application's permit type — surfaced so "reference data pending confirmation" is a visible, sourced fact in the UI, not just a code comment. */
   protected readonly requirementSources = computed(() => {
     const row = this.selectedRow();
