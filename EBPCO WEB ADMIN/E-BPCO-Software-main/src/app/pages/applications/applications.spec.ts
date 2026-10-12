@@ -6,6 +6,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Applications } from './applications';
 import { StaffApplicationsApi } from '../../core/api/staff-applications.api';
 import { ApplicationStore } from '../../core/domain/application-store';
+import { PermitReleaseSessionCache } from '../../core/domain/permit-release-session-cache';
 
 /**
  * The queue-failure state, rendered.
@@ -106,5 +107,32 @@ describe('Applications — a failed queue load is visible on the list', () => {
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).not.toContain('The queue could not be loaded');
+  }, MOUNT_BUDGET);
+
+  // Live test 2026-10-12: right after generating FP-2026-000001 the panel read
+  // "Not recorded by the office" for all three, because the session cache
+  // (number and date only) was read before the record that had them.
+  it('shows the permit validity, official and office from the record even when this session generated it', async () => {
+    const fixture = mount(() => Promise.resolve({ rows: [], nextCursor: null }));
+    await fixture.whenStable();
+    const c = fixture.componentInstance as unknown as {
+      selectedRow: { set(v: unknown): void };
+      realDetail: { set(v: unknown): void };
+      permitResult(): unknown;
+    };
+    TestBed.inject(PermitReleaseSessionCache).recordPermit('APP-1', { permitNumber: 'FP-2026-000001', issuedDate: '2026-10-12' });
+    c.selectedRow.set({ id: 'APP-1' });
+    expect(c.permitResult()).toEqual({ permitNumber: 'FP-2026-000001', issuedDate: '2026-10-12' });
+
+    c.realDetail.set({
+      permit: {
+        permitNumber: 'FP-2026-000001', issuedDate: '2026-10-12', scope: 'Fence', conditions: [],
+        expiresOn: '2027-10-12', approvingOfficial: 'Engr. Antonio Salvador', approvingOffice: 'Office of the Building Official',
+      },
+    });
+    expect(c.permitResult()).toEqual({
+      permitNumber: 'FP-2026-000001', issuedDate: '2026-10-12', expiryDate: '2027-10-12',
+      approvingOfficial: 'Engr. Antonio Salvador', approvingOffice: 'Office of the Building Official',
+    });
   }, MOUNT_BUDGET);
 });

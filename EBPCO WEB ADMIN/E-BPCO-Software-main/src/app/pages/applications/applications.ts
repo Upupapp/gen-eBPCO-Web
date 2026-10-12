@@ -958,11 +958,13 @@ export class Applications {
    * (the old, fully-local mutator's own read side) is used only as the
    * seed/demo-mode fallback, never as a claim about real server state.
    *
-   * `expiryDate`/`approvingOfficial`/`approvingOffice` are `undefined` — not
-   * `null` — when this session's cache is the source, since the real
-   * `generatePermit` response carries only `permitNumber`/`issuedDate` and
-   * this portal has no route to read the rest back. The template shows that
-   * honestly rather than displaying a fabricated or seed-only value.
+   * The record comes first: it carries everything the permit prints. The
+   * session cache holds only `permitNumber`/`issuedDate` (all the generate
+   * response returns), so it covers just the moment between generating and
+   * the record's refresh. Read first, it hid the validity, official and
+   * office the Building Official had just entered: "Not recorded by the
+   * office" on all three until a reload (live test 2026-10-12,
+   * FP-2026-000001).
    */
   protected readonly permitResult = computed<{
     permitNumber: string;
@@ -973,8 +975,6 @@ export class Applications {
   } | null>(() => {
     const row = this.selectedRow();
     if (!row) return null;
-    const cached = this.sessionCache.permitFor(row.id);
-    if (cached) return { permitNumber: cached.permitNumber, issuedDate: cached.issuedDate };
     // The record itself: `GET /staff/applications/:id` carries the generated
     // permit, so a permit another officer generated — or one generated before
     // this page was reloaded — shows from the database rather than as "not
@@ -991,6 +991,8 @@ export class Applications {
         ...(real.approvingOffice ? { approvingOffice: real.approvingOffice } : {}),
       };
     }
+    const cached = this.sessionCache.permitFor(row.id);
+    if (cached) return { permitNumber: cached.permitNumber, issuedDate: cached.issuedDate };
     if (!this.store.isSeedData()) return null;
     const seedPermit = this.store.getPermit(row.id);
     return seedPermit ? { ...seedPermit } : null;
