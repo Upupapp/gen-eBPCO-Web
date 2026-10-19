@@ -1,6 +1,6 @@
 import {
-  ACTION_PERMISSIONS, ALL_STAFF_ROLES, Authority, NAV_MODULES, StaffRole, canAccessPath,
-  mayEvaluateStage, mayMove, mayOpen,
+  ACTION_PERMISSIONS, ALL_STAFF_ROLES, Authority, NAV_MODULES, StaffRole, ZONING_CLEARANCE, authorityFor,
+  canAccessPath, mayEvaluateStage, mayMove, mayOpen,
 } from './permissions';
 
 function allowedRoles(fn: (role: StaffRole) => boolean): StaffRole[] {
@@ -288,5 +288,36 @@ describe('officer positions — actions follow the server scope, not the portal 
     expect(ACTION_PERMISSIONS.verifyPayment(administrator)).toBe(false);
     expect(ACTION_PERMISSIONS.approveAssessment(administrator)).toBe(false);
     expect(ACTION_PERMISSIONS.recordPayment(administrator)).toBe(false);
+  });
+});
+
+describe('who issues a Zoning / Locational Clearance (owner ruling, 2026-10-19)', () => {
+  const zoning = officer(SCOPES.evaluator, ['Zoning']);
+  const official = officer([...SIGHT, 'staff:approve', 'staff:evaluate', 'staff:annotate'], ['Final Approval'], 'Approving Officer');
+
+  it("gives a zoning clearance's approval, Final Approval and clearance to the Zoning officer", () => {
+    const onClearance = authorityFor(zoning, ZONING_CLEARANCE);
+    expect(mayMove(onClearance, 'For Approval', 'Approved', null)).toBe(true);
+    expect(mayEvaluateStage(onClearance, 'Final Approval')).toBe(true);
+    expect(ACTION_PERMISSIONS.generatePermit(onClearance!)).toBe(true);
+  });
+
+  it('takes them from the Building Official on a zoning clearance only', () => {
+    const onClearance = authorityFor(official, ZONING_CLEARANCE);
+    expect(mayMove(onClearance, 'For Approval', 'Approved', null)).toBe(false);
+    expect(mayEvaluateStage(onClearance, 'Final Approval')).toBe(false);
+    expect(ACTION_PERMISSIONS.generatePermit(onClearance!)).toBe(false);
+
+    const onBuildingPermit = authorityFor(official, 'Building Permit');
+    expect(mayMove(onBuildingPermit, 'For Approval', 'Approved', null)).toBe(true);
+    expect(mayEvaluateStage(onBuildingPermit, 'Final Approval')).toBe(true);
+    expect(mayMove(authorityFor(zoning, 'Building Permit'), 'For Approval', 'Approved', null)).toBe(false);
+  });
+
+  it('leaves a super admin, and a session without scopes, as they are', () => {
+    expect(authorityFor(superAdmin, ZONING_CLEARANCE)).toBe(superAdmin);
+    const offline = officer([], null);
+    const noScopes: Authority = { ...offline, scopes: null };
+    expect(authorityFor(noScopes, ZONING_CLEARANCE)).toBe(noScopes);
   });
 });

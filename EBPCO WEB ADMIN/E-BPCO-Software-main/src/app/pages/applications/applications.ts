@@ -27,7 +27,7 @@ import {
 } from '../../core/domain/status.model';
 import { AuditEvent } from '../../core/domain/audit.model';
 import { SessionService } from '../../core/session/session.service';
-import { ACTION_PERMISSIONS, canAccessPath, mayMove } from '../../core/session/permissions';
+import { ACTION_PERMISSIONS, authorityFor, canAccessPath, mayMove } from '../../core/session/permissions';
 import { assignedOfficerNames, isAssignedTo } from '../../core/domain/responsibility';
 import { WorkState, teamName, workStateFor } from '../../core/domain/teams';
 import { TeamMember, TeamsApi } from '../../core/api/teams.api';
@@ -707,8 +707,9 @@ export class Applications {
   /** Detail page's "Action" menu — only the legal, currently-eligible, and role-authorized next steps from the selected row's real lifecycleStatus, per STATUS_ACTIONS above. */
   protected readonly availableStatusActions = computed(() => {
     const row = this.selectedRow();
-    const who = this.session.authority();
     if (!row) return [];
+    // As the permit type has it: a zoning clearance is the Zoning officers' to approve.
+    const who = authorityFor(this.session.authority(), row.permitType);
     return STATUS_ACTIONS.filter((a) => {
       if (!canTransition(row.lifecycleStatus, a.target)) return false;
       // Every move by the scope the server's transition table requires for it,
@@ -748,7 +749,7 @@ export class Applications {
     const row = this.selectedRow();
     if (!row) return false;
     if (!canTransition(row.lifecycleStatus, 'Approved')) return false;
-    const who = this.session.authority();
+    const who = authorityFor(this.session.authority(), row.permitType);
     if (!who || !ACTION_PERMISSIONS.approveApplication(who)) return false;
     return this.approvalBlockingDocs().length > 0;
   });
@@ -1075,7 +1076,7 @@ export class Applications {
    */
   protected readonly canGeneratePermit = computed(() => {
     const row = this.selectedRow();
-    const role = this.session.authority();
+    const role = authorityFor(this.session.authority(), row?.permitType);
     return (
       !!row &&
       !!role &&

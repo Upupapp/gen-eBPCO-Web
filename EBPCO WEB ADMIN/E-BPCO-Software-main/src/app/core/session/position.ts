@@ -112,7 +112,7 @@ export const OFFICER_POSITIONS: readonly OfficerPosition[] = [
   {
     key: 'zoning-officer', title: 'Zoning Officer', office: 'Municipal Planning and Development Office',
     roles: ['evaluator'], stages: ['Zoning'], level: 'view-edit',
-    does: 'The Zoning evaluation.',
+    does: 'The Zoning evaluation; for a Zoning / Locational Clearance, also its Final Approval, approval and the clearance itself.',
     doesNot: 'Decide any other evaluation stage.',
   },
   {
@@ -143,7 +143,7 @@ export const OFFICER_POSITIONS: readonly OfficerPosition[] = [
     key: 'building-official', title: 'Building Official', office: OBO,
     roles: ['building-official', 'evaluator'], stages: ['Final Approval'], level: 'view-edit',
     does: 'The Final Approval evaluation; approves or rejects the application and generates the permit.',
-    doesNot: 'Decide the earlier evaluation stages.',
+    doesNot: 'Decide the earlier evaluation stages, or issue a Zoning / Locational Clearance (the Zoning Officer does).',
   },
   {
     key: 'releasing-officer', title: 'Releasing Officer', office: OBO,

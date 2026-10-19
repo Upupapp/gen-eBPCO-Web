@@ -283,6 +283,32 @@ export function mayEvaluateStage(who: Authority | null, stage: string): boolean 
   return who.superAdmin || who.stages === null || who.stages.includes(stage);
 }
 
+/** The one permit type the Building Official does not issue. */
+export const ZONING_CLEARANCE = 'Zoning / Locational Clearance';
+
+/**
+ * What this officer may do on an application of `permitType` -- the server's
+ * issuing-office rule (owner ruling, 2026-10-19). A Zoning / Locational
+ * Clearance is issued by the zoning office (the MPDO's Zoning Administrator),
+ * not the Building Official: on one, approving, returning, rejecting,
+ * generating the clearance and its Final Approval stage are the Zoning
+ * officers' (an evaluator who decides the Zoning stage), and the Building
+ * Official holds none of them. Every other permit type is unchanged, and so
+ * is a super admin or a session that reported no scopes.
+ */
+export function authorityFor(who: Authority | null, permitType: string | null | undefined): Authority | null {
+  if (who === null || who.superAdmin || who.scopes === null || permitType !== ZONING_CLEARANCE) return who;
+  const stages = who.stages ?? [];
+  const decidesZoning = who.scopes.includes('staff:evaluate') && stages.includes('Zoning');
+  const scopes = who.scopes.filter((scope) => scope !== 'staff:approve');
+  const held = stages.filter((stage) => stage !== 'Final Approval');
+  return {
+    ...who,
+    scopes: decidesZoning ? [...scopes, 'staff:approve'] : scopes,
+    stages: who.stages === null ? null : stages.includes('Zoning') ? [...held, 'Final Approval'] : held,
+  };
+}
+
 /**
  * The scope each staff status move needs — the server's `lifecycle_transitions`
  * as seeded. The Workflow screen can edit that table and the server stays the

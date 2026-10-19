@@ -23,7 +23,7 @@ import { ChecklistStage, requirementsFor, stageForApplication } from '../../core
 import { departmentName } from '../../core/domain/department.model';
 import { Capabilities } from '../../core/session/capabilities';
 import { SessionService } from '../../core/session/session.service';
-import { mayEvaluateStage } from '../../core/session/permissions';
+import { ZONING_CLEARANCE, authorityFor, mayEvaluateStage } from '../../core/session/permissions';
 import { NavigationHistory } from '../../core/session/navigation-history';
 import { ViewOnlyNotice } from '../../shared/view-only-notice/view-only-notice';
 import { StaffEvaluationsApi, EvaluationQueueRow } from '../../core/api/staff-evaluations.api';
@@ -178,12 +178,24 @@ export class Evaluations implements OnInit {
    * stage, and — once assigned within the team — theirs, or they lead it.
    */
   protected mayDecideOn(row: EvalRow): boolean {
-    return this.mayDecide() && workStateFor(row.row.responsibility, this.session.worker()).canWork;
+    return this.decidesFor(row) && workStateFor(row.row.responsibility, this.session.worker()).canWork;
   }
 
   /** Why the decision buttons are off on this application, or null when they are on. */
   protected blockedReasonFor(row: EvalRow): string | null {
-    return this.decideBlockedReason() ?? workStateFor(row.row.responsibility, this.session.worker()).reason;
+    if (!this.decidesFor(row) && this.capabilities.canEdit() && row.row.permitType === ZONING_CLEARANCE
+        && this.openStage() === 'Final Approval') {
+      return 'A Zoning / Locational Clearance is issued by the Zoning Officer: its Final Approval is decided by the Zoning team.';
+    }
+    const reason = this.decidesFor(row) ? null : this.decideBlockedReason();
+    return reason ?? workStateFor(row.row.responsibility, this.session.worker()).reason;
+  }
+
+  /** The open stage is this officer's to decide on THIS application -- by its permit type (`authorityFor`). */
+  private decidesFor(row: EvalRow): boolean {
+    const stage = this.openStage();
+    return stage !== null && this.capabilities.canEdit()
+      && mayEvaluateStage(authorityFor(this.session.authority(), row.row.permitType), stage);
   }
 
   /** The officer's own stages, for "Your stage" on the cards. Every stage for a super admin. */
