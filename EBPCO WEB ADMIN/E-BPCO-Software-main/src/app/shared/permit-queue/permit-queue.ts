@@ -1,6 +1,6 @@
 import { StackedBarSegment } from '../stacked-bar-chart/stacked-bar-chart';
 import { ApplicationRecord } from '../../core/domain/application.model';
-import { ALL_PERMIT_TYPES } from '../../core/domain/permit.model';
+import { ALL_PERMIT_TYPES, RETIRED_PERMIT_TYPES } from '../../core/domain/permit.model';
 
 // Validated status palette (dataviz skill validate_palette.js — CVD
 // separation, lightness band, and chroma floor all PASS for this trio).
@@ -24,10 +24,13 @@ export interface PermitQueueRow {
  * page (Applications, Business Stages, Evaluations, Payments, Permit
  * Release) reads — so this chart's totals can never drift from what the
  * rest of the app shows. A permit type with zero applications still gets
- * a (empty) row rather than being silently dropped.
+ * a (empty) row rather than being silently dropped -- except a retired one
+ * (the FSEC and FSIC): it shows only while old applications of it remain.
  */
 export function buildPermitQueueRows(applications: readonly ApplicationRecord[]): PermitQueueRow[] {
-  return ALL_PERMIT_TYPES.map((label) => {
+  const types = ALL_PERMIT_TYPES.filter((type) =>
+    !RETIRED_PERMIT_TYPES.has(type) || applications.some((a) => a.permitType === type));
+  return types.map((label) => {
     const rows = applications.filter((a) => a.permitType === label);
     const pending = rows.filter((a) => a.status === 'Under Review').length;
     const approved = rows.filter((a) => a.status === 'Approved').length;

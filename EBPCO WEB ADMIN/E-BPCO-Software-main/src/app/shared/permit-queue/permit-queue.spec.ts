@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ApplicationStore } from '../../core/domain/application-store';
-import { ALL_PERMIT_TYPES } from '../../core/domain/permit.model';
+import { FILEABLE_PERMIT_TYPES } from '../../core/domain/permit.model';
 import { buildPermitQueueRows } from './permit-queue';
 
 // Cross-module count consistency: the permit-queue chart (Dashboard) must
@@ -15,9 +15,15 @@ describe('buildPermitQueueRows — cross-module count consistency', () => {
     store = TestBed.inject(ApplicationStore);
   });
 
-  it('has exactly one row per centralized permit type, in the same order', () => {
-    const rows = buildPermitQueueRows(store.applications());
-    expect(rows.map((r) => r.label)).toEqual(ALL_PERMIT_TYPES);
+  it('has one row per fileable permit type, in the same order, and no retired one', () => {
+    expect(buildPermitQueueRows([]).map((r) => r.label)).toEqual(FILEABLE_PERMIT_TYPES);
+  });
+
+  it('shows a retired type only while old applications of it remain', () => {
+    const withOld = store.applications().filter((a) => a.permitType === 'FSEC for Building Permit (BFP)');
+    expect(withOld.length).toBeGreaterThan(0);
+    expect(buildPermitQueueRows(withOld).map((r) => r.label)).toContain('FSEC for Building Permit (BFP)');
+    expect(buildPermitQueueRows(withOld).map((r) => r.label)).not.toContain('FSIC for Occupancy Permit (BFP)');
   });
 
   it("every row's total equals the real count of applications with that permit type", () => {
