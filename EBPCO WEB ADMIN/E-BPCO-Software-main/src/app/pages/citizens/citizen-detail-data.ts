@@ -7,7 +7,7 @@
 // have to inline: which CSS modifier class a status pill wears, and how a
 // raw audit action name reads to an officer.
 
-import { CitizenAuditEntry } from '../../core/api/staff-citizens.api';
+import { AccountVerificationStatus, CitizenAuditEntry, RegisteredAs } from '../../core/api/staff-citizens.api';
 
 /**
  * `_data-table.scss`'s `.status-pill` recognises `active`/`inactive`
@@ -44,6 +44,10 @@ const ACTIVITY_LABELS: Readonly<Record<string, string>> = {
   'profile.rectified': 'Details corrected',
   'citizen.erasure.requested': 'Erasure requested',
   'account.erased': 'Account erased',
+  // Account verification (migration 067).
+  'account.verification-submitted': 'Sent an ID for account verification',
+  'citizen.verified': 'Account verified',
+  'citizen.verification-rejected': 'ID returned to the citizen',
   'authorisation.refused': 'An action was refused (insufficient permission)',
   // `historyOf('account', citizenId)` (see citizen-directory.service.ts) pulls
   // every security-log entry against this account, not just the citizen.*
@@ -113,4 +117,105 @@ export function formatDay(iso: string): string {
 /** `null` (never verified) is shown as an explicit fact, not an empty cell. */
 export function verifiedLabel(verified: boolean): string {
   return verified ? 'Verified' : 'Not verified';
+}
+
+// ── Account verification (migration 067) ─────────────────────────────────
+//
+// The account check an officer decides from a valid government ID — not the
+// email check above, which the citizen does themselves with a code and which
+// is now the secondary fact on this screen.
+
+/** The list filter's own values: '' is "all". */
+export const ACCOUNT_VERIFICATION_FILTERS: ReadonlyArray<{ value: AccountVerificationStatus; label: string }> = [
+  { value: 'pending', label: 'Waiting for verification' },
+  { value: 'verified', label: 'Verified' },
+  { value: 'rejected', label: 'ID returned' },
+  { value: 'unsubmitted', label: 'No ID yet' },
+];
+
+/** True for one of the four statuses the server filters on (a `?verification=` query value is untrusted text). */
+export function isAccountVerificationStatus(value: unknown): value is AccountVerificationStatus {
+  return value === 'unsubmitted' || value === 'pending' || value === 'verified' || value === 'rejected';
+}
+
+/** The chip's words. An older server sends no status at all: a dash, never a guessed "Verified". */
+export function accountVerificationLabel(status: AccountVerificationStatus | null | undefined): string {
+  switch (status) {
+    case 'verified': return 'Verified';
+    case 'pending': return 'Waiting';
+    case 'rejected': return 'ID returned';
+    case 'unsubmitted': return 'No ID yet';
+    default: return '—';
+  }
+}
+
+/** `.status-pill` tones: green verified, amber waiting on an officer, red returned, grey nothing sent. */
+export function accountVerificationPillClass(status: AccountVerificationStatus | null | undefined): string {
+  switch (status) {
+    case 'verified': return 'verified';
+    case 'pending': return 'pending';
+    case 'rejected': return 'rejected';
+    default: return 'neutral';
+  }
+}
+
+/** What the citizen chose at sign-up. Only a starting point; it restricts nothing they can file. */
+export function registeredAsLabel(value: RegisteredAs | null | undefined): string {
+  switch (value) {
+    case 'residential': return 'Residential / Private Individual';
+    case 'business': return 'Business';
+    case 'both': return 'Both (Residential and Business)';
+    default: return '—';
+  }
+}
+
+/** One line under the verification chip saying what the status means and what the officer can do about it. */
+export function accountVerificationExplainer(status: AccountVerificationStatus | null | undefined): string {
+  switch (status) {
+    case 'pending':
+      return 'The citizen sent the ID below. Compare it with their profile, then verify the account or '
+        + 'return the ID with the reason.';
+    case 'verified':
+      return 'This account is verified and can file applications.';
+    case 'rejected':
+      return 'The ID was returned and the citizen was asked to upload one again. They cannot file until the '
+        + 'account is verified; if they show a valid ID at the counter, you can verify them in person.';
+    case 'unsubmitted':
+      return 'No ID has been uploaded yet. The citizen can sign in and save drafts but cannot file until the '
+        + 'account is verified; if they show a valid ID at the counter, you can verify them in person.';
+    default:
+      return 'This server does not report account verification yet.';
+  }
+}
+
+/** The server's ceiling on a verification note and on a returned-ID reason. */
+const VERIFICATION_TEXT_MAX = 500;
+/** The server's floor on a returned-ID reason: the citizen has to be able to act on it. */
+export const RETURN_REASON_MIN_LENGTH = 10;
+
+/** `ConfirmDialog.valueCheck` for the optional note on a verification: empty is fine. */
+export function verificationNoteProblem(value: string): string | null {
+  return value.trim().length > VERIFICATION_TEXT_MAX
+    ? `Keep the note under ${VERIFICATION_TEXT_MAX} characters.` : null;
+}
+
+/** `ConfirmDialog.valueCheck` for returning an ID: the citizen reads this word for word. */
+export function returnReasonProblem(value: string): string | null {
+  const length = value.trim().length;
+  if (length < RETURN_REASON_MIN_LENGTH) {
+    return `Say what is wrong with the ID in at least ${RETURN_REASON_MIN_LENGTH} characters. `
+      + 'The citizen reads it word for word.';
+  }
+  if (length > VERIFICATION_TEXT_MAX) return `Keep the reason under ${VERIFICATION_TEXT_MAX} characters.`;
+  return null;
+}
+
+/** The citizen's address on their profile as one line, to compare with the one printed on the ID. */
+export function profileAddressLine(row: {
+  street: string | null; barangay: string | null; city: string | null; province: string | null;
+}): string {
+  const parts = [row.street, row.barangay ? `Barangay ${row.barangay}` : null, row.city, row.province]
+    .map((part) => part?.trim())
+    .filter((part): part is string => !!part);
+  return parts.length > 0 ? parts.join(', ') : '—';
 }

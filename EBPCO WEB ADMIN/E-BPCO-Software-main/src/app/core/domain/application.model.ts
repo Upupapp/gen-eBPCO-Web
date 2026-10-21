@@ -36,6 +36,14 @@ export interface ApplicationRecord {
   referenceNumber?: string;
   businessId: string;
   businessName: string;
+  /**
+   * Migration 067: 'residential' (a private individual's property, no
+   * business) or 'business'. Undefined on local-demo rows and from an older
+   * server, which every screen reads as "not said" rather than guessing.
+   */
+  applyingAs?: 'residential' | 'business';
+  /** The lot owner a residential application names when the applicant is not the owner; null otherwise. */
+  propertyOwner?: string | null;
   applicantId: string;
   applicant: string;
   /** From the server's queue row: whether the applicant's account has a profile photo. Undefined on local-demo rows. */

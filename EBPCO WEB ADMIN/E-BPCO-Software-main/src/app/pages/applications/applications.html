@@ -186,8 +186,8 @@
                   <app-avatar [name]="row.applicant" [size]="30" [photoUrl]="photos.urlFor(row.id, row.applicantHasPhoto)()" />
                   <div class="identity-text">
                     <span class="identity-name" [title]="row.applicant">{{ row.applicant }}</span>
-                    <span class="identity-business" [title]="row.businessName || 'Not provided'">{{
-                      row.businessName || 'Not provided'
+                    <span class="identity-business" [title]="businessCellLabel(row)">{{
+                      businessCellLabel(row)
                     }}</span>
                   </div>
                 </div>
@@ -504,6 +504,19 @@
         }}</span>
 
         <dl class="info-list">
+          <!-- Migration 067: whether this is a private individual's property or a business's. -->
+          @if (detail.applyingAs) {
+            <div>
+              <dt>Applying as :</dt>
+              <dd>{{ detail.applyingAs }}</dd>
+            </div>
+          }
+          @if (detail.propertyOwner) {
+            <div>
+              <dt>Property owner :</dt>
+              <dd>{{ detail.propertyOwner }}</dd>
+            </div>
+          }
           <div>
             <dt>Business / Project :</dt>
             <dd>{{ detail.businessLabel }}</dd>
@@ -1376,6 +1389,14 @@
                     : 'By the applicant, online (or before this was recorded)'
               "
             />
+            @if (detail.applyingAs) {
+              <label for="applying-as">Applying As</label>
+              <input id="applying-as" type="text" disabled [value]="detail.applyingAs" />
+            }
+            @if (detail.propertyOwner) {
+              <label for="property-owner">Property Owner</label>
+              <input id="property-owner" type="text" disabled [value]="detail.propertyOwner" />
+            }
             <label for="applicant-type">Applicant Type</label>
             <input id="applicant-type" type="text" disabled [class.not-on-file]="!detail.filing.applicantType" [value]="detail.filing.applicantType ?? 'Not on file'" />
             <label for="owner-representative">Owner / Authorized Representative</label>

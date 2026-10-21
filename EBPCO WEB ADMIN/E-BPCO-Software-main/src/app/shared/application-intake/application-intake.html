@@ -267,147 +267,287 @@
 
       @if (currentStep() === 'business') {
         <div class="field-grid">
-          <label class="field span-2">
-            <span class="field-label"
-              >Registered Business Name&nbsp;<span class="field-label-required" aria-hidden="true"
-                >*</span
-              ></span
+          <!--
+            Migration 067: asked on every application, with no default. Not
+            the same question as Applicant Type (step 1), which is the capacity
+            the person filing acts in.
+          -->
+          <fieldset class="field span-2 choice-group">
+            <legend class="field-label"
+              >Applying As&nbsp;<span class="field-label-required" aria-hidden="true">*</span></legend
             >
-            <input
-              type="text"
-              required
-              aria-required="true"
-              [(ngModel)]="business.registeredName"
-              name="bizName"
-              placeholder="Enter registered business name"
-            />
-            @if (showStepErrors() && !business.registeredName.trim()) {
-              <span class="field-error">Registered business name is required.</span>
+            <div class="choice-row">
+              <label class="choice" [class.selected]="applyingAs === 'residential'">
+                <input
+                  type="radio"
+                  name="applyingAs"
+                  value="residential"
+                  required
+                  [(ngModel)]="applyingAs"
+                  [disabled]="!!draftId()"
+                />
+                <span class="choice-text">
+                  <strong>Residential / Private Individual</strong>
+                  <small>The applicant’s own, or a family member’s, house or lot. No business.</small>
+                </span>
+              </label>
+              <label class="choice" [class.selected]="applyingAs === 'business'">
+                <input
+                  type="radio"
+                  name="applyingAs"
+                  value="business"
+                  required
+                  [(ngModel)]="applyingAs"
+                  [disabled]="!!draftId()"
+                />
+                <span class="choice-text">
+                  <strong>Business</strong>
+                  <small>For a registered business or commercial establishment.</small>
+                </span>
+              </label>
+            </div>
+            @if (showStepErrors() && !applyingAs) {
+              <span class="field-error">Choose Residential / Private Individual or Business.</span>
+            } @else if (draftId()) {
+              <span class="field-hint">Saved with this draft; it cannot be changed here.</span>
             }
-          </label>
-          <label class="field">
-            <span class="field-label"
-              >Trade Name&nbsp;<span class="field-meta-inline">(if applicable)</span></span
-            >
-            <input
-              type="text"
-              [(ngModel)]="business.tradeName"
-              name="bizTradeName"
-              placeholder="Enter trade name"
-            />
-          </label>
-          <label class="field">
-            <span class="field-label"
-              >Business Category&nbsp;<span class="field-label-required" aria-hidden="true"
-                >*</span
-              ></span
-            >
-            <select
-              required
-              aria-required="true"
-              [(ngModel)]="business.category"
-              name="bizCategory"
-            >
-              @for (c of businessCategories; track c) {
-                <option [value]="c">{{ c }}</option>
+          </fieldset>
+
+          @if (applyingAs === 'residential') {
+            <div class="field span-2">
+              <label class="field-label" for="intake-property-address"
+                >Property / Project Address (House No. / Street / Purok)&nbsp;<span
+                  class="field-label-required"
+                  aria-hidden="true"
+                  >*</span
+                ></label
+              >
+              <input
+                id="intake-property-address"
+                type="text"
+                required
+                aria-required="true"
+                [(ngModel)]="property.addressLine"
+                name="propertyAddress"
+                placeholder="Purok 1, Street/Sitio"
+              />
+              @if (showStepErrors() && !property.addressLine.trim()) {
+                <span class="field-error">Property / project address is required.</span>
+              } @else {
+                <span class="field-hint">Where the work is, in Castilla, Sorsogon. Filed as the project location.</span>
               }
-            </select>
-          </label>
-          <label class="field">
-            <span class="field-label"
-              >Business Address&nbsp;<span class="field-label-required" aria-hidden="true"
-                >*</span
-              ></span
-            >
-            <input
-              type="text"
-              required
-              aria-required="true"
-              [(ngModel)]="business.addressLine"
-              name="bizAddress"
-              placeholder="Street address"
-            />
-            @if (showStepErrors() && !business.addressLine.trim()) {
-              <span class="field-error">Business address is required.</span>
-            }
-          </label>
-          <label class="field">
-            <span class="field-label"
-              >Barangay&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
-            >
-            <select
-              required
-              aria-required="true"
-              [(ngModel)]="business.barangay"
-              name="bizBarangay"
-            >
-              <option value="" disabled>Select a barangay</option>
-              @for (b of barangays; track b) {
-                <option [value]="b">{{ b }}</option>
+              <button type="button" class="link-btn property-copy" (click)="useApplicantAddress()">
+                Same as the applicant’s address
+              </button>
+            </div>
+            <label class="field">
+              <span class="field-label"
+                >Barangay&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
+              >
+              <select required aria-required="true" [(ngModel)]="property.barangay" name="propertyBarangay">
+                <option value="" disabled>Select a barangay</option>
+                @for (b of barangays; track b) {
+                  <option [value]="b">{{ b }}</option>
+                }
+              </select>
+              @if (showStepErrors() && !property.barangay) {
+                <span class="field-error">Property barangay is required.</span>
               }
-            </select>
-            @if (showStepErrors() && !business.barangay) {
-              <span class="field-error">Business barangay is required.</span>
+            </label>
+            <fieldset class="field choice-group">
+              <legend class="field-label"
+                >Does the applicant own the property?&nbsp;<span class="field-label-required" aria-hidden="true"
+                  >*</span
+                ></legend
+              >
+              <div class="choice-row compact">
+                <label class="choice" [class.selected]="property.ownedByApplicant">
+                  <input type="radio" name="propertyOwned" [value]="true" [(ngModel)]="property.ownedByApplicant" />
+                  <span class="choice-text"><strong>Yes</strong></span>
+                </label>
+                <label class="choice" [class.selected]="!property.ownedByApplicant">
+                  <input type="radio" name="propertyOwned" [value]="false" [(ngModel)]="property.ownedByApplicant" />
+                  <span class="choice-text"><strong>No</strong></span>
+                </label>
+              </div>
+            </fieldset>
+            @if (!property.ownedByApplicant) {
+              <label class="field">
+                <span class="field-label"
+                  >Property Owner’s Full Name&nbsp;<span class="field-label-required" aria-hidden="true"
+                    >*</span
+                  ></span
+                >
+                <input
+                  type="text"
+                  required
+                  aria-required="true"
+                  [(ngModel)]="property.ownerName"
+                  name="propertyOwnerName"
+                  placeholder="Enter the owner’s name"
+                  appCapitalizeName
+                />
+                @if (showStepErrors() && !property.ownerName.trim()) {
+                  <span class="field-error">Name the owner of the property.</span>
+                }
+              </label>
+              <label class="field">
+                <span class="field-label"
+                  >Relationship to the Applicant&nbsp;<span class="field-meta-inline">(if any)</span></span
+                >
+                <input
+                  type="text"
+                  [(ngModel)]="property.ownerRelationship"
+                  name="propertyOwnerRelationship"
+                  placeholder="e.g. Parent, Spouse, Lessor"
+                />
+              </label>
             }
-          </label>
-          <label class="field">
-            <span class="field-label"
-              >Owner / Authorized Representative&nbsp;<span
-                class="field-label-required"
-                aria-hidden="true"
-                >*</span
-              ></span
-            >
-            <input
-              type="text"
-              required
-              aria-required="true"
-              [(ngModel)]="business.ownerOrRepresentative"
-              name="bizOwner"
-              placeholder="Enter name"
-              appCapitalizeName
-            />
-            @if (showStepErrors() && !business.ownerOrRepresentative.trim()) {
-              <span class="field-error">Owner or authorized representative is required.</span>
-            }
-          </label>
-          <label class="field">
-            <span class="field-label"
-              >Registration / Reference Number&nbsp;<span
-                class="field-label-required"
-                aria-hidden="true"
-                >*</span
-              ></span
-            >
-            <input
-              type="text"
-              required
-              aria-required="true"
-              [(ngModel)]="business.registrationNumber"
-              name="bizRegNumber"
-              placeholder="DTI / SEC / CDA number"
-            />
-            @if (showStepErrors() && !business.registrationNumber.trim()) {
-              <span class="field-error">Registration / reference number is required.</span>
-            }
-          </label>
-          <label class="field">
-            <span class="field-label"
-              >Date Registered&nbsp;<span class="field-label-required" aria-hidden="true"
-                >*</span
-              ></span
-            >
-            <input
-              type="date"
-              required
-              aria-required="true"
-              [(ngModel)]="business.dateRegistered"
-              name="bizDateRegistered"
-            />
-            @if (showStepErrors() && !business.dateRegistered) {
-              <span class="field-error">Date registered is required.</span>
-            }
-          </label>
+          }
+
+          @if (applyingAs === 'business') {
+            <label class="field span-2">
+              <span class="field-label"
+                >Registered Business Name&nbsp;<span class="field-label-required" aria-hidden="true"
+                  >*</span
+                ></span
+              >
+              <input
+                type="text"
+                required
+                aria-required="true"
+                [(ngModel)]="business.registeredName"
+                name="bizName"
+                placeholder="Enter registered business name"
+              />
+              @if (showStepErrors() && !business.registeredName.trim()) {
+                <span class="field-error">Registered business name is required.</span>
+              }
+            </label>
+            <label class="field">
+              <span class="field-label"
+                >Trade Name&nbsp;<span class="field-meta-inline">(if applicable)</span></span
+              >
+              <input
+                type="text"
+                [(ngModel)]="business.tradeName"
+                name="bizTradeName"
+                placeholder="Enter trade name"
+              />
+            </label>
+            <label class="field">
+              <span class="field-label"
+                >Business Category&nbsp;<span class="field-label-required" aria-hidden="true"
+                  >*</span
+                ></span
+              >
+              <select
+                required
+                aria-required="true"
+                [(ngModel)]="business.category"
+                name="bizCategory"
+              >
+                @for (c of businessCategories; track c) {
+                  <option [value]="c">{{ c }}</option>
+                }
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-label"
+                >Business Address&nbsp;<span class="field-label-required" aria-hidden="true"
+                  >*</span
+                ></span
+              >
+              <input
+                type="text"
+                required
+                aria-required="true"
+                [(ngModel)]="business.addressLine"
+                name="bizAddress"
+                placeholder="Street address"
+              />
+              @if (showStepErrors() && !business.addressLine.trim()) {
+                <span class="field-error">Business address is required.</span>
+              }
+            </label>
+            <label class="field">
+              <span class="field-label"
+                >Barangay&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
+              >
+              <select
+                required
+                aria-required="true"
+                [(ngModel)]="business.barangay"
+                name="bizBarangay"
+              >
+                <option value="" disabled>Select a barangay</option>
+                @for (b of barangays; track b) {
+                  <option [value]="b">{{ b }}</option>
+                }
+              </select>
+              @if (showStepErrors() && !business.barangay) {
+                <span class="field-error">Business barangay is required.</span>
+              }
+            </label>
+            <label class="field">
+              <span class="field-label"
+                >Owner / Authorized Representative&nbsp;<span
+                  class="field-label-required"
+                  aria-hidden="true"
+                  >*</span
+                ></span
+              >
+              <input
+                type="text"
+                required
+                aria-required="true"
+                [(ngModel)]="business.ownerOrRepresentative"
+                name="bizOwner"
+                placeholder="Enter name"
+                appCapitalizeName
+              />
+              @if (showStepErrors() && !business.ownerOrRepresentative.trim()) {
+                <span class="field-error">Owner or authorized representative is required.</span>
+              }
+            </label>
+            <label class="field">
+              <span class="field-label"
+                >Registration / Reference Number&nbsp;<span
+                  class="field-label-required"
+                  aria-hidden="true"
+                  >*</span
+                ></span
+              >
+              <input
+                type="text"
+                required
+                aria-required="true"
+                [(ngModel)]="business.registrationNumber"
+                name="bizRegNumber"
+                placeholder="DTI / SEC / CDA number"
+              />
+              @if (showStepErrors() && !business.registrationNumber.trim()) {
+                <span class="field-error">Registration / reference number is required.</span>
+              }
+            </label>
+            <label class="field">
+              <span class="field-label"
+                >Date Registered&nbsp;<span class="field-label-required" aria-hidden="true"
+                  >*</span
+                ></span
+              >
+              <input
+                type="date"
+                required
+                aria-required="true"
+                [(ngModel)]="business.dateRegistered"
+                name="bizDateRegistered"
+              />
+              @if (showStepErrors() && !business.dateRegistered) {
+                <span class="field-error">Date registered is required.</span>
+              }
+            </label>
+          }
         </div>
       }
 
@@ -735,41 +875,67 @@
               </div>
             </dl>
           </section>
-          <section>
-            <h3>Business Information</h3>
-            <dl>
-              <div>
-                <dt>Registered Name</dt>
-                <dd>{{ business.registeredName || '—' }}</dd>
-              </div>
-              @if (business.tradeName) {
+          @if (isResidential()) {
+            <section>
+              <h3>Applying As: Residential / Private Individual</h3>
+              <dl>
                 <div>
-                  <dt>Trade Name</dt>
-                  <dd>{{ business.tradeName }}</dd>
+                  <dt>Property</dt>
+                  <dd>{{ property.addressLine }}, Barangay {{ property.barangay || '—' }}, Castilla, Sorsogon</dd>
                 </div>
-              }
-              <div>
-                <dt>Category</dt>
-                <dd>{{ business.category }}</dd>
-              </div>
-              <div>
-                <dt>Address</dt>
-                <dd>{{ business.addressLine }}, Barangay {{ business.barangay || '—' }}, Castilla, Sorsogon</dd>
-              </div>
-              <div>
-                <dt>Owner/Representative</dt>
-                <dd>{{ business.ownerOrRepresentative || '—' }}</dd>
-              </div>
-              <div>
-                <dt>Registration No.</dt>
-                <dd>{{ business.registrationNumber || '—' }}</dd>
-              </div>
-              <div>
-                <dt>Date Registered</dt>
-                <dd>{{ business.dateRegistered || '—' }}</dd>
-              </div>
-            </dl>
-          </section>
+                <div>
+                  <dt>Owner</dt>
+                  <dd>
+                    @if (property.ownedByApplicant) {
+                      The applicant
+                    } @else {
+                      {{ property.ownerName || '—' }}{{ property.ownerRelationship ? ' (' + property.ownerRelationship + ')' : '' }}
+                    }
+                  </dd>
+                </div>
+                <div>
+                  <dt>Business</dt>
+                  <dd>None — not filed for a business</dd>
+                </div>
+              </dl>
+            </section>
+          } @else {
+            <section>
+              <h3>Applying As: Business</h3>
+              <dl>
+                <div>
+                  <dt>Registered Name</dt>
+                  <dd>{{ business.registeredName || '—' }}</dd>
+                </div>
+                @if (business.tradeName) {
+                  <div>
+                    <dt>Trade Name</dt>
+                    <dd>{{ business.tradeName }}</dd>
+                  </div>
+                }
+                <div>
+                  <dt>Category</dt>
+                  <dd>{{ business.category }}</dd>
+                </div>
+                <div>
+                  <dt>Address</dt>
+                  <dd>{{ business.addressLine }}, Barangay {{ business.barangay || '—' }}, Castilla, Sorsogon</dd>
+                </div>
+                <div>
+                  <dt>Owner/Representative</dt>
+                  <dd>{{ business.ownerOrRepresentative || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>Registration No.</dt>
+                  <dd>{{ business.registrationNumber || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>Date Registered</dt>
+                  <dd>{{ business.dateRegistered || '—' }}</dd>
+                </div>
+              </dl>
+            </section>
+          }
           <section>
             <h3>Application Information</h3>
             <dl>
@@ -868,8 +1034,8 @@
         }
         @if (draftId()) {
           <span class="field-hint">
-            Applicant and Business were saved when this draft was created. To correct either, use the
-            Citizens or Businesses module once it is filed.
+            Applicant{{ isResidential() ? ' and “Applying As”' : ', Business and “Applying As”' }} were saved
+            when this draft was created. To correct them, use the Citizens or Businesses module once it is filed.
           </span>
         }
       </div>

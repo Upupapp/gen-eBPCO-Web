@@ -5,7 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 
 import { Citizens } from './citizens';
 import { SessionService } from '../../core/session/session.service';
-import { CitizenDetail, CitizenRow } from '../../core/api/staff-citizens.api';
+import { CitizenDetail, CitizenRow, CitizenVerification } from '../../core/api/staff-citizens.api';
 
 // `protected` members are accessed via `as any` throughout — the standard
 // pattern this codebase already uses for exercising component-internal
@@ -161,6 +161,72 @@ describe('Citizens — list', () => {
     await settle(fixture);
   });
 
+  it('shows each row’s account verification as a chip, and the email check as the secondary line (067)', async () => {
+    http.expectOne((r) => r.url === '/staff/citizens').flush({
+      rows: [citizenRow({ accountVerification: 'pending', verificationSubmittedAt: '2026-10-21T01:00:00.000Z', registeredAs: 'both' })],
+      page: 1, pageSize: 10, total: 1,
+    });
+    http.expectOne((r) => r.url === '/staff/citizens/metrics').flush({
+      total: 1, active: 1, disabled: 0, emailVerified: 1, mobileVerified: 0, newLast30Days: 1, pendingVerification: 1,
+    });
+    await settle(fixture);
+
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('tbody .status-pill.pending')?.textContent?.trim()).toBe('Waiting');
+    expect(page.textContent).toContain('Email verified');
+    expect(page.textContent).toContain('Waiting for verification (1)');
+  });
+
+  it('the "Waiting for verification" chip filters the list to accounts an officer has to decide, and back', async () => {
+    http.expectOne((r) => r.url === '/staff/citizens').flush({ rows: [], page: 1, pageSize: 10, total: 0 });
+    http.expectOne((r) => r.url === '/staff/citizens/metrics').flush({
+      total: 3, active: 3, disabled: 0, emailVerified: 3, mobileVerified: 0, newLast30Days: 0, pendingVerification: 2,
+    });
+    await settle(fixture);
+
+    component.toggleWaitingFilter();
+    const filtered = http.expectOne((r) => r.url === '/staff/citizens');
+    expect(filtered.request.params.get('accountVerification')).toBe('pending');
+    filtered.flush({ rows: [], page: 1, pageSize: 10, total: 0 });
+    await settle(fixture);
+    expect(component.activeFilterCount()).toBe(1);
+
+    component.toggleWaitingFilter();
+    const all = http.expectOne((r) => r.url === '/staff/citizens');
+    expect(all.request.params.has('accountVerification')).toBe(false);
+    all.flush({ rows: [], page: 1, pageSize: 10, total: 0 });
+    await settle(fixture);
+  });
+
+  it('a /citizens?verification=pending link (Dashboard, the "Account to verify" notice) opens the list filtered', async () => {
+    http.expectOne((r) => r.url === '/staff/citizens').flush({ rows: [], page: 1, pageSize: 10, total: 0 });
+    http.expectOne((r) => r.url === '/staff/citizens/metrics').flush({
+      total: 0, active: 0, disabled: 0, emailVerified: 0, mobileVerified: 0, newLast30Days: 0, pendingVerification: 0,
+    });
+    await settle(fixture);
+
+    fixture.componentRef.setInput('verification', 'pending');
+    fixture.detectChanges();
+    const filtered = http.expectOne((r) => r.url === '/staff/citizens');
+    expect(filtered.request.params.get('accountVerification')).toBe('pending');
+    filtered.flush({ rows: [], page: 1, pageSize: 10, total: 0 });
+    http.expectOne((r) => r.url === '/staff/citizens/metrics').flush({
+      total: 0, active: 0, disabled: 0, emailVerified: 0, mobileVerified: 0, newLast30Days: 0, pendingVerification: 0,
+    });
+    await settle(fixture);
+
+    // Anything but one of the four statuses is ignored, not sent.
+    fixture.componentRef.setInput('verification', 'everyone');
+    fixture.detectChanges();
+    const unfiltered = http.expectOne((r) => r.url === '/staff/citizens');
+    expect(unfiltered.request.params.has('accountVerification')).toBe(false);
+    unfiltered.flush({ rows: [], page: 1, pageSize: 10, total: 0 });
+    http.expectOne((r) => r.url === '/staff/citizens/metrics').flush({
+      total: 0, active: 0, disabled: 0, emailVerified: 0, mobileVerified: 0, newLast30Days: 0, pendingVerification: 0,
+    });
+    await settle(fixture);
+  });
+
   it('shows an unavailable notice on a 501, without fabricating rows', async () => {
     http.expectOne((r) => r.url === '/staff/citizens')
       .flush({ type: '/problems/not-implemented', title: 'not implemented', status: 501 }, { status: 501, statusText: 'Not Implemented' });
@@ -308,5 +374,232 @@ describe('Citizens — detail', () => {
     // Step 1 only advances to the final confirmation — no HTTP call yet.
     expect(component.eraseStep()).toBe(2);
     http.expectNone((r) => r.url.includes('/erasure'));
+  });
+});
+
+describe('Citizens — account verification (migration 067)', () => {
+  const ID = 'c1111111-1111-4111-8111-111111111111';
+  let fixture: CitizensFixture;
+  let component: any;
+  let http: HttpTestingController;
+  let session: SessionService;
+  const realCreate = URL.createObjectURL;
+  const realRevoke = URL.revokeObjectURL;
+
+  function verification(overrides: Partial<CitizenVerification> = {}): CitizenVerification {
+    return {
+      status: 'pending', submittedAt: '2026-10-21T01:00:00.000Z', decidedAt: null, note: null,
+      idType: 'PhilSys National ID (PhilID / ePhilID)', idNumber: '1234-5678-9012-3456',
+      hasFront: false, hasBack: false, decidedBy: null,
+      ...overrides,
+    };
+  }
+
+  async function mount(detail: CitizenDetail): Promise<void> {
+    fixture = TestBed.createComponent(Citizens);
+    fixture.componentRef.setInput('id', ID);
+    component = fixture.componentInstance;
+    http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/staff/notifications').flush({ notifications: [], unread: 0 });
+    await settle(fixture);
+    http.expectOne((r) => r.url === `/staff/citizens/${ID}`).flush(detail);
+    await settle(fixture);
+  }
+
+  const text = (): string => (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [Citizens],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    session = TestBed.inject(SessionService);
+    session.devBypass();
+    session.setRole('Administrator');
+    // jsdom has no object URLs; the page only needs a string back.
+    let n = 0;
+    URL.createObjectURL = (() => `blob:id-${++n}`) as typeof URL.createObjectURL;
+    URL.revokeObjectURL = (() => undefined) as typeof URL.revokeObjectURL;
+  });
+
+  afterEach(() => {
+    http.verify();
+    URL.createObjectURL = realCreate;
+    URL.revokeObjectURL = realRevoke;
+  });
+
+  it('shows the ID details next to the profile they must match, with Verify and Return for an Administrator', async () => {
+    await mount(citizenDetail({ accountVerification: 'pending', registeredAs: 'residential', verification: verification() }));
+
+    expect(text()).toContain('Account Verification');
+    expect(text()).toContain('PhilSys National ID (PhilID / ePhilID)');
+    expect(text()).toContain('1234-5678-9012-3456');
+    expect(text()).toContain('Residential / Private Individual');
+    expect(text()).toContain('1990-05-12');
+    expect(text()).toContain('Verify Account');
+    expect(text()).toContain('Return ID');
+  });
+
+  it('with no ID waiting, offers "Verify in Person" and no Return ID', async () => {
+    await mount(citizenDetail({
+      accountVerification: 'unsubmitted',
+      verification: verification({ status: 'unsubmitted', submittedAt: null, idType: null, idNumber: null }),
+    }));
+
+    expect(text()).toContain('Verify in Person');
+    expect(text()).not.toContain('Return ID');
+    expect(text()).toContain('No ID uploaded.');
+  });
+
+  it('offers nothing to decide on a verified, a disabled, or an erased account', async () => {
+    await mount(citizenDetail({
+      accountVerification: 'verified',
+      verification: verification({ status: 'verified', decidedAt: '2026-10-21T02:00:00.000Z', decidedBy: 'Ana Reyes' }),
+    }));
+    expect(text()).not.toContain('Verify Account');
+    expect(text()).not.toContain('Verify in Person');
+    expect(text()).toContain('Ana Reyes');
+
+    component.detail.set(citizenDetail({ status: 'disabled', accountVerification: 'pending', verification: verification() }));
+    fixture.detectChanges();
+    expect(component.verifiable()).toBe(false);
+    expect(text()).not.toContain('Return ID');
+
+    component.detail.set(citizenDetail({
+      status: 'disabled', erasedAt: '2026-10-01T00:00:00.000Z', accountVerification: 'pending', verification: verification(),
+    }));
+    expect(component.verifiable()).toBe(false);
+  });
+
+  it('a role without staff:administer sees the status and the ID, but no decision', async () => {
+    session.setRole('Auditor');
+    await mount(citizenDetail({ accountVerification: 'pending', verification: verification() }));
+
+    expect(component.canVerify()).toBe(false);
+    expect(text()).toContain('1234-5678-9012-3456');
+    expect(text()).not.toContain('Verify Account');
+    expect(text()).not.toContain('Return ID');
+  });
+
+  it('Verify posts the optional note with an Idempotency-Key, then reloads the record', async () => {
+    await mount(citizenDetail({ accountVerification: 'pending', verification: verification() }));
+
+    component.verifyTarget.set(component.detail());
+    void component.confirmVerify('  Verified in person at the counter  ');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const req = http.expectOne((r) => r.url === `/staff/citizens/${ID}/verify`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ note: 'Verified in person at the counter' });
+    expect(req.request.headers.has('idempotency-key')).toBe(true);
+    req.flush({ verification: verification({ status: 'verified', decidedAt: '2026-10-21T02:00:00.000Z' }) });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    http.expectOne((r) => r.url === `/staff/citizens/${ID}`).flush(citizenDetail({
+      accountVerification: 'verified',
+      verification: verification({ status: 'verified', decidedAt: '2026-10-21T02:00:00.000Z', note: 'Verified in person at the counter' }),
+    }));
+    await settle(fixture);
+
+    expect(component.verificationStatus()).toBe('verified');
+  });
+
+  it('an empty note is sent as null, not as an empty string', async () => {
+    await mount(citizenDetail({ accountVerification: 'unsubmitted', verification: verification({ status: 'unsubmitted' }) }));
+
+    component.verifyTarget.set(component.detail());
+    void component.confirmVerify('');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const req = http.expectOne((r) => r.url === `/staff/citizens/${ID}/verify`);
+    expect(req.request.body).toEqual({ note: null });
+    req.flush({ verification: verification({ status: 'verified' }) });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    http.expectOne((r) => r.url === `/staff/citizens/${ID}`).flush(citizenDetail({ accountVerification: 'verified' }));
+    await settle(fixture);
+  });
+
+  it('Return ID posts the reason word for word and reloads; the dialog will not confirm a reason under 10 characters', async () => {
+    await mount(citizenDetail({ accountVerification: 'pending', verification: verification() }));
+
+    component.returnTarget.set(component.detail());
+    fixture.detectChanges();
+    const confirmButton = (fixture.nativeElement as HTMLElement)
+      .querySelector('app-confirm-dialog .modal-actions button.modal-btn:not(.neutral)') as HTMLButtonElement | null;
+    expect(confirmButton).toBeTruthy();
+    confirmButton?.click();
+    fixture.detectChanges();
+    http.expectNone((r) => r.url.includes('/verification/reject'));
+
+    void component.confirmReturn('The photo is blurred; the ID number cannot be read.');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const req = http.expectOne((r) => r.url === `/staff/citizens/${ID}/verification/reject`);
+    expect(req.request.body).toEqual({ reason: 'The photo is blurred; the ID number cannot be read.' });
+    req.flush({ verification: verification({ status: 'rejected', note: 'The photo is blurred; the ID number cannot be read.' }) });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    http.expectOne((r) => r.url === `/staff/citizens/${ID}`).flush(citizenDetail({
+      accountVerification: 'rejected',
+      verification: verification({
+        status: 'rejected', decidedAt: '2026-10-21T02:00:00.000Z', note: 'The photo is blurred; the ID number cannot be read.',
+      }),
+    }));
+    await settle(fixture);
+
+    expect(text()).toContain('Reason given to the citizen');
+    expect(text()).toContain('The photo is blurred; the ID number cannot be read.');
+  });
+
+  it('a refusal (a colleague decided first) is shown, and the record is read again', async () => {
+    await mount(citizenDetail({ accountVerification: 'pending', verification: verification() }));
+
+    component.returnTarget.set(component.detail());
+    void component.confirmReturn('The photo is blurred; the ID number cannot be read.');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    http.expectOne((r) => r.url === `/staff/citizens/${ID}/verification/reject`).flush(
+      { type: '/problems/conflict', title: 'Conflict', status: 409, detail: 'This account is not waiting for verification.' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    http.expectOne((r) => r.url === `/staff/citizens/${ID}`).flush(citizenDetail({
+      accountVerification: 'verified', verification: verification({ status: 'verified' }),
+    }));
+    await settle(fixture);
+    expect(component.verificationStatus()).toBe('verified');
+  });
+
+  it('fetches each side of the ID the server holds with the officer token, and shows it from an object URL', async () => {
+    await mount(citizenDetail({ accountVerification: 'pending', verification: verification({ hasFront: true, hasBack: true }) }));
+
+    http.expectOne((r) => r.url === `/staff/citizens/${ID}/verification/front`)
+      .flush(new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' }));
+    http.expectOne((r) => r.url === `/staff/citizens/${ID}/verification/back`)
+      .flush(new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg' }));
+    await settle(fixture);
+
+    expect(component.idImages().front).toMatch(/^blob:/);
+    expect(component.idImages().back).toMatch(/^blob:/);
+    expect(component.idImages().failed).toBe(false);
+    const images = (fixture.nativeElement as HTMLElement).querySelectorAll('.id-thumb img');
+    expect(images.length).toBe(2);
+
+    component.enlargeId('front');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.id-lightbox img')).toBeTruthy();
+  });
+
+  it('never shows a response that is not a PNG or JPEG, and says the ID could not be loaded', async () => {
+    await mount(citizenDetail({ accountVerification: 'pending', verification: verification({ hasFront: true }) }));
+
+    http.expectOne((r) => r.url === `/staff/citizens/${ID}/verification/front`)
+      .flush(new Blob(['<p>not an image</p>'], { type: 'text/html' }));
+    await settle(fixture);
+
+    expect(component.idImages().front).toBeNull();
+    expect(component.idImages().failed).toBe(true);
+    expect(text()).toContain('could not be loaded');
   });
 });

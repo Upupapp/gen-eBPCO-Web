@@ -1,5 +1,5 @@
 import { TeamsApi } from '../../core/api/teams.api';
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
@@ -17,10 +17,13 @@ import { SessionService } from '../../core/session/session.service';
 import { ACTION_PERMISSIONS } from '../../core/session/permissions';
 import { NavigationHistory } from '../../core/session/navigation-history';
 import {
-  CitizenDetail, CitizenRectifyInput, CitizenRow, CitizenMetrics, StaffCitizensApi,
+  AccountVerificationStatus, CitizenDetail, CitizenRectifyInput, CitizenRow, CitizenMetrics, StaffCitizensApi,
 } from '../../core/api/staff-citizens.api';
 import {
-  activityLabel, formatDay, formatTimestamp, lifecyclePillClass, statusLabel, statusPillClass, verifiedLabel,
+  ACCOUNT_VERIFICATION_FILTERS, accountVerificationExplainer, accountVerificationLabel,
+  accountVerificationPillClass, activityLabel, formatDay, formatTimestamp, isAccountVerificationStatus,
+  lifecyclePillClass, profileAddressLine, registeredAsLabel, returnReasonProblem, statusLabel, statusPillClass,
+  verificationNoteProblem, verifiedLabel,
 } from './citizen-detail-data';
 import { ApplicantPhotoService } from '../../shared/avatar/applicant-photo.service';
 import { CASTILLA_BARANGAYS, CASTILLA_CITY, CASTILLA_PROVINCE } from '../../core/domain/castilla-barangays';
@@ -42,6 +45,16 @@ import { CASTILLA_BARANGAYS, CASTILLA_CITY, CASTILLA_PROVINCE } from '../../core
  */
 
 type DetailTab = 'profile' | 'businesses-applications' | 'sessions' | 'activity';
+
+/** The two sides of the citizen's ID as object URLs, once fetched; `failed` when a side the server has could not be shown. */
+interface IdImages {
+  readonly front: string | null;
+  readonly back: string | null;
+  readonly loading: boolean;
+  readonly failed: boolean;
+}
+
+const NO_ID_IMAGES: IdImages = { front: null, back: null, loading: false, failed: false };
 
 /** Same shape `businesses.ts`'s own `RingStat` uses, for the same KPI-card treatment. */
 interface KpiTile {
@@ -93,6 +106,15 @@ export class Citizens {
 
   readonly id = input<string>();
 
+  /**
+   * Bound to the `?verification=` query param (withComponentInputBinding), so
+   * the Dashboard's waiting-accounts notice and the "Account to verify" staff
+   * notification can open this list already filtered, e.g.
+   * `/citizens?verification=pending`. Untrusted text: anything but one of the
+   * four statuses is ignored.
+   */
+  readonly verification = input<string>();
+
   protected readonly role = this.session.role;
 
   // Same shape `applications.ts` uses throughout: computed here, never
@@ -142,6 +164,11 @@ export class Citizens {
     return !!r && ACTION_PERMISSIONS['citizen.erase'](r);
   });
   protected readonly canActOnStatus = computed(() => this.canDisable() || this.canEnable());
+  /** Verifying an account or returning its ID (migration 067) — `staff:administer`, as the server checks. */
+  protected readonly canVerify = computed(() => {
+    const r = this.session.authority();
+    return !!r && ACTION_PERMISSIONS['citizen.verify'](r);
+  });
 
   protected readonly statusPillClass = statusPillClass;
   protected readonly statusLabel = statusLabel;
@@ -150,6 +177,14 @@ export class Citizens {
   protected readonly formatDay = formatDay;
   protected readonly lifecyclePillClass = lifecyclePillClass;
   protected readonly verifiedLabel = verifiedLabel;
+  protected readonly accountVerificationLabel = accountVerificationLabel;
+  protected readonly accountVerificationPillClass = accountVerificationPillClass;
+  protected readonly accountVerificationExplainer = accountVerificationExplainer;
+  protected readonly registeredAsLabel = registeredAsLabel;
+  protected readonly profileAddressLine = profileAddressLine;
+  protected readonly verificationFilters = ACCOUNT_VERIFICATION_FILTERS;
+  protected readonly verificationNoteProblem = verificationNoteProblem;
+  protected readonly returnReasonProblem = returnReasonProblem;
 
   /** The whole application row opens it, not only the reference number. */
   protected openApplication(applicationId: string): void {
@@ -216,12 +251,17 @@ export class Citizens {
 
   protected readonly searchTerm = signal('');
   protected readonly statusFilter = signal<'active' | 'disabled' | ''>('');
+  /** Email verification — the citizen's own code check, secondary since migration 067. */
   protected readonly verifiedFilter = signal<'verified' | 'unverified' | ''>('');
+  /** Account verification — the officer's ID check that filing depends on. */
+  protected readonly verificationFilter = signal<AccountVerificationStatus | ''>('');
   protected readonly page = signal(1);
   protected readonly pageSize = 10;
   protected readonly activeFilterCount = computed(
-    () => (this.statusFilter() ? 1 : 0) + (this.verifiedFilter() ? 1 : 0),
+    () => (this.statusFilter() ? 1 : 0) + (this.verifiedFilter() ? 1 : 0) + (this.verificationFilter() ? 1 : 0),
   );
+  /** The "Waiting for verification (N)" chip's count; `null` from a server that does not report it, which hides the chip. */
+  protected readonly pendingVerificationCount = computed(() => this.metrics()?.pendingVerification ?? null);
   protected readonly openMenuFor = signal<string | null>(null);
   private searchDebounce: ReturnType<typeof setTimeout> | null = null;
 
@@ -250,6 +290,41 @@ export class Citizens {
   protected readonly eraseStep = signal<0 | 1 | 2>(0);
   private pendingEraseReason = '';
 
+  // ── Account verification (migration 067) ───────────────────────────
+  // The ID the citizen sent, the officer's decision on it, and the two
+  // actions. Viewing is anyone who reaches this page (`citizens:read`);
+  // deciding is `canVerify()`.
+
+  protected readonly verificationDetail = computed(() => this.detail()?.verification ?? null);
+  /** The detail's own record first; the row's summary field for a server that sends only that. */
+  protected readonly verificationStatus = computed<AccountVerificationStatus | null>(
+    () => this.verificationDetail()?.status ?? this.detail()?.accountVerification ?? null,
+  );
+  /**
+   * Whether this account can be verified now: not already verified, and an
+   * account that can act at all — an erased or disabled one cannot file, so
+   * verifying it would decide nothing. `null` status (an older server) offers
+   * nothing.
+   */
+  protected readonly verifiable = computed(() => {
+    const row = this.detail();
+    const status = this.verificationStatus();
+    return !!row && !row.erasedAt && row.status === 'active' && status !== null && status !== 'verified';
+  });
+  /** Returning an ID needs one waiting: the server refuses any other status (409). */
+  protected readonly returnable = computed(() => this.verifiable() && this.verificationStatus() === 'pending');
+  /** "Verify Account" decides the ID that was sent; with none waiting, the officer is vouching for one seen at the counter. */
+  protected readonly verifyInPerson = computed(() => this.verificationStatus() !== 'pending');
+
+  protected readonly verifyTarget = signal<CitizenDetail | null>(null);
+  protected readonly returnTarget = signal<CitizenDetail | null>(null);
+
+  protected readonly idImages = signal<IdImages>(NO_ID_IMAGES);
+  /** The side shown full size, or null. */
+  protected readonly enlargedId = signal<{ url: string; label: string } | null>(null);
+  /** Same guard `applications.ts`'s `previewToken` is: a slow fetch for a citizen already left must not land on the next one. */
+  private idImageToken = 0;
+
   /**
    * Erasure removes sign-in and contact details, never the application
    * itself — `ErasureService`'s own module comment explains why a permit
@@ -268,6 +343,7 @@ export class Citizens {
   constructor() {
     effect(() => {
       const id = this.id();
+      const verification = this.verification();
       untracked(() => {
         this.openMenuFor.set(null);
         if (id) {
@@ -280,11 +356,16 @@ export class Citizens {
         } else {
           this.detail.set(null);
           this.page.set(1);
+          // A link that names a status opens the list filtered to it; the
+          // plain `/citizens` (the sidebar) opens it unfiltered, even when
+          // this same instance had been showing a filtered link before.
+          this.verificationFilter.set(isAccountVerificationStatus(verification) ? verification : '');
           void this.loadList();
           void this.loadMetrics();
         }
       });
     });
+    inject(DestroyRef).onDestroy(() => this.releaseIdImages());
   }
 
   // ── List loading ────────────────────────────────────────────────────
@@ -297,6 +378,7 @@ export class Citizens {
       ...(this.searchTerm().trim() ? { search: this.searchTerm().trim() } : {}),
       ...(this.statusFilter() ? { status: this.statusFilter() as 'active' | 'disabled' } : {}),
       ...(this.verifiedFilter() ? { verified: this.verifiedFilter() === 'verified' } : {}),
+      ...(this.verificationFilter() ? { accountVerification: this.verificationFilter() as AccountVerificationStatus } : {}),
       page: this.page(),
       pageSize: this.pageSize,
     });
@@ -338,8 +420,15 @@ export class Citizens {
   protected clearFilters(): void {
     this.statusFilter.set('');
     this.verifiedFilter.set('');
+    this.verificationFilter.set('');
     this.page.set(1);
     void this.loadList();
+  }
+
+  /** The "Waiting for verification (N)" chip: on, the list is the accounts an officer has to decide; off, everyone again. */
+  protected toggleWaitingFilter(): void {
+    this.verificationFilter.update((current) => (current === 'pending' ? '' : 'pending'));
+    this.applyFilters();
   }
 
   protected onPageChange(page: number): void {
@@ -358,9 +447,12 @@ export class Citizens {
     this.detailLoading.set(false);
     if (result.kind === 'ok') {
       this.detail.set(result.detail);
+      void this.loadIdImages(result.detail);
       return;
     }
     this.detail.set(null);
+    this.idImageToken++;
+    this.releaseIdImages();
     if (result.kind === 'not-found') this.detailNotFound.set(true);
     else if (result.kind === 'unavailable') this.detailUnavailable.set(true);
     else if (result.kind === 'forbidden') this.detailError.set('Your account does not hold permission to view this citizen.');
@@ -572,6 +664,100 @@ export class Citizens {
         return;
       }
       this.toast.error(this.actionFailureMessage(result));
+    } finally {
+      this.working.set(false);
+    }
+  }
+
+  // ── Account verification (migration 067) ───────────────────────────
+
+  /**
+   * Fetches each side of the ID the server says it holds — Bearer-
+   * authenticated, then shown from an object URL, the route
+   * `ApplicantPhotoService` takes to the profile photo. Every detail load
+   * fetches again rather than keeping a URL for an image the citizen may have
+   * replaced since (a resubmission replaces both sides).
+   */
+  private async loadIdImages(detail: CitizenDetail): Promise<void> {
+    const token = ++this.idImageToken;
+    this.releaseIdImages();
+    const v = detail.verification;
+    if (!v || (!v.hasFront && !v.hasBack)) return;
+    this.idImages.set({ ...NO_ID_IMAGES, loading: true });
+    const [front, back] = await Promise.all([
+      v.hasFront ? this.api.verificationImage(detail.id, 'front') : Promise.resolve(null),
+      v.hasBack ? this.api.verificationImage(detail.id, 'back') : Promise.resolve(null),
+    ]);
+    // Superseded while in flight (another citizen opened, or a reload): the
+    // blobs are dropped before they ever become URLs, so nothing leaks.
+    if (token !== this.idImageToken) return;
+    this.idImages.set({
+      front: front ? URL.createObjectURL(front) : null,
+      back: back ? URL.createObjectURL(back) : null,
+      loading: false,
+      failed: (v.hasFront && !front) || (v.hasBack && !back),
+    });
+  }
+
+  private releaseIdImages(): void {
+    const { front, back } = this.idImages();
+    if (front) URL.revokeObjectURL(front);
+    if (back) URL.revokeObjectURL(back);
+    this.idImages.set(NO_ID_IMAGES);
+    this.enlargedId.set(null);
+  }
+
+  protected enlargeId(side: 'front' | 'back'): void {
+    const url = this.idImages()[side];
+    if (url) this.enlargedId.set({ url, label: side === 'front' ? 'Front of the ID' : 'Back of the ID' });
+  }
+
+  protected closeEnlargedId(): void {
+    this.enlargedId.set(null);
+  }
+
+  /**
+   * Verifies the account — from the ID that was sent, or in person from one
+   * shown at the counter. The note is optional. Afterwards the detail is read
+   * again, so the chip, the decider and the note are the server's; the list
+   * and its "waiting" count are read fresh when the officer goes back to them
+   * (a separate route, so a separate load).
+   */
+  protected async confirmVerify(note: string): Promise<void> {
+    const target = this.verifyTarget();
+    this.verifyTarget.set(null);
+    if (!target || this.working()) return;
+    this.working.set(true);
+    try {
+      const result = await this.api.verify(target.id, note.trim() || null);
+      if (result.kind === 'done') {
+        this.toast.success(`${target.firstName} ${target.lastName}’s account is verified. They can file applications now.`);
+        await this.reloadDetail();
+        return;
+      }
+      this.toast.error(this.actionFailureMessage(result));
+      // Refused is usually a colleague deciding first (409): show what stands now.
+      if (result.kind === 'refused') await this.reloadDetail();
+    } finally {
+      this.working.set(false);
+    }
+  }
+
+  /** Returns the ID with the reason, which the citizen reads word for word, and they upload again. */
+  protected async confirmReturn(reason: string): Promise<void> {
+    const target = this.returnTarget();
+    this.returnTarget.set(null);
+    if (!target || this.working()) return;
+    this.working.set(true);
+    try {
+      const result = await this.api.rejectVerification(target.id, reason.trim());
+      if (result.kind === 'done') {
+        this.toast.success(`The ID was returned to ${target.firstName} ${target.lastName}, with your reason. They can upload one again.`);
+        await this.reloadDetail();
+        return;
+      }
+      this.toast.error(this.actionFailureMessage(result));
+      if (result.kind === 'refused') await this.reloadDetail();
     } finally {
       this.working.set(false);
     }

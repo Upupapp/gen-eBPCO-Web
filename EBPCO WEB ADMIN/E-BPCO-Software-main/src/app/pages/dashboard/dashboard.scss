@@ -42,6 +42,40 @@ h2 {
   margin-bottom: 1.25rem;
 }
 
+/* Citizen accounts waiting for verification (migration 067) — the same
+   one-line shape as `.queue-load-notice`, in the info blue because it is work
+   to pick up, not a fault, and a button because the whole line opens Citizens. */
+.verification-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  margin: 0 0 1.25rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid $color-info-bg;
+  border-radius: $radius-md;
+  background: $color-info-bg-soft;
+  color: $color-info-700;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color $ease-fast;
+
+  &:hover {
+    border-color: $color-info;
+  }
+
+  .verification-notice-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    margin-left: auto;
+    font-weight: 700;
+  }
+}
+
 /* Queue card */
 .queue-header {
   display: flex;

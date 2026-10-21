@@ -119,7 +119,7 @@ describe('the Citizens module', () => {
   it('every citizen action is limited to Super Admin and Administrator', () => {
     const actions = [
       'citizen.signOutSessions', 'citizen.disable', 'citizen.enable',
-      'citizen.sendResetLink', 'citizen.rectify', 'citizen.erase',
+      'citizen.sendResetLink', 'citizen.rectify', 'citizen.erase', 'citizen.verify',
     ] as const;
     for (const action of actions) {
       const allowed = allowedRoles(ACTION_PERMISSIONS[action]);
@@ -288,6 +288,12 @@ describe('officer positions — actions follow the server scope, not the portal 
     expect(ACTION_PERMISSIONS.verifyPayment(administrator)).toBe(false);
     expect(ACTION_PERMISSIONS.approveAssessment(administrator)).toBe(false);
     expect(ACTION_PERMISSIONS.recordPayment(administrator)).toBe(false);
+  });
+
+  it('a Receiving Officer sees who is waiting for account verification, but only an Administrator decides it (067)', () => {
+    expect(ACTION_PERMISSIONS['citizen.verify'](officer(SCOPES.receiving, null, 'Administrator'))).toBe(false);
+    expect(ACTION_PERMISSIONS['citizen.verify'](officer(SCOPES.administrator, null, 'Administrator'))).toBe(true);
+    expect(ACTION_PERMISSIONS['citizen.verify'](superAdmin)).toBe(true);
   });
 });
 

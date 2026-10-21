@@ -16,11 +16,23 @@ function formatDateTime(iso: string): string {
     + when.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' });
 }
 
+/**
+ * Where a notice opens. An "Account to verify" notice (migration 067) links to
+ * `/citizens`; it opens the list already filtered to the accounts waiting for
+ * verification, which is what the officer came for.
+ */
+export function deepLinkFor(row: Pick<StaffNotificationRow, 'type' | 'deepLink'>): string | null {
+  if (row.type === 'citizen-verification-requested' && row.deepLink === '/citizens') {
+    return '/citizens?verification=pending';
+  }
+  return row.deepLink;
+}
+
 function toAppNotification(row: StaffNotificationRow): AppNotification {
   return {
     id: row.id,
     applicationId: row.applicationId,
-    deepLink: row.deepLink,
+    deepLink: deepLinkFor(row),
     title: row.title,
     message: row.body,
     createdAtValue: new Date(row.createdAt),

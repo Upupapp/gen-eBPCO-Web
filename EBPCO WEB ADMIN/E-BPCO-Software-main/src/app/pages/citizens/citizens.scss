@@ -2,6 +2,7 @@
 @use '../../shared/styles/kpi-grid';
 @use '../../shared/styles/detail-view';
 @use '../../shared/styles/menu-popover';
+@use '../../shared/styles/modal';
 @use '../../shared/styles/tokens' as *;
 
 :host {
@@ -475,4 +476,202 @@
   color: $color-ink-400;
   font-size: 0.85rem;
   text-align: center;
+}
+
+// ---- Account verification (migration 067) ----------------------------------
+// The list's "Waiting for verification (N)" chip, the email line that is now
+// secondary under the address, and the profile tab's verification panel: the
+// ID beside the profile details it has to match, then the decision.
+
+.waiting-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid $color-border-strong;
+  border-radius: $radius-pill;
+  background: $color-surface;
+  color: $color-ink-500;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background $ease-fast,
+    border-color $ease-fast,
+    color $ease-fast;
+
+  // Accounts are waiting: amber, so it reads as work to do from across the room.
+  &.has-waiting {
+    border-color: $color-warning;
+    background: $color-warning-bg-soft;
+    color: $color-warning;
+  }
+
+  &.active {
+    border-color: $color-warning;
+    background: $color-warning;
+    color: $color-surface;
+  }
+
+  &:hover:not(.active) {
+    border-color: $color-warning;
+  }
+}
+
+.email-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.cell-sub {
+  font-size: 0.74rem;
+  color: $color-ink-200;
+}
+
+.verify-panel {
+  margin-bottom: 1.5rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid $color-border;
+  border-radius: $radius-lg;
+  background: $color-bg-subtle;
+
+  > .muted {
+    margin: 0.35rem 0 1rem;
+    line-height: 1.5;
+  }
+}
+
+.verify-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+
+  h3 {
+    margin: 0;
+  }
+}
+
+.verify-facts {
+  margin-bottom: 1.1rem;
+
+  // The note or returned-ID reason is a sentence, not a short value.
+  .verify-note {
+    grid-column: 1 / -1;
+
+    dd {
+      font-weight: 500;
+      white-space: pre-line;
+    }
+  }
+}
+
+.verify-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid $color-border;
+
+  h4 {
+    margin: 0 0 0.6rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: $color-ink-500;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+
+  .muted {
+    margin: 0;
+  }
+
+  // `.info-list` greys its values; these are what the officer reads against the ID.
+  .verify-profile .info-list {
+    margin-top: 0;
+
+    dd {
+      color: $color-ink-900;
+      font-weight: 600;
+    }
+  }
+
+  @media (max-width: 720px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.id-sides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.id-thumb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem;
+  border: 1px solid $color-border;
+  border-radius: $radius-md;
+  background: $color-surface;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: $color-ink-500;
+  cursor: zoom-in;
+  transition: border-color $ease-fast;
+
+  img {
+    display: block;
+    width: 200px;
+    max-width: 100%;
+    height: 130px;
+    object-fit: contain;
+    border-radius: $radius-sm;
+    background: $color-bg-muted;
+  }
+
+  &:hover {
+    border-color: $color-info;
+  }
+}
+
+.verify-warning {
+  margin: 0.6rem 0 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: $radius-md;
+  background: $color-warning-bg-soft;
+  color: $color-warning;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.verify-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.1rem;
+}
+
+.verify-hint {
+  margin: 0.6rem 0 0;
+  line-height: 1.5;
+}
+
+// The ID full size: wider than a confirm dialog, the image the whole point.
+.modal-box.id-lightbox {
+  max-width: min(960px, 94vw);
+  padding: 2rem 1.5rem 1.5rem;
+
+  .id-lightbox-image {
+    display: block;
+    max-width: 100%;
+    max-height: 78vh;
+    margin: 0 auto;
+    object-fit: contain;
+  }
 }

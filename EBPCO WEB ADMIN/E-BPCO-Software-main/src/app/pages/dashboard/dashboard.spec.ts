@@ -1,11 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { Dashboard } from './dashboard';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { ApplicationRecord, withProjectedFields } from '../../core/domain/application.model';
+import { SessionService } from '../../core/session/session.service';
+import { StaffRole } from '../../core/session/permissions';
 
 /**
  * The dashboard's overdue panel.
@@ -70,5 +72,55 @@ describe('Dashboard — overdue panel', () => {
     expect(text).toContain('Raul Villanueva');
     expect(text).not.toContain('Nothing overdue right now');
     expect(text).not.toContain('cannot be identified');
+  });
+});
+
+/**
+ * Migration 067: the officers who verify citizen accounts see how many are
+ * waiting, and nobody else is asked about it.
+ */
+describe('Dashboard — citizen accounts waiting for verification', () => {
+  async function mountAs(role: StaffRole | null, pending: number): Promise<{ text: string; asked: number }> {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [Dashboard],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    if (role !== null) {
+      const session = TestBed.inject(SessionService);
+      session.devBypass();
+      session.setRole(role);
+    }
+    TestBed.inject(ApplicationStore).replaceApplications([]);
+    const fixture = TestBed.createComponent(Dashboard);
+    fixture.detectChanges();
+    const metrics = TestBed.inject(HttpTestingController).match((r) => r.url === '/staff/citizens/metrics');
+    for (const req of metrics) {
+      req.flush({
+        total: 5, active: 5, disabled: 0, emailVerified: 5, mobileVerified: 0, newLast30Days: 1,
+        pendingVerification: pending,
+      });
+    }
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+    return { text: (fixture.nativeElement as HTMLElement).textContent ?? '', asked: metrics.length };
+  }
+
+  it('shows an Administrator how many accounts are waiting', async () => {
+    const { text, asked } = await mountAs('Administrator', 3);
+    expect(asked).toBe(1);
+    expect(text).toContain('Citizen accounts waiting for verification');
+    expect(text).toContain('3');
+  });
+
+  it('says nothing when none are waiting', async () => {
+    const { text } = await mountAs('Administrator', 0);
+    expect(text).not.toContain('Citizen accounts waiting for verification');
+  });
+
+  it('does not ask, or show it, for an officer who cannot verify', async () => {
+    const { text, asked } = await mountAs('Evaluator', 3);
+    expect(asked).toBe(0);
+    expect(text).not.toContain('Citizen accounts waiting for verification');
   });
 });

@@ -61,13 +61,33 @@ interface DocumentDraft {
 type Step = 'applicant' | 'business' | 'application' | 'documents' | 'review';
 const STEPS: { key: Step; label: string }[] = [
   { key: 'applicant', label: 'Applicant Information' },
-  { key: 'business', label: 'Business Information' },
+  // Migration 067: the step opens with "Applying as", and only a Business
+  // application goes on to the business's own details.
+  { key: 'business', label: 'Applying As & Business' },
   { key: 'application', label: 'Application Information' },
   { key: 'documents', label: 'Document Attachments' },
   { key: 'review', label: 'Review & Confirm' },
 ];
 
 const SIX_DIGITS = /^\d{6}$/;
+
+/**
+ * Who the application is for (server migration 067, owner request
+ * 2026-10-21): a private individual's own — or a family member's — property,
+ * with no business at all, or a registered business. Asked on every
+ * application; not the same question as Applicant Type, which is the capacity
+ * the person filing acts in (Individual / Authorized Representative /
+ * Corporate Officer).
+ */
+type ApplyingAs = 'residential' | 'business';
+
+/** The site line every walk-in files as `location` — the business's address, or the residential property's. */
+function siteLine(street: string, barangay: string): string {
+  return `${street.trim()}, Barangay ${barangay}, Castilla, Sorsogon`;
+}
+
+/** `siteLine` read back, for resuming a residential draft (which keeps its property address nowhere else). */
+const SITE_PATTERN = /^(.*), Barangay (.+), Castilla, Sorsogon$/;
 
 /**
  * Full walk-in/manually-submitted application intake — replaces the old
@@ -182,6 +202,12 @@ export class ApplicationIntake {
       (str('applicantType') || 'Individual') as Applicant['applicantType'];
     this.applicant.landlineNumber = str('landlineNumber');
 
+    // What the draft was saved as, read the way the server reads it: the
+    // form's own answer, else a business named means Business.
+    const savedAs = str('applyingAs');
+    this.applyingAs = savedAs === 'residential' || savedAs === 'business'
+      ? savedAs : (detail.business ? 'business' : 'residential');
+
     if (detail.business) {
       this.business.registeredName = detail.business.name;
       this.business.category = detail.business.category;
@@ -192,6 +218,22 @@ export class ApplicationIntake {
     }
     this.business.tradeName = str('tradeName');
     this.business.ownerOrRepresentative = str('ownerOrRepresentative');
+
+    if (this.applyingAs === 'residential') {
+      const site = SITE_PATTERN.exec(summary.location ?? '');
+      if (site) {
+        this.property.addressLine = site[1];
+        this.property.barangay = site[2];
+      }
+      const owner = form['propertyOwner'];
+      if (typeof owner === 'object' && owner !== null) {
+        const answer = owner as Record<string, unknown>;
+        const text = (key: string): string => (typeof answer[key] === 'string' ? answer[key] as string : '');
+        this.property.ownedByApplicant = answer['isApplicant'] !== false;
+        this.property.ownerName = text('name');
+        this.property.ownerRelationship = text('relationship');
+      }
+    }
 
     this.applicationInfo.permitType = summary.permitType as PermitType;
     this.applicationInfo.applicationAction = summary.applicationAction as ApplicationAction;
@@ -253,6 +295,14 @@ export class ApplicationIntake {
     barangay: '',
   };
 
+  /**
+   * The first question of step 2, with no default: the officer asks it at the
+   * counter every time, the way the citizen wizard asks it on every new
+   * application. Business is the step as it always was; Residential asks for
+   * the property instead and files no business at all.
+   */
+  protected applyingAs: ApplyingAs | '' = '';
+
   protected business = {
     registeredName: '',
     tradeName: '',
@@ -263,6 +313,30 @@ export class ApplicationIntake {
     registrationNumber: '',
     dateRegistered: this.todayInput(),
   };
+
+  /**
+   * A residential application's property: where it is (filed as the
+   * application's `location`) and who owns it (`form.propertyOwner`) — the
+   * applicant, or someone they apply for, named.
+   */
+  protected property = {
+    addressLine: '',
+    // No default, for the same reason as the applicant's own barangay.
+    barangay: '',
+    ownedByApplicant: true,
+    ownerName: '',
+    ownerRelationship: '',
+  };
+
+  protected isResidential(): boolean {
+    return this.applyingAs === 'residential';
+  }
+
+  /** The property is often where the applicant lives; one click instead of typing it twice. */
+  protected useApplicantAddress(): void {
+    this.property.addressLine = this.applicant.addressLine;
+    this.property.barangay = this.applicant.barangay;
+  }
 
   protected applicationInfo = {
     permitType: '' as PermitType | '',
@@ -701,15 +775,26 @@ export class ApplicationIntake {
       if (!this.applicant.barangay) errors.push('Barangay is required.');
       if (!this.applicant.addressLine.trim()) errors.push('Address is required.');
     } else if (step === 'business') {
-      if (!this.business.registeredName.trim())
-        errors.push('Registered business name is required.');
-      if (!this.business.addressLine.trim()) errors.push('Business address is required.');
-      if (!this.business.barangay) errors.push('Business barangay is required.');
-      if (!this.business.ownerOrRepresentative.trim())
-        errors.push('Owner or authorized representative is required.');
-      if (!this.business.registrationNumber.trim())
-        errors.push('Registration / reference number is required.');
-      if (!this.business.dateRegistered) errors.push('Date registered is required.');
+      if (!this.applyingAs) {
+        errors.push('Choose what the applicant is applying as: Residential / Private Individual, or Business.');
+      } else if (this.applyingAs === 'residential') {
+        // No business at all: the server refuses a residential filing that names one.
+        if (!this.property.addressLine.trim()) errors.push('Property / project address is required.');
+        if (!this.property.barangay) errors.push('Property barangay is required.');
+        if (!this.property.ownedByApplicant && !this.property.ownerName.trim()) {
+          errors.push('Name the owner of the property.');
+        }
+      } else {
+        if (!this.business.registeredName.trim())
+          errors.push('Registered business name is required.');
+        if (!this.business.addressLine.trim()) errors.push('Business address is required.');
+        if (!this.business.barangay) errors.push('Business barangay is required.');
+        if (!this.business.ownerOrRepresentative.trim())
+          errors.push('Owner or authorized representative is required.');
+        if (!this.business.registrationNumber.trim())
+          errors.push('Registration / reference number is required.');
+        if (!this.business.dateRegistered) errors.push('Date registered is required.');
+      }
     } else if (step === 'application') {
       if (!this.applicationInfo.permitType) errors.push('Permit type is required.');
       if (this.needsRelatedPermit()) {
@@ -836,38 +921,65 @@ export class ApplicationIntake {
         street: this.applicant.addressLine.trim(),
         barangay: this.applicant.barangay,
       },
-      business: {
-        name: this.business.registeredName.trim(),
-        category: this.business.category,
-        street: this.business.addressLine.trim(),
-        barangay: this.business.barangay,
-        city: 'Castilla',
-        province: 'Sorsogon',
-        registrationNumber: this.business.registrationNumber.trim(),
-        dateRegistered: this.business.dateRegistered,
-      },
+      // A residential application sends no business at all — neither a new
+      // one nor a `businessId` (migration 067: the server refuses one that does).
+      ...(this.isResidential() ? {} : {
+        business: {
+          name: this.business.registeredName.trim(),
+          category: this.business.category,
+          street: this.business.addressLine.trim(),
+          barangay: this.business.barangay,
+          city: 'Castilla',
+          province: 'Sorsogon',
+          registrationNumber: this.business.registrationNumber.trim(),
+          dateRegistered: this.business.dateRegistered,
+        },
+      }),
       permitType: this.applicationInfo.permitType,
       applicationAction: this.applicationInfo.applicationAction,
       renewsPermitNumber: this.needsRelatedPermit() && this.applicationInfo.relatedPermitNumber.trim()
         ? this.applicationInfo.relatedPermitNumber.trim() : null,
       priorPermitClaim: this.needsRelatedPermit() && this.applicationInfo.priorPermitClaim.trim()
         ? this.applicationInfo.priorPermitClaim.trim() : null,
-      location: `${this.business.addressLine.trim()}, Barangay ${this.business.barangay}, Castilla, Sorsogon`,
+      location: this.siteLocation(),
       form: this.buildForm(),
       saveAsDraft,
     };
   }
 
+  /** Where the work is: the residential property, or the business's address as before. */
+  private siteLocation(): string {
+    return this.isResidential()
+      ? siteLine(this.property.addressLine, this.property.barangay)
+      : siteLine(this.business.addressLine, this.business.barangay);
+  }
+
+  /** `form.propertyOwner` (migration 067): the applicant, or the owner they apply for, by name. */
+  private propertyOwnerAnswer(): Record<string, unknown> {
+    if (this.property.ownedByApplicant) return { isApplicant: true };
+    const relationship = this.property.ownerRelationship.trim();
+    return {
+      isApplicant: false,
+      name: this.property.ownerName.trim(),
+      ...(relationship ? { relationship } : {}),
+    };
+  }
+
   // The answers that have no column of their own, kept on the application's
   // `form` the same way the citizen wizard keeps its scope of work — so the
-  // detail page reads them back from the record.
+  // detail page reads them back from the record. A residential application
+  // carries its property owner instead of the business's trade name and
+  // owner/representative.
   private buildForm(): Record<string, unknown> {
+    const residential = this.isResidential();
     return {
       scopeOfWork: this.applicationInfo.scopeDescription.trim(),
       applicantType: this.applicant.applicantType,
       landlineNumber: this.landlineValidation().normalized || null,
-      tradeName: this.business.tradeName.trim() || null,
-      ownerOrRepresentative: this.business.ownerOrRepresentative.trim(),
+      ...(this.applyingAs ? { applyingAs: this.applyingAs } : {}),
+      ...(residential ? { propertyOwner: this.propertyOwnerAnswer() } : {}),
+      tradeName: residential ? null : this.business.tradeName.trim() || null,
+      ownerOrRepresentative: residential ? null : this.business.ownerOrRepresentative.trim(),
       dateReceived: this.applicationInfo.dateReceived,
       filedAtCounter: true,
     };
@@ -888,7 +1000,7 @@ export class ApplicationIntake {
         ? this.applicationInfo.relatedPermitNumber.trim() : null,
       priorPermitClaim: this.needsRelatedPermit() && this.applicationInfo.priorPermitClaim.trim()
         ? this.applicationInfo.priorPermitClaim.trim() : null,
-      location: `${this.business.addressLine.trim()}, Barangay ${this.business.barangay}, Castilla, Sorsogon`,
+      location: this.siteLocation(),
       form: this.buildForm(),
     };
   }

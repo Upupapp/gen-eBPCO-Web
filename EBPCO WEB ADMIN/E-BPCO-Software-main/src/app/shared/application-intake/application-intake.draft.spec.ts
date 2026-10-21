@@ -25,6 +25,7 @@ function fillApplicant(component: any): void {
 }
 
 function fillBusiness(component: any): void {
+  component.applyingAs = 'business';
   component.business.registeredName = 'Dela Cruz Sari-Sari Store';
   component.business.addressLine = '123 Rizal Street';
   component.business.barangay = component.barangays[0];
@@ -242,10 +243,40 @@ describe('ApplicationIntake — resuming a staff-authored Draft', () => {
     expect(component.emailVerified()).toBe(true);
     expect(component.business.registeredName).toBe('Dela Cruz Sari-Sari Store');
     expect(component.business.ownerOrRepresentative).toBe('Juan Dela Cruz');
+    // Saved before "Applying as" existed, with a business: read as Business, the server's own rule.
+    expect(component.applyingAs).toBe('business');
     expect(component.applicationInfo.permitType).toBe('Fencing Permit');
     expect(component.applicationInfo.applicationAction).toBe('Renewal');
     expect(component.applicationInfo.relatedPermitNumber).toBe('BP-2020-000001');
     expect(component.applicationInfo.scopeDescription).toBe('Replace boundary fence');
+  });
+
+  it('resumes a residential draft: Applying As, the property and its owner come back (067)', async () => {
+    const base = detailFor().detail;
+    setup(detailFor({
+      business: null,
+      summary: {
+        ...base.summary, businessName: null,
+        location: `Purok 4, Mabini Street, Barangay ${CASTILLA_BARANGAYS[1]}, Castilla, Sorsogon`,
+      },
+      form: {
+        scopeOfWork: 'Perimeter fence', applicantType: 'Individual', applyingAs: 'residential',
+        propertyOwner: { isApplicant: false, name: 'Rosario Dela Cruz', relationship: 'Mother' },
+        dateReceived: '2026-09-01', filedAtCounter: true,
+      },
+    }));
+    const fixture = TestBed.createComponent(ApplicationIntake);
+    fixture.componentRef.setInput('resumeDraftId', 'APP-1');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const component = fixture.componentInstance as any;
+
+    expect(component.applyingAs).toBe('residential');
+    expect(component.property.addressLine).toBe('Purok 4, Mabini Street');
+    expect(component.property.barangay).toBe(CASTILLA_BARANGAYS[1]);
+    expect(component.property.ownedByApplicant).toBe(false);
+    expect(component.property.ownerName).toBe('Rosario Dela Cruz');
+    expect(component.property.ownerRelationship).toBe('Mother');
   });
 
   it('re-hydrates an already-attached document so it counts as satisfied, not missing', async () => {

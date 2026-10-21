@@ -434,4 +434,11 @@ export const ACTION_PERMISSIONS = {
   'citizen.sendResetLink': action(['staff:administer'], ['Super Admin', 'Administrator']),
   'citizen.rectify': action(['staff:administer'], ['Super Admin', 'Administrator']),
   'citizen.erase': action(['staff:administer'], ['Super Admin', 'Administrator']),
+  /**
+   * Verifying a citizen's account, or returning the ID they sent (migration
+   * 067). Viewing the ID needs only `citizens:read`, so a Receiving or Records
+   * Officer can see who is waiting; deciding is the Administrators' and the
+   * Super Admin's, the server's `staff:administer`.
+   */
+  'citizen.verify': action(['staff:administer'], ['Super Admin', 'Administrator']),
 };

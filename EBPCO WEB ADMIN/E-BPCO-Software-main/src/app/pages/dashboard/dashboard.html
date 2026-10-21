@@ -8,6 +8,20 @@
 
 <app-queue-load-notice />
 @if (view() === 'list') {
+  <!-- Migration 067: accounts an Administrator has to verify before their owners can file. -->
+  @if (canVerifyCitizens() && citizensWaiting() > 0) {
+    <button type="button" class="verification-notice" (click)="openWaitingCitizens()">
+      <app-icon name="shield" [size]="16" />
+      <span>
+        Citizen accounts waiting for verification: <strong>{{ citizensWaiting() }}</strong>
+      </span>
+      <span class="verification-notice-link">
+        Review
+        <app-icon name="chevron-right" [size]="14" />
+      </span>
+    </button>
+  }
+
   <section class="kpi-grid">
     @for (c of statCards(); track c.label) {
       <app-kpi-card

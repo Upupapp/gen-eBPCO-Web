@@ -454,6 +454,80 @@
   font-weight: 500;
 }
 
+// ---- Applying As (Step 2, migration 067) -----------------------------------
+// Two cards to choose between rather than a select: the officer reads the
+// choice back to the applicant, and the one-line description under each is
+// what tells it apart from Applicant Type on step 1.
+
+.choice-group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+
+  legend {
+    padding: 0;
+    margin-bottom: 0.3rem;
+  }
+}
+
+.choice-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+
+  &.compact .choice {
+    align-items: center;
+    padding: 0.5rem 0.7rem;
+  }
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid $color-border-strong;
+  border-radius: $radius-sm;
+  background: #fff;
+  cursor: pointer;
+
+  // `.field input` sizes text boxes; a radio keeps its own size.
+  input[type='radio'] {
+    width: auto;
+    margin: 0.15rem 0 0;
+    padding: 0;
+    flex-shrink: 0;
+  }
+
+  &.selected {
+    border-color: $color-brand-500;
+    background: $color-brand-50;
+  }
+}
+
+.choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+
+  strong {
+    color: $color-ink-900;
+    font-weight: 700;
+  }
+
+  small {
+    color: $color-ink-300;
+    font-size: 0.72rem;
+    font-weight: 400;
+  }
+}
+
+.property-copy {
+  align-self: flex-start;
+  padding-left: 0;
+}
+
 // ---- Documents (Step 4) ---------------------------------------------------
 
 .doc-row.incomplete {
@@ -515,7 +589,8 @@
 @media (max-width: 640px) {
   .field-grid,
   .doc-row-fields,
-  .review-grid {
+  .review-grid,
+  .choice-row:not(.compact) {
     grid-template-columns: 1fr;
   }
 }

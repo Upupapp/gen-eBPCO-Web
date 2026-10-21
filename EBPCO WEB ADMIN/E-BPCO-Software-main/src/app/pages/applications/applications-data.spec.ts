@@ -1,6 +1,6 @@
 import { ApplicationRecord, withProjectedFields } from '../../core/domain/application.model';
 import { Applicant, unverifiedContact } from '../../core/domain/applicant.model';
-import { buildDetailFor } from './applications-data';
+import { buildDetailFor, businessCellLabel } from './applications-data';
 
 /**
  * Guards: an applicant's own address must never be guessed from the
@@ -111,5 +111,48 @@ describe('buildDetailFor: the applicant\'s real address, not a guess from the si
       const detail = buildDetailFor(row({}), undefined, undefined, { email: 'x@example.ph', mobile: null, emailVerifiedAt: null });
       expect('mobileVerification' in detail).toBe(false);
     });
+  });
+});
+
+describe('Applying as (migration 067)', () => {
+  const realBusiness = {
+    name: 'Villanueva Hardware', category: 'Retail', street: 'Rizal St', barangay: 'Poblacion', city: 'Castilla',
+    province: 'Sorsogon', registrationNumber: 'DTI-1', dateRegistered: '2026-01-01', status: 'Active',
+  };
+
+  it('reads "Residential / Private Individual" and names the property owner the applicant applies for', () => {
+    const detail = buildDetailFor(
+      row({ businessName: '—', applyingAs: 'residential', propertyOwner: 'Rosario Villanueva' }),
+      undefined, undefined, undefined, undefined,
+      { business: null, applyingAs: 'residential', propertyOwner: 'Rosario Villanueva' },
+    );
+    expect(detail.applyingAs).toBe('Residential / Private Individual');
+    expect(detail.propertyOwner).toBe('Rosario Villanueva');
+    expect(detail.businessLabel).toBe('Residential');
+  });
+
+  it('reads "Business — <name>" from the linked business, with no property owner', () => {
+    const detail = buildDetailFor(
+      row({ applyingAs: 'business' }), undefined, undefined, undefined, undefined,
+      { business: realBusiness, applyingAs: 'business', propertyOwner: null },
+    );
+    expect(detail.applyingAs).toBe('Business — Villanueva Hardware');
+    expect(detail.propertyOwner).toBeNull();
+    expect(detail.businessLabel).toBe('Villanueva Hardware');
+  });
+
+  it('says nothing about it when the server did not (an older server, a local row)', () => {
+    const detail = buildDetailFor(row({}), undefined, undefined, undefined, undefined, undefined);
+    expect(detail.applyingAs).toBeNull();
+    expect(detail.propertyOwner).toBeNull();
+    expect(detail.businessLabel).toBe('Villanueva Hardware');
+  });
+
+  it('the list shows "Residential" only for a residential application with no business', () => {
+    expect(businessCellLabel({ businessName: '—', applyingAs: 'residential' })).toBe('Residential');
+    expect(businessCellLabel({ businessName: 'Villanueva Hardware', applyingAs: 'business' })).toBe('Villanueva Hardware');
+    // A row merely missing its business is not a residential filing.
+    expect(businessCellLabel({ businessName: '—', applyingAs: undefined })).toBe('—');
+    expect(businessCellLabel({ businessName: '', applyingAs: undefined })).toBe('Not provided');
   });
 });

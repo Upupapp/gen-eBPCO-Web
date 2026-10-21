@@ -79,6 +79,14 @@ interface QueueRow {
   readonly applicationAction: string;
   readonly lifecycleStatus: string;
   readonly businessName: string | null;
+  /**
+   * Migration 067: a private individual's own (or a family member's) property,
+   * or for a business. The server derives it for older rows (a business named
+   * → 'business'). Absent from an older server.
+   */
+  readonly applyingAs?: 'residential' | 'business';
+  /** The lot owner a residential application names, when the applicant is not the owner; `null` otherwise. Absent from an older server. */
+  readonly propertyOwner?: string | null;
   readonly applicantName: string;
   /** Whether the applicant's account has a profile photo on file — the flag, never the bytes. Absent from an older server. */
   readonly applicantHasPhoto?: boolean;
@@ -932,6 +940,11 @@ function toRecord(row: QueueRow): ApplicationRecord {
     referenceNumber: displayReference(row.referenceNumber),
     businessId: '',
     businessName: row.businessName ?? NOT_SENT,
+    // Straight through, `undefined` from an older server: the list says
+    // "Residential" only when the server said so, never for any row that
+    // merely lacks a business.
+    applyingAs: row.applyingAs,
+    propertyOwner: row.propertyOwner ?? null,
     applicantId: '',
     applicant: row.applicantName,
     applicantHasPhoto: row.applicantHasPhoto === true,

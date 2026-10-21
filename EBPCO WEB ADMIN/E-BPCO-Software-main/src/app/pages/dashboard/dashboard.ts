@@ -25,6 +25,9 @@ import {
   coarseStatus,
 } from '../../core/domain/status.model';
 import { StaffEvaluationsApi, EvaluationQueueRow } from '../../core/api/staff-evaluations.api';
+import { StaffCitizensApi } from '../../core/api/staff-citizens.api';
+import { SessionService } from '../../core/session/session.service';
+import { ACTION_PERMISSIONS } from '../../core/session/permissions';
 import { onTick } from '../../core/session/live-refresh';
 
 interface StatCardData {
@@ -143,16 +146,47 @@ export class Dashboard {
    */
   private readonly realEvaluationRows = signal<readonly EvaluationQueueRow[]>([]);
 
+  private readonly session = inject(SessionService);
+  private readonly citizensApi = inject(StaffCitizensApi);
+
+  /**
+   * Citizen accounts waiting for an officer to verify them (migration 067) —
+   * filing waits on it, so an officer who decides it sees the count here
+   * without opening Citizens. Only for an officer who can verify
+   * (`staff:administer`); 0 hides the notice, and so does a server that does
+   * not report it.
+   */
+  protected readonly canVerifyCitizens = computed(() => {
+    const r = this.session.authority();
+    return !!r && ACTION_PERMISSIONS['citizen.verify'](r);
+  });
+  protected readonly citizensWaiting = signal(0);
+
   constructor(private readonly router: Router) {
     void this.loadEvaluationRows();
+    void this.loadCitizensWaiting();
   }
 
   /** The stage figures follow the same pulse as the rest of the page (LiveRefresh). */
-  private readonly followPulse = onTick(() => this.loadEvaluationRows());
+  private readonly followPulse = onTick(() => {
+    void this.loadEvaluationRows();
+    void this.loadCitizensWaiting();
+  });
 
   private async loadEvaluationRows(): Promise<void> {
     const result = await this.evaluationsApi.queue();
     if (result.kind === 'ok') this.realEvaluationRows.set(result.rows);
+  }
+
+  private async loadCitizensWaiting(): Promise<void> {
+    if (!this.canVerifyCitizens()) return;
+    const result = await this.citizensApi.metrics();
+    if (result.kind === 'ok') this.citizensWaiting.set(result.metrics.pendingVerification ?? 0);
+  }
+
+  /** Citizens, filtered to the accounts waiting for verification (`?verification=`, see `Citizens.verification`). */
+  protected openWaitingCitizens(): void {
+    this.router.navigate(['/citizens'], { queryParams: { verification: 'pending' } });
   }
 
   // Every KPI here is derived from the same ApplicationStore every other

@@ -40,6 +40,25 @@
         />
       </div>
       <div class="toolbar-actions">
+        <!--
+          Account verification (migration 067): filing waits on an officer
+          checking the citizen's ID, so the accounts waiting for one are a
+          click away rather than a filter-panel setting. Hidden on a server
+          that does not report the count.
+        -->
+        @if (pendingVerificationCount() !== null) {
+          <button
+            type="button"
+            class="waiting-chip"
+            [class.active]="verificationFilter() === 'pending'"
+            [class.has-waiting]="(pendingVerificationCount() ?? 0) > 0"
+            [attr.aria-pressed]="verificationFilter() === 'pending'"
+            (click)="toggleWaitingFilter()"
+          >
+            <app-icon name="shield" [size]="14" />
+            Waiting for verification ({{ pendingVerificationCount() }})
+          </button>
+        }
         <app-filter-panel [activeCount]="activeFilterCount()" (clear)="clearFilters()">
           <div class="filter-field">
             <label for="citizen-status-filter">Status</label>
@@ -47,6 +66,19 @@
               <option value="">All statuses</option>
               <option value="active">Active</option>
               <option value="disabled">Disabled</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="citizen-account-verification-filter">Account verification</label>
+            <select
+              id="citizen-account-verification-filter"
+              [(ngModel)]="verificationFilter"
+              (ngModelChange)="applyFilters()"
+            >
+              <option value="">All</option>
+              @for (f of verificationFilters; track f.value) {
+                <option [value]="f.value">{{ f.label }}</option>
+              }
             </select>
           </div>
           <div class="filter-field">
@@ -67,7 +99,7 @@
           <tr>
             <th>Citizen</th>
             <th>Email</th>
-            <th>Email Verified</th>
+            <th>Verification</th>
             <th>Status</th>
             <th>Registered</th>
             <th>Businesses</th>
@@ -91,8 +123,18 @@
                     <span>{{ row.firstName }} {{ row.lastName }}</span>
                   </div>
                 </td>
-                <td>{{ row.email }}</td>
-                <td>{{ verifiedLabel(row.emailVerified) }}</td>
+                <!-- The email check is the citizen's own and secondary now: a line under the address. -->
+                <td>
+                  <div class="email-cell">
+                    <span>{{ row.email }}</span>
+                    <span class="cell-sub">Email {{ verifiedLabel(row.emailVerified).toLowerCase() }}</span>
+                  </div>
+                </td>
+                <td>
+                  <span class="status-pill" [class]="accountVerificationPillClass(row.accountVerification)">{{
+                    accountVerificationLabel(row.accountVerification)
+                  }}</span>
+                </td>
                 <td><span class="status-pill" [class]="statusPillClass(row.status)">{{ statusLabel(row) }}</span></td>
                 <td>{{ formatTimestamp(row.registeredAt) }}</td>
                 <td>{{ row.businessCount }}</td>
@@ -176,6 +218,7 @@
           <div><dt>Email:</dt><dd>{{ row.email }}</dd></div>
           <div><dt>Mobile:</dt><dd>{{ row.mobileNumber ?? '—' }}</dd></div>
           <div><dt>Registered:</dt><dd>{{ formatTimestamp(row.registeredAt) }}</dd></div>
+          <div><dt>Verification:</dt><dd>{{ accountVerificationLabel(verificationStatus()) }}</dd></div>
           @if (row.erasedAt) {
             <div><dt>Erased:</dt><dd>{{ formatTimestamp(row.erasedAt) }}</dd></div>
           } @else if (row.status === 'disabled') {
@@ -250,6 +293,108 @@
 
       @switch (detailTab()) {
         @case ('profile') {
+          <!--
+            Account verification (migration 067), first on the profile because
+            filing waits on it: the status, the ID the citizen sent beside the
+            profile details it has to match, and — for an Administrator or the
+            Super Admin — the decision.
+          -->
+          <section class="verify-panel" aria-labelledby="verify-heading">
+            <div class="verify-head">
+              <h3 id="verify-heading">Account Verification</h3>
+              <span class="status-pill" [class]="accountVerificationPillClass(verificationStatus())">{{
+                accountVerificationLabel(verificationStatus())
+              }}</span>
+            </div>
+            <p class="muted">{{ accountVerificationExplainer(verificationStatus()) }}</p>
+
+            <dl class="info-grid verify-facts">
+              <div><dt>Registered as</dt><dd>{{ registeredAsLabel(row.registeredAs) }}</dd></div>
+              @if (verificationDetail(); as v) {
+                <div><dt>ID type</dt><dd>{{ v.idType ?? '—' }}</dd></div>
+                <div><dt>ID number</dt><dd>{{ v.idNumber ?? '—' }}</dd></div>
+                <div><dt>ID sent</dt><dd>{{ v.submittedAt ? formatTimestamp(v.submittedAt) : '—' }}</dd></div>
+                @if (v.decidedAt) {
+                  <div>
+                    <dt>{{ v.status === 'rejected' ? 'Returned' : v.status === 'verified' ? 'Verified' : 'Decided' }}</dt>
+                    <dd>{{ formatTimestamp(v.decidedAt) }}{{ v.decidedBy ? ' by ' + v.decidedBy : '' }}</dd>
+                  </div>
+                }
+                @if (v.note) {
+                  <div class="verify-note">
+                    <dt>{{ v.status === 'rejected' ? 'Reason given to the citizen' : 'Officer’s note' }}</dt>
+                    <dd>{{ v.note }}</dd>
+                  </div>
+                }
+              }
+            </dl>
+
+            <div class="verify-compare">
+              <div class="verify-id">
+                <h4>ID sent by the citizen</h4>
+                @if (idImages().loading) {
+                  <p class="muted">Loading the ID…</p>
+                } @else if (idImages().front || idImages().back) {
+                  <div class="id-sides">
+                    @if (idImages().front; as url) {
+                      <button type="button" class="id-thumb" aria-label="Enlarge the front of the ID" (click)="enlargeId('front')">
+                        <img [src]="url" alt="Front of the citizen’s ID" />
+                        <span>Front</span>
+                      </button>
+                    }
+                    @if (idImages().back; as url) {
+                      <button type="button" class="id-thumb" aria-label="Enlarge the back of the ID" (click)="enlargeId('back')">
+                        <img [src]="url" alt="Back of the citizen’s ID" />
+                        <span>Back</span>
+                      </button>
+                    }
+                  </div>
+                } @else if (!idImages().failed) {
+                  <p class="muted">No ID uploaded.</p>
+                }
+                @if (idImages().failed) {
+                  <p class="verify-warning" role="alert">
+                    The ID could not be loaded in full. Open this citizen again to retry.
+                  </p>
+                }
+              </div>
+              <div class="verify-profile">
+                <h4>Compare with the profile</h4>
+                <dl class="info-list">
+                  <div>
+                    <dt>Name</dt>
+                    <dd>{{ row.firstName }} {{ row.middleName ? row.middleName + ' ' : '' }}{{ row.lastName }}</dd>
+                  </div>
+                  <div><dt>Date of birth</dt><dd>{{ row.dateOfBirth ?? '—' }}</dd></div>
+                  <div><dt>Address</dt><dd>{{ profileAddressLine(row) }}</dd></div>
+                </dl>
+              </div>
+            </div>
+
+            @if (canVerify() && verifiable()) {
+              <div class="verify-actions">
+                <button type="button" class="btn-primary" [disabled]="working()" (click)="verifyTarget.set(row)">
+                  <app-icon name="check-circle" [size]="14" />
+                  {{ verifyInPerson() ? 'Verify in Person' : 'Verify Account' }}
+                </button>
+                @if (returnable()) {
+                  <button type="button" class="btn-outline danger" [disabled]="working()" (click)="returnTarget.set(row)">
+                    <app-icon name="x-circle" [size]="14" />
+                    Return ID
+                  </button>
+                }
+              </div>
+              @if (verifyInPerson()) {
+                <p class="muted verify-hint">
+                  No ID is waiting for review. Verify in person only after seeing a valid government ID
+                  at the counter that matches this profile.
+                </p>
+              }
+            } @else if (canVerify() && verificationStatus() !== null && verificationStatus() !== 'verified') {
+              <p class="muted verify-hint">Only an active account can be verified.</p>
+            }
+          </section>
+
           <dl class="info-grid with-dividers">
             <div><dt>First Name</dt><dd>{{ row.firstName }}</dd></div>
             <div><dt>Middle Name</dt><dd>{{ row.middleName ?? '—' }}</dd></div>
@@ -460,6 +605,55 @@
       </div>
     </div>
   }
+}
+
+@if (verifyTarget(); as target) {
+  <app-confirm-dialog
+    [title]="verifyInPerson() ? 'Verify this account in person?' : 'Verify this account?'"
+    [message]="
+      verifyInPerson()
+        ? 'Do this only after seeing a valid government ID at the counter that matches ' + target.firstName + ' ' + target.lastName + '’s profile. They can file applications from then on.'
+        : target.firstName + ' ' + target.lastName + '’s ID is accepted and the account verified. They can file applications from then on.'
+    "
+    [confirmLabel]="verifyInPerson() ? 'Verify in Person' : 'Verify Account'"
+    reasonLabel="Note (optional)"
+    [reasonPlaceholder]="verifyInPerson() ? 'e.g. Verified in person at the counter; PhilID seen' : 'e.g. ID matches the profile'"
+    [valueCheck]="verificationNoteProblem"
+    (confirmed)="confirmVerify($event)"
+    (cancelled)="verifyTarget.set(null)"
+  />
+}
+
+@if (returnTarget(); as target) {
+  <app-confirm-dialog
+    title="Return this ID?"
+    [message]="
+      target.firstName + ' ' + target.lastName + ' is told the ID was not accepted and asked to upload one again. The reason below is shown to them word for word.'
+    "
+    confirmLabel="Return ID"
+    tone="danger"
+    reasonLabel="Reason (shown to the citizen)"
+    reasonPlaceholder="e.g. The photo is blurred and the ID number cannot be read. Upload a clearer photo of the front."
+    [valueCheck]="returnReasonProblem"
+    (confirmed)="confirmReturn($event)"
+    (cancelled)="returnTarget.set(null)"
+  />
+}
+
+@if (enlargedId(); as enlarged) {
+  <div class="modal-backdrop" (click)="closeEnlargedId()" (document:keydown.escape)="closeEnlargedId()">
+    <div
+      class="modal-box id-lightbox"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="enlarged.label"
+      (click)="$event.stopPropagation()"
+    >
+      <button type="button" class="modal-close" aria-label="Close" (click)="closeEnlargedId()">&#10005;</button>
+      <h2>{{ enlarged.label }}</h2>
+      <img class="id-lightbox-image" [src]="enlarged.url" [alt]="enlarged.label" />
+    </div>
+  </div>
 }
 
 @if (revokeTarget(); as target) {

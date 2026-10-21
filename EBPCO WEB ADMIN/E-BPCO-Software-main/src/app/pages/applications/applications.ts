@@ -49,6 +49,7 @@ import {
   AppStatus,
   AppDetail,
   buildDetailFor,
+  businessCellLabel,
   CommentItem,
   TIMELINE,
   TimelineItem,
@@ -274,6 +275,8 @@ export class Applications {
   protected pillLabel(row: { status: string; lifecycleStatus: string }): string {
     return row.lifecycleStatus || row.status;
   }
+  /** The list's business line: the business, or "Residential" for a residential application (migration 067). */
+  protected readonly businessCellLabel = businessCellLabel;
   protected formatDocDate = formatDocDate;
 
   /** Null until the first fetch resolves; a message when it fails. */
@@ -940,6 +943,8 @@ export class Applications {
             lifecycleStatus: real.summary?.lifecycleStatus,
             applicantAddress: real.applicantAddress,
             business: real.business,
+            applyingAs: real.summary?.applyingAs,
+            propertyOwner: real.summary?.propertyOwner,
           }
         : undefined,
     );

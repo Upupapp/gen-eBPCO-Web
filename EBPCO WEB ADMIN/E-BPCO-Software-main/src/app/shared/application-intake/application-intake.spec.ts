@@ -25,6 +25,7 @@ function fillApplicant(component: any, verified = true): void {
 }
 
 function fillBusiness(component: any): void {
+  component.applyingAs = 'business';
   component.business.registeredName = 'Dela Cruz Sari-Sari Store';
   component.business.addressLine = '123 Rizal Street';
   component.business.barangay = component.barangays[0];
@@ -563,5 +564,144 @@ describe('ApplicationIntake — filing goes through the real backend', () => {
 
     expect(component.submitError()).toContain('Staff cannot file under their own email address.');
     expect(store.applications().find((a: ApplicationRecord) => a.id === 'APP-1')).toBeUndefined();
+  });
+
+  it('a Business walk-in says so on its form, and carries no property owner', async () => {
+    setup({ kind: 'done', applicationId: 'APP-1', referenceNumber: 'E-BPCO-2026-000099', applicantId: 'APL-9' });
+
+    await component.submit();
+
+    expect(fileOnBehalfCalls[0].form).toMatchObject({ applyingAs: 'business' });
+    expect(fileOnBehalfCalls[0].form?.['propertyOwner']).toBeUndefined();
+    expect(fileOnBehalfCalls[0].location).toBe(`123 Rizal Street, Barangay ${CASTILLA_BARANGAYS[0]}, Castilla, Sorsogon`);
+  });
+});
+
+/**
+ * "Applying as" (migration 067): a walk-in for a private individual's own
+ * property files with no business at all. Asked first on step 2, with no
+ * default; Business is the step as it always was.
+ */
+describe('ApplicationIntake — Applying As', () => {
+  let component: any;
+  let fileOnBehalfCalls: FileOnBehalfInput[];
+
+  function mount(): void {
+    fileOnBehalfCalls = [];
+    TestBed.configureTestingModule({
+      imports: [ApplicationIntake],
+      providers: [
+        {
+          provide: StaffApplicationsApi,
+          useValue: {
+            fileOnBehalf: (input: FileOnBehalfInput) => {
+              fileOnBehalfCalls.push(input);
+              // Refused, so the test stops at the request this screen built.
+              return Promise.resolve({ kind: 'refused', message: 'Stopped here by the test.' });
+            },
+            attachDocument: () => Promise.resolve({ kind: 'done', documentId: 'DOC-1' }),
+            page: () => Promise.resolve({ rows: [], nextCursor: null }),
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(ApplicationIntake);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    fillApplicant(component);
+    component.next();
+  }
+
+  function fillResidential(): void {
+    component.applyingAs = 'residential';
+    component.property.addressLine = 'Purok 4, Mabini Street';
+    component.property.barangay = CASTILLA_BARANGAYS[1];
+  }
+
+  it('asks it with no default, and will not leave the step without an answer', () => {
+    mount();
+    expect(component.currentStep()).toBe('business');
+    expect(component.applyingAs).toBe('');
+    component.next();
+    expect(component.currentStep()).toBe('business');
+    expect(component.currentStepErrors().some((e: string) => /applying as/i.test(e))).toBe(true);
+  });
+
+  it('Residential asks for the property, never for a business', () => {
+    mount();
+    component.applyingAs = 'residential';
+    const errors: string[] = component.currentStepErrors();
+    expect(errors.some((e) => /business/i.test(e))).toBe(false);
+    expect(errors).toContain('Property / project address is required.');
+    expect(errors).toContain('Property barangay is required.');
+
+    fillResidential();
+    component.next();
+    expect(component.currentStep()).toBe('application');
+  });
+
+  it('names the owner when the applicant does not own the property', () => {
+    mount();
+    fillResidential();
+    component.property.ownedByApplicant = false;
+    component.next();
+    expect(component.currentStep()).toBe('business');
+    expect(component.currentStepErrors()).toContain('Name the owner of the property.');
+
+    component.property.ownerName = 'Rosario Dela Cruz';
+    component.next();
+    expect(component.currentStep()).toBe('application');
+  });
+
+  it('"Same as the applicant’s address" copies the applicant’s own address onto the property', () => {
+    mount();
+    component.applyingAs = 'residential';
+    component.useApplicantAddress();
+    expect(component.property.addressLine).toBe('Purok 1, Rizal Street');
+    expect(component.property.barangay).toBe(CASTILLA_BARANGAYS[0]);
+  });
+
+  it('files a residential walk-in with no business, the property as its location, and the owner on its form', async () => {
+    mount();
+    fillResidential();
+    component.property.ownedByApplicant = false;
+    component.property.ownerName = 'Rosario Dela Cruz';
+    component.property.ownerRelationship = 'Mother';
+    component.next();
+    fillApplication(component, 'Building Permit');
+    component.next();
+    attachAllRequiredDocuments(component);
+    component.next();
+    expect(component.currentStep()).toBe('review');
+
+    await component.submit();
+
+    expect(fileOnBehalfCalls.length).toBe(1);
+    const sent = fileOnBehalfCalls[0];
+    expect('business' in sent).toBe(false);
+    expect('businessId' in sent).toBe(false);
+    expect(sent.location).toBe(`Purok 4, Mabini Street, Barangay ${CASTILLA_BARANGAYS[1]}, Castilla, Sorsogon`);
+    expect(sent.form).toMatchObject({
+      applyingAs: 'residential',
+      propertyOwner: { isApplicant: false, name: 'Rosario Dela Cruz', relationship: 'Mother' },
+      ownerOrRepresentative: null,
+      tradeName: null,
+      // Applicant Type is a different question, and stays.
+      applicantType: 'Individual',
+    });
+  });
+
+  it('an applicant who owns the property is sent as such, with no name', async () => {
+    mount();
+    fillResidential();
+    component.next();
+    fillApplication(component, 'Building Permit');
+    component.next();
+    attachAllRequiredDocuments(component);
+    component.next();
+
+    await component.submit();
+
+    expect(fileOnBehalfCalls[0].form?.['propertyOwner']).toEqual({ isApplicant: true });
   });
 });

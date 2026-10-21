@@ -16,6 +16,19 @@ import { ApiError } from './problem';
  * network failure, and worth telling apart on screen.
  */
 
+/**
+ * Account verification (server migration 067, owner request 2026-10-21):
+ * anyone may register and sign in, but filing needs an account an
+ * Administrator or the Super Admin has verified against one valid government
+ * ID. `unsubmitted` (no ID sent yet), `pending` (an ID is waiting for an
+ * officer), `verified`, or `rejected` (the ID was returned with a reason and
+ * the citizen uploads again).
+ */
+export type AccountVerificationStatus = 'unsubmitted' | 'pending' | 'verified' | 'rejected';
+
+/** What the citizen said at sign-up they would mainly apply for. A starting point only; it never restricts anything. */
+export type RegisteredAs = 'residential' | 'business' | 'both';
+
 export interface CitizenRow {
   readonly id: string;
   readonly firstName: string;
@@ -30,6 +43,11 @@ export interface CitizenRow {
   readonly registeredAt: string;
   readonly businessCount: number;
   readonly applicationCount: number;
+  /** Migration 067: whether an officer has verified the account; filing needs 'verified'. Absent from an older server. */
+  readonly accountVerification?: AccountVerificationStatus;
+  /** When the citizen last sent an ID, or null. Absent from an older server. */
+  readonly verificationSubmittedAt?: string | null;
+  readonly registeredAs?: RegisteredAs | null;
 }
 
 export interface CitizenMetrics {
@@ -39,6 +57,28 @@ export interface CitizenMetrics {
   readonly emailVerified: number;
   readonly mobileVerified: number;
   readonly newLast30Days: number;
+  /** Migration 067: active accounts whose ID is waiting for an officer. Absent from an older server. */
+  readonly pendingVerification?: number;
+}
+
+/**
+ * The ID a citizen sent and where its review stands (`GET /staff/citizens/:id`
+ * → `verification`). The images themselves are never inlined here: each side
+ * is its own Bearer-authenticated fetch (`verificationImage`), and only when
+ * `hasFront`/`hasBack` says there is one to fetch.
+ */
+export interface CitizenVerification {
+  readonly status: AccountVerificationStatus;
+  readonly submittedAt: string | null;
+  readonly decidedAt: string | null;
+  /** The reason an ID was returned (shown to the citizen word for word), or an officer's note on a verification. */
+  readonly note: string | null;
+  readonly idType: string | null;
+  readonly idNumber: string | null;
+  readonly hasFront: boolean;
+  readonly hasBack: boolean;
+  /** The officer who decided it, by name. */
+  readonly decidedBy: string | null;
 }
 
 export interface CitizenSession {
@@ -78,6 +118,8 @@ export interface CitizenDetail extends CitizenRow {
   }>;
   readonly sessions: readonly CitizenSession[];
   readonly auditEntries: readonly CitizenAuditEntry[];
+  /** Migration 067. `null` when the account has no applicant record to verify; absent from an older server. */
+  readonly verification?: CitizenVerification | null;
 }
 
 export interface CitizenRectifyInput {
@@ -142,6 +184,18 @@ export type CitizenRectifyResult =
   | { readonly kind: 'unavailable' }
   | { readonly kind: 'failed'; readonly message: string };
 
+/** Verifying an account or returning its ID — both answer with the verification as it now stands. */
+export type CitizenVerificationResult =
+  | { readonly kind: 'done'; readonly verification: CitizenVerification }
+  | { readonly kind: 'not-found' }
+  | { readonly kind: 'forbidden' }
+  | { readonly kind: 'refused'; readonly message: string }
+  | { readonly kind: 'unavailable' }
+  | { readonly kind: 'failed'; readonly message: string };
+
+/** The only types an ID image is shown as — never whatever else a response might claim (see `verificationImage`). */
+const ID_IMAGE_TYPES: ReadonlySet<string> = new Set(['image/png', 'image/jpeg']);
+
 export type CitizenEraseResult =
   | {
       readonly kind: 'done';
@@ -160,13 +214,15 @@ export class StaffCitizensApi {
   private readonly api = inject(ApiClient);
 
   async list(filters: {
-    search?: string; status?: 'active' | 'disabled'; verified?: boolean; page?: number; pageSize?: number;
+    search?: string; status?: 'active' | 'disabled'; verified?: boolean;
+    accountVerification?: AccountVerificationStatus; page?: number; pageSize?: number;
   } = {}): Promise<CitizenListResult> {
     try {
       const query: Record<string, string> = {};
       if (filters.search) query['search'] = filters.search;
       if (filters.status) query['status'] = filters.status;
       if (filters.verified !== undefined) query['verified'] = String(filters.verified);
+      if (filters.accountVerification) query['accountVerification'] = filters.accountVerification;
       if (filters.page !== undefined) query['page'] = String(filters.page);
       if (filters.pageSize !== undefined) query['pageSize'] = String(filters.pageSize);
       const result = await this.api.get<{ rows: CitizenRow[]; page: number; pageSize: number; total: number }>(
@@ -224,6 +280,58 @@ export class StaffCitizensApi {
         return { kind: 'failed', message: error.message };
       }
       throw error;
+    }
+  }
+
+  /**
+   * One side of the valid ID the citizen sent (`GET /staff/citizens/:id/
+   * verification/front|back`), for the officer comparing it with the profile.
+   * Fetched with the Bearer token like `photo()` (an `<img src>` could not
+   * send it), then shown from an object URL. Kept only when the response is a
+   * PNG or JPEG: the server checked the bytes on upload, and an object URL of
+   * any other type is one an officer could open in a tab on this origin.
+   * `null` for no image, a failed fetch, or any other type.
+   */
+  async verificationImage(citizenId: string, side: 'front' | 'back'): Promise<Blob | null> {
+    try {
+      const blob = await this.api.getBlob(
+        `/staff/citizens/${encodeURIComponent(citizenId)}/verification/${side}`,
+      );
+      return ID_IMAGE_TYPES.has(blob.type.split(';')[0].trim().toLowerCase()) ? blob : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * `POST /staff/citizens/:id/verify` — from the ID the citizen sent, or in
+   * person when they show one at the counter (no upload needed). 409 when the
+   * account is already verified.
+   */
+  async verify(citizenId: string, note: string | null): Promise<CitizenVerificationResult> {
+    try {
+      const result = await this.api.post<{ verification: CitizenVerification }>(
+        `/staff/citizens/${encodeURIComponent(citizenId)}/verify`, { note }, crypto.randomUUID(),
+      );
+      return { kind: 'done', verification: result.verification };
+    } catch (error) {
+      return this.mapActionFailure(error);
+    }
+  }
+
+  /**
+   * `POST /staff/citizens/:id/verification/reject` — returns the ID with the
+   * reason, which the citizen reads word for word (10–500 characters). 409
+   * when the account is not waiting for verification.
+   */
+  async rejectVerification(citizenId: string, reason: string): Promise<CitizenVerificationResult> {
+    try {
+      const result = await this.api.post<{ verification: CitizenVerification }>(
+        `/staff/citizens/${encodeURIComponent(citizenId)}/verification/reject`, { reason }, crypto.randomUUID(),
+      );
+      return { kind: 'done', verification: result.verification };
+    } catch (error) {
+      return this.mapActionFailure(error);
     }
   }
 
@@ -346,7 +454,7 @@ export class StaffCitizensApi {
     }
   }
 
-  private mapActionFailure(error: unknown): CitizenActionResult {
+  private mapActionFailure(error: unknown): Exclude<CitizenActionResult, { kind: 'done' }> {
     if (error instanceof ApiError) {
       if (error.status === 404) return { kind: 'not-found' };
       if (error.status === 403) return { kind: 'forbidden' };
