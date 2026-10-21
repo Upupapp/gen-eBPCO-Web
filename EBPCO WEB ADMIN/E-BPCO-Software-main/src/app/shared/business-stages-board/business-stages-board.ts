@@ -105,6 +105,12 @@ export class BusinessStagesBoard {
 
   protected readonly previewCount = PREVIEW_COUNT;
 
+  /** The business, or "Residential" for a private individual's application (migration 067). */
+  protected businessLine(app: ApplicationRecord): string {
+    if (app.applyingAs === 'residential') return 'Residential';
+    return app.businessName && app.businessName !== '—' ? app.businessName : 'Not provided';
+  }
+
   protected readonly presetOptions: PresetOption[] = [
     { value: 'all', label: 'All Businesses' },
     { value: 'week', label: 'This Week' },
@@ -310,7 +316,7 @@ export class BusinessStagesBoard {
   // per "preserve the full information in the accessible label or
   // tooltip."
   protected noteAriaLabel(app: ApplicationRecord): string {
-    return `View application ${app.id} for ${app.applicant}, ${app.businessName}, ${app.permitType}, draggable to another stage`;
+    return `View application ${app.id} for ${app.applicant}, ${this.businessLine(app)}, ${app.permitType}, draggable to another stage`;
   }
 
   // 'all' is handled directly in `columns()` (skips date filtering

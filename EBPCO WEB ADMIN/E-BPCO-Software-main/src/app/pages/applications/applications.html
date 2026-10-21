@@ -517,10 +517,13 @@
               <dd>{{ detail.propertyOwner }}</dd>
             </div>
           }
-          <div>
-            <dt>Business / Project :</dt>
-            <dd>{{ detail.businessLabel }}</dd>
-          </div>
+          <!-- A residential application has no business: "Applying as" above says so. -->
+          @if (detail.row.applyingAs !== 'residential') {
+            <div>
+              <dt>Business / Project :</dt>
+              <dd>{{ detail.businessLabel }}</dd>
+            </div>
+          }
           <div>
             <dt>City/Municipality :</dt>
             <dd>{{ detail.applicantAddress.city ?? 'Not on file' }}</dd>

@@ -1,8 +1,8 @@
 <section class="card stages-card">
   <div class="stages-header">
     <div>
-      <h2>Business Application Stages</h2>
-      <p class="stages-subtitle">Track businesses across each stage of the application process.</p>
+      <h2>Application Stages</h2>
+      <p class="stages-subtitle">Track applications, residential and business, across each stage of the process.</p>
     </div>
 
     <div class="stages-header-actions">
@@ -246,9 +246,7 @@
               <td>
                 <div class="list-identity">
                   <span class="list-identity-name">{{ app.applicant }}</span>
-                  <span class="list-identity-business">{{
-                    app.businessName || 'Not provided'
-                  }}</span>
+                  <span class="list-identity-business">{{ businessLine(app) }}</span>
                 </div>
               </td>
               <td class="muted">{{ app.referenceNumber ?? app.id }}</td>
@@ -333,7 +331,7 @@
                 >
                   <span class="note-pin" aria-hidden="true"></span>
                   <span class="note-name">{{ app.applicant }}</span>
-                  <span class="note-business">{{ app.businessName }}</span>
+                  <span class="note-business">{{ businessLine(app) }}</span>
                   <span class="note-id">{{ app.referenceNumber ?? app.id }}</span>
                   <span class="note-type">{{ app.permitType }}</span>
                 </button>
