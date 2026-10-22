@@ -13,7 +13,7 @@ import { downloadCsv } from '../../shared/utils/export-csv';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { SessionService } from '../../core/session/session.service';
 import { ACTION_PERMISSIONS } from '../../core/session/permissions';
-import { ALL_PERMIT_TYPES, PermitType, RETIRED_PERMIT_TYPES, ReleaseMethod } from '../../core/domain/permit.model';
+import { ALL_PERMIT_TYPES, FILEABLE_PERMIT_TYPES, PermitType, RETIRED_PERMIT_TYPES, ReleaseMethod } from '../../core/domain/permit.model';
 import { ApplicationLifecycleStatus } from '../../core/domain/status.model';
 import { DocumentPreview } from '../../shared/document-preview/document-preview';
 import { GeneratedPermitDocumentModal } from '../../shared/generated-document/generated-permit-document-modal';
@@ -184,7 +184,7 @@ export class PermitRelease implements OnInit {
   });
 
   /** The catalog order, with the Certificate of Occupancy beside the Building Permit (as on the citizen side). */
-  protected readonly permitTypes = ALL_PERMIT_TYPES.flatMap((type) =>
+  protected readonly permitTypes = FILEABLE_PERMIT_TYPES.flatMap((type) =>
     type === 'Certificate of Occupancy' ? [] : type === 'Building Permit' ? [type, 'Certificate of Occupancy' as const] : [type]);
   protected readonly departmentOptions = DEPARTMENTS;
 
