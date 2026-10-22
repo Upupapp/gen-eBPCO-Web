@@ -86,3 +86,10 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+// Six columns fit the card at a laptop width: the holder, location and
+// register-reference lines wrap instead of pushing the Account column off
+// the right edge (the shared table keeps every cell on one line).
+tbody td {
+  white-space: normal;
+}

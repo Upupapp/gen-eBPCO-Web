@@ -144,7 +144,7 @@ export const PERMIT_FIELDS: readonly ImportField[] = [
   { key: 'relatedPermitNo', label: 'Related Permit No.', required: false, example: '', aliases: ['Related Permit', 'Related Permit Number'] },
   {
     key: 'registerRef', label: 'Register Ref. (book/page)', required: false, example: 'Book 3, p. 41',
-    aliases: ['Register Ref', 'Ref', 'Reference', 'Logbook Ref', 'Book/Page', 'Page', 'Entry No', 'Control No'],
+    aliases: ['Register Ref', 'Ref', 'Reference', 'Logbook Ref', 'Logbook Page', 'Logbook', 'Book/Page', 'Page', 'Entry No', 'Control No'],
   },
   { key: 'remarks', label: 'Remarks', required: false, example: '', aliases: ['Notes', 'Note', 'Puna', 'Comments'] },
 ];
@@ -205,7 +205,7 @@ export const BUSINESS_FIELDS: readonly ImportField[] = [
   { key: 'status', label: 'Status (Active/Inactive)', required: false, example: 'Active', aliases: ['Status', 'Kalagayan'] },
   {
     key: 'registerRef', label: 'Register Ref. (book/page)', required: false, example: '',
-    aliases: ['Register Ref', 'Ref', 'Reference', 'Logbook Ref', 'Book/Page', 'Page', 'Entry No', 'Control No'],
+    aliases: ['Register Ref', 'Ref', 'Reference', 'Logbook Ref', 'Logbook Page', 'Logbook', 'Book/Page', 'Page', 'Entry No', 'Control No'],
   },
   { key: 'remarks', label: 'Remarks', required: false, example: '', aliases: ['Notes', 'Note', 'Puna', 'Comments'] },
 ];
