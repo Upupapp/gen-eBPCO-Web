@@ -1,0 +1,155 @@
+@use '../styles/data-table';
+@use '../styles/records';
+@use '../styles/tokens' as *;
+
+:host {
+  display: block;
+}
+
+.detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+
+  h1 {
+    margin: 0;
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: $color-ink-900;
+  }
+}
+
+.detail-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.imported-banner {
+  display: flex;
+  gap: 1rem;
+  padding: 1.1rem 1.3rem;
+  border-radius: $radius-xl;
+  border: 1px solid $color-violet-bg;
+  background: $color-violet-bg-soft;
+  margin-bottom: 1.25rem;
+
+  .banner-icon {
+    flex-shrink: 0;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: $color-violet-bg;
+    color: $color-violet;
+  }
+
+  h2 {
+    margin: 0 0 0.3rem;
+    font-size: 1.02rem;
+    color: $color-violet;
+  }
+
+  p {
+    margin: 0 0 0.75rem;
+    font-size: 0.85rem;
+    color: $color-ink-500;
+    line-height: 1.5;
+  }
+
+  dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2rem;
+    margin: 0;
+  }
+
+  dt {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: $color-ink-300;
+  }
+
+  dd {
+    margin: 0.1rem 0 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: $color-ink-900;
+  }
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: 1.25rem;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel {
+  background: $color-surface;
+  border: 1px solid $color-border;
+  border-radius: $radius-xl;
+  padding: 1.3rem 1.5rem;
+
+  h2 {
+    margin: 0 0 1rem;
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: $color-ink-900;
+  }
+}
+
+.particulars {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0.85rem 1.5rem;
+  margin: 0 0 0.75rem;
+
+  &.single {
+    grid-template-columns: 1fr;
+  }
+
+  dt {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: $color-ink-300;
+  }
+
+  dd {
+    margin: 0.15rem 0 0;
+    font-size: 0.88rem;
+    color: $color-ink-700;
+    word-break: break-word;
+  }
+}
+
+.account-line {
+  margin: 0 0 0.75rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.btn-outline.danger {
+  border-color: #f3c2c2;
+  color: $color-danger;
+
+  &:hover:not(:disabled) {
+    background: $color-danger-bg-soft;
+    border-color: $color-danger;
+  }
+}

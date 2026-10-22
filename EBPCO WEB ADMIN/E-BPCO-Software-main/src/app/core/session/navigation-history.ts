@@ -76,6 +76,7 @@ export function labelFor(url: string): string | null {
   if (/^\/applications\/[^/]+(\/edit)?$/.test(path)) return 'Application';
   if (/^\/citizens\/[^/]+$/.test(path)) return 'Citizen';
   if (path === '/user-roles' && url.includes('tab=teams')) return 'Teams';
+  if (path === '/applications' && url.includes('source=imported')) return 'Records before eBPCO';
   if (path === '/applications') return 'Applications';
   return NAV_MODULES.find((mod) => mod.path === path)?.label ?? null;
 }

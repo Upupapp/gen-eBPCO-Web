@@ -19,11 +19,16 @@ function formatDateTime(iso: string): string {
 /**
  * Where a notice opens. An "Account to verify" notice (migration 067) links to
  * `/citizens`; it opens the list already filtered to the accounts waiting for
- * verification, which is what the officer came for.
+ * verification, which is what the officer came for. An "Earlier permit
+ * claimed" notice (migration 069) also links to `/citizens`; it opens the
+ * claims waiting for a decision.
  */
 export function deepLinkFor(row: Pick<StaffNotificationRow, 'type' | 'deepLink'>): string | null {
   if (row.type === 'citizen-verification-requested' && row.deepLink === '/citizens') {
     return '/citizens?verification=pending';
+  }
+  if (row.type === 'record-claimed' && (row.deepLink === '/citizens' || row.deepLink === null)) {
+    return '/citizens?view=claims';
   }
   return row.deepLink;
 }

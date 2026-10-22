@@ -1,0 +1,88 @@
+@use '../styles/data-table';
+@use '../styles/records';
+@use '../styles/tokens' as *;
+
+:host {
+  display: block;
+}
+
+// The Applications page's own table card, so the two views read as one page.
+.card {
+  background: $color-surface;
+  border-radius: $radius-xl;
+  padding: 1.5rem 1.6rem;
+  border: 1px solid $color-border;
+}
+
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.9rem;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 260px;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  background: $color-bg-muted;
+  border-radius: $radius-md;
+  padding: 0.65rem 0.9rem;
+  color: $color-ink-200;
+
+  input {
+    border: none;
+    outline: none;
+    background: transparent;
+    flex: 1;
+    font-size: 0.86rem;
+    color: $color-ink-700;
+
+    &::placeholder {
+      color: $color-ink-100;
+    }
+  }
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.intro {
+  margin: 0 0 1rem;
+}
+
+.sub {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.74rem;
+  color: $color-ink-300;
+}
+
+.strong {
+  font-weight: 700;
+  color: $color-ink-900;
+}
+
+.list-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

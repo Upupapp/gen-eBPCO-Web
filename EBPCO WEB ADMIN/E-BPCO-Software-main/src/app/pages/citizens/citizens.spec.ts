@@ -29,6 +29,25 @@ async function settle(fixture: CitizensFixture): Promise<void> {
   fixture.detectChanges();
 }
 
+/**
+ * Records before eBPCO (migration 069): the list also asks for the claims
+ * waiting (`/staff/records/summary`) and a citizen's page for their earlier
+ * records (`/staff/records/citizens/:id`). Tests about other things answer
+ * those empty, so `verify()` still proves nothing else went unanswered.
+ */
+const EMPTY_SUMMARY = {
+  permits: { total: 0, linked: 0, byYear: [], byType: [] }, businesses: { total: 0, linked: 0 },
+  holdersWaiting: 0, claimsPending: 0, imports: 0,
+};
+function answerRecords(http: HttpTestingController | undefined): void {
+  if (http === undefined) return;
+  for (const req of http.match((r) => r.url.startsWith('/staff/records/'))) {
+    req.flush(req.request.url.endsWith('/summary')
+      ? EMPTY_SUMMARY
+      : { applicantId: 'a1111111-1111-4111-8111-111111111111', linked: { permits: [], businesses: [] }, suggestions: [], claims: [] });
+  }
+}
+
 function citizenRow(overrides: Partial<CitizenRow> = {}): CitizenRow {
   return {
     id: 'c1111111-1111-4111-8111-111111111111',
@@ -93,7 +112,10 @@ describe('Citizens — list', () => {
     http.expectOne((r) => r.url === '/staff/notifications').flush({ notifications: [], unread: 0 });
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    answerRecords(http);
+    http.verify();
+  });
 
   it('renders rows from the API response, not a fabricated dataset', async () => {
     http.expectOne((r) => r.url === '/staff/citizens').flush({
@@ -269,7 +291,10 @@ describe('Citizens — detail', () => {
     session.setRole('Administrator');
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    answerRecords(http);
+    http.verify();
+  });
 
   it('loads a citizen and switches tabs', async () => {
     await mount('c1111111-1111-4111-8111-111111111111');
@@ -425,6 +450,7 @@ describe('Citizens — account verification (migration 067)', () => {
   });
 
   afterEach(() => {
+    answerRecords(http);
     http.verify();
     URL.createObjectURL = realCreate;
     URL.revokeObjectURL = realRevoke;
@@ -471,6 +497,34 @@ describe('Citizens — account verification (migration 067)', () => {
       status: 'disabled', erasedAt: '2026-10-01T00:00:00.000Z', accountVerification: 'pending', verification: verification(),
     }));
     expect(component.verifiable()).toBe(false);
+  });
+
+  it('says how many earlier records may be theirs, and opens them', async () => {
+    await mount(citizenDetail({ accountVerification: 'pending', verification: verification() }));
+    http.expectOne((r) => r.url === `/staff/records/citizens/${ID}`).flush({
+      applicantId: 'a1111111-1111-4111-8111-111111111111',
+      linked: { permits: [], businesses: [] },
+      suggestions: [{
+        holder: { id: 'h1', name: 'MARIA SANTOS', barangay: 'Poblacion', birthDate: '1990-05-12', mobile: null, email: null, importRef: 'IMP-2026-0001' },
+        strength: 'strong', reasons: ['same name', 'same birth date'],
+        permits: [
+          { id: 'p1', referenceNumber: 'PRE-2019-000001', permitType: 'Building Permit', permitNumber: 'BP-2019-0412', dateIssued: '2019-03-15', validUntil: null, location: null, scopeOfWork: null, businessName: null, issuedBy: null, registerRef: null },
+          { id: 'p2', referenceNumber: 'PRE-2020-000002', permitType: 'Certificate of Occupancy', permitNumber: 'CO 2020/0033', dateIssued: '2020-01-05', validUntil: null, location: null, scopeOfWork: null, businessName: null, issuedBy: null, registerRef: null },
+        ],
+        businesses: [],
+      }],
+      claims: [],
+    });
+    await settle(fixture);
+
+    expect(text()).toContain('2 earlier records may be theirs');
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.records-hint')?.click();
+    fixture.detectChanges();
+    expect(component.detailTab()).toBe('records');
+    expect(text()).toContain('Strong match');
+    expect(text()).toContain('BP-2019-0412');
+    expect(text()).toContain('Link selected (2)');
+    expect(text()).toContain('Not the same person');
   });
 
   it('a role without staff:administer sees the status and the ID, but no decision', async () => {
@@ -601,5 +655,74 @@ describe('Citizens — account verification (migration 067)', () => {
     expect(component.idImages().front).toBeNull();
     expect(component.idImages().failed).toBe(true);
     expect(text()).toContain('could not be loaded');
+  });
+});
+
+describe('Citizens — earlier-permit claims (migration 069)', () => {
+  let fixture: CitizensFixture;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [Citizens],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const session = TestBed.inject(SessionService);
+    session.devBypass();
+    session.setRole('Administrator');
+    fixture = TestBed.createComponent(Citizens);
+    fixture.componentRef.setInput('view', 'claims');
+    http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/staff/notifications').flush({ notifications: [], unread: 0 });
+  });
+
+  afterEach(() => {
+    for (const req of http.match((r) => r.url === '/staff/citizens' || r.url === '/staff/citizens/metrics')) {
+      req.flush(req.request.url.endsWith('metrics')
+        ? { total: 0, active: 0, disabled: 0, emailVerified: 0, mobileVerified: 0, newLast30Days: 0 }
+        : { rows: [], page: 1, pageSize: 10, total: 0 });
+    }
+    answerRecords(http);
+    http.verify();
+  });
+
+  it('lists the waiting claims, with what was typed and what is on file', async () => {
+    await settle(fixture);
+    const req = http.expectOne((r) => r.url === '/staff/record-claims');
+    expect(req.request.params.get('status')).toBe('pending');
+    req.flush({
+      items: [
+        {
+          id: 'k1', permitNumber: 'BP-2019-0412', dateIssued: '2019-03-15', orNumber: null, status: 'pending', note: null,
+          createdAt: '2026-10-23T01:00:00.000Z', decidedAt: null,
+          citizen: { accountId: 'c1111111-1111-4111-8111-111111111111', applicantId: 'a1', name: 'Maria Santos', verification: 'verified' },
+          record: {
+            id: 'p1', referenceNumber: 'PRE-2019-000001', permitType: 'Building Permit', permitNumber: 'BP-2019-0412',
+            dateIssued: '2019-03-15', validUntil: null, location: null, scopeOfWork: null, businessName: null, issuedBy: null,
+            registerRef: null,
+            holder: { id: 'h1', name: 'MARIA SANTOS', barangay: 'Poblacion', birthDate: null, mobile: null, email: null, importRef: 'IMP-2026-0001' },
+            linkedToSomeoneElse: false, agrees: { dateIssued: true, orNumber: null }, match: { strength: 'strong', reasons: ['same name'] },
+          },
+        },
+        {
+          id: 'k2', permitNumber: 'XX-1', dateIssued: null, orNumber: '123', status: 'pending', note: null,
+          createdAt: '2026-10-23T02:00:00.000Z', decidedAt: null,
+          citizen: { accountId: 'c2222222-2222-4222-8222-222222222222', applicantId: 'a2', name: 'Jose Cruz', verification: 'pending' },
+          record: null,
+        },
+      ],
+    });
+    await settle(fixture);
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+    expect(text).toContain('Earlier-permit claims');
+    expect(text).toContain('Maria Santos');
+    expect(text).toContain('Date issued ✓');
+    expect(text).toContain('Strong match');
+    expect(text).toContain('No imported permit has this number.');
+    const confirms = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.claim-actions .btn-primary')];
+    expect(confirms.map((b) => b.disabled)).toEqual([false, true]);
   });
 });

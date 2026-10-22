@@ -62,6 +62,10 @@ import { PermitReleaseSessionCache } from '../../core/domain/permit-release-sess
 import { ApplicantPhotoService } from '../../shared/avatar/applicant-photo.service';
 import { formatDocDate } from '../../shared/generated-document/doc-format';
 import { onTick } from '../../core/session/live-refresh';
+import { ImportedRecordsList } from '../../shared/records/imported-records-list';
+import { ImportedRecordDetail } from '../../shared/records/imported-record-detail';
+import { RecordImportDialog } from '../../shared/records/record-import-dialog';
+import { ViewSwitch, ViewSwitchOption } from '../../shared/records/view-switch';
 
 /** One row of the real per-application Documents tab — a required-but-not-yet-uploaded requirement has `doc: null` and renders as "Missing". */
 /**
@@ -91,7 +95,12 @@ interface DocumentRow {
   isReal: boolean;
 }
 
-type View = 'list' | 'detail' | 'info' | 'not-found';
+/**
+ * `imported`: a permit imported from a register kept before eBPCO (migration
+ * 069), opened as the register record it is; `loading-record` while a link to
+ * one that is not in the working queue is being read.
+ */
+type View = 'list' | 'detail' | 'info' | 'not-found' | 'imported' | 'loading-record';
 type DetailTab = 'timeline' | 'documents' | 'permit' | 'comments';
 type InfoSection = 'meta' | 'project' | 'filing' | 'applicant' | 'business';
 
@@ -224,6 +233,10 @@ const STATUS_ACTIONS: { label: string; target: ApplicationLifecycleStatus }[] = 
     DocumentPreview,
     GeneratedPermitDocumentModal,
     OverlayModule,
+    ImportedRecordsList,
+    ImportedRecordDetail,
+    RecordImportDialog,
+    ViewSwitch,
   ],
   templateUrl: './applications.html',
   styleUrl: './applications.scss',
@@ -344,6 +357,77 @@ export class Applications {
   // pre-filtered to one status instead of dumping the user on an
   // unfiltered list they'd have to re-filter by hand.
   readonly status = input<string>();
+
+  // ── Records before eBPCO (migration 069) ─────────────────────────────────
+  //
+  // A view of this page, not a sidebar entry (the owner wants as few as
+  // possible): `?source=imported` lists the permits imported from the
+  // Municipality's register. The working queue -- this page's table, its
+  // counts and every other screen's -- stays live applications only.
+
+  /** Bound to the `?source=` query param. */
+  readonly source = input<string>();
+  protected readonly listSource = computed<'live' | 'imported'>(() => (this.source() === 'imported' ? 'imported' : 'live'));
+
+  /** Importing and linking: the Records Officer, an Administrator, the Super Admin. */
+  protected readonly canKeepRecords = computed(() => {
+    const who = this.session.authority();
+    return who !== null && ACTION_PERMISSIONS.keepRecords(who);
+  });
+  protected readonly importOpen = signal(false);
+  protected readonly sourceOptions: readonly ViewSwitchOption[] = [
+    { value: 'live', label: 'Applications' },
+    { value: 'imported', label: 'Records before eBPCO' },
+  ];
+  /** Bumped after an import or an undo, so the records view reads its list again. */
+  protected readonly recordsReload = signal(0);
+  /** The register record open at `/applications/:id`, when the id is one. */
+  protected readonly importedDetail = signal<RealApplicationDetail | null>(null);
+
+  protected setListSource(source: 'live' | 'imported'): void {
+    void this.router.navigate(['/applications'], {
+      queryParams: { source: source === 'imported' ? 'imported' : null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  protected openImported(id: string): void {
+    void this.router.navigate(['/applications', id]);
+  }
+
+  protected onRecordsImported(): void {
+    this.recordsReload.update((n) => n + 1);
+  }
+
+  /** Reads the open register record again (after a link or an unlink). */
+  protected async refreshImported(): Promise<void> {
+    const id = this.id();
+    if (!id) return;
+    const result = await this.applicationsApi.detail(id);
+    if (this.id() === id && result.kind === 'ok' && result.detail.summary?.imported) {
+      this.importedDetail.set(result.detail);
+    }
+  }
+
+  /**
+   * A record that is not in the working queue: a register record (opened as
+   * one), or nothing this officer can see.
+   */
+  private async openOutsideQueue(id: string): Promise<void> {
+    this.view.set('loading-record');
+    const result = await this.applicationsApi.detail(id);
+    if (this.id() !== id) return;
+    if (result.kind === 'ok' && result.detail.summary?.imported) {
+      this.importedDetail.set(result.detail);
+      this.selectedRow.set(null);
+      this.view.set('imported');
+      const mark = result.detail.summary.imported;
+      this.titleService.setTitle(`${mark.permitNumber ?? result.detail.summary.referenceNumber} — Record before eBPCO — E-BPCO Admin`);
+      return;
+    }
+    this.view.set('not-found');
+    this.titleService.setTitle('Application not found — E-BPCO Admin');
+  }
 
   /**
    * `'edit'` on `/applications/:id/edit` (route data), absent on the plain
@@ -518,6 +602,7 @@ export class Applications {
       // edited some other row).
       untracked(() => {
         this.realDetail.set(null);
+        this.importedDetail.set(null);
         this.comments.set([]);
         if (!id) {
           this.view.set('list');
@@ -526,16 +611,17 @@ export class Applications {
           return;
         }
         const row = this.store.getById(id);
-        if (!row) {
-          if (!queueReady) {
+        if (!row || row.imported) {
+          if (!row && !queueReady) {
             // Not "not found" yet — the queue simply hasn't answered. Leave
             // the view as-is (the list branch's own loading spinner covers
             // this) and let this effect re-fire once `queueReady` flips.
             return;
           }
-          this.selectedRow.set(null);
-          this.view.set('not-found');
-          this.titleService.setTitle('Application not found — E-BPCO Admin');
+          // Not in the working queue: a record imported from before eBPCO
+          // (never in it, by design) or one this officer cannot see. The
+          // record itself says which.
+          void this.openOutsideQueue(id);
           return;
         }
         this.selectedRow.set(row);

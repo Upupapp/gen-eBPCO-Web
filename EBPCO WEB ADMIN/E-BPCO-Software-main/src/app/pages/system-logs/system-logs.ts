@@ -8,7 +8,7 @@ import { downloadCsv } from '../../shared/utils/export-csv';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { AssessmentStore } from '../../core/domain/assessment-store';
 import { AuditEvent } from '../../core/domain/audit.model';
-import { AuditApi, AuditEntry, auditActorLabel } from '../../core/api/audit.api';
+import { AuditApi, AuditEntry, auditActorLabel, describeAuditAction } from '../../core/api/audit.api';
 import { ToastService } from '../../shared/toast/toast.service';
 import { QueueLoadNotice } from '../../shared/queue-load-notice/queue-load-notice';
 
@@ -369,6 +369,8 @@ const REAL_ACTION_MODULE_BY_PREFIX: Record<string, string> = {
   contact: 'User Management',
   profile: 'User Management',
   account: 'User Management',
+  // Records before eBPCO (migration 069): imports, links and claims.
+  records: 'Records',
 };
 
 /** The server's raw ISO timestamp, in the same `en-PH` display shape the rest of this portal already uses for a real timestamp (see user-roles.ts's `formatLastActive`). */
@@ -390,11 +392,15 @@ function classifyRealAuditAction(
 ): { eventType: string; module: string; severity: 'Critical' | 'Warning' | 'Info' } {
   const prefix = action.split('.')[0] ?? '';
   const module = REAL_ACTION_MODULE_BY_PREFIX[prefix] ?? 'Applications';
-  const eventType = action
-    .split(/[.-]/)
-    .filter((word) => word.length > 0)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
+  // The Records-before-eBPCO actions read as an office says them ("Import
+  // undone", "Earlier records linked"), not as their codes.
+  const eventType = prefix === 'records'
+    ? describeAuditAction(action)
+    : action
+      .split(/[.-]/)
+      .filter((word) => word.length > 0)
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
   const severity: 'Critical' | 'Warning' | 'Info' =
     outcome === 'denied' || /rejected|failed|erased/.test(action) ? 'Warning' : 'Info';
   return { eventType, module, severity };

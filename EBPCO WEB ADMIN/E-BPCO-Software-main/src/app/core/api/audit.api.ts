@@ -152,6 +152,14 @@ export function describeAuditAction(action: string): string {
     'access.forms-changed': 'Assigned forms changed',
     'access.stages-changed': 'Evaluation stages changed',
     'access.approved': 'Access request approved',
+    // Records before eBPCO (migration 069).
+    'records.import-started': 'Import started',
+    'records.imported': 'Records imported',
+    'records.import-undone': 'Import undone',
+    'records.linked': 'Earlier records linked',
+    'records.unlinked': 'Earlier records unlinked',
+    'records.claimed': 'Earlier permit claimed',
+    'records.claim-declined': 'Claim declined',
   };
   const said = known[action];
   if (said !== undefined) return said;

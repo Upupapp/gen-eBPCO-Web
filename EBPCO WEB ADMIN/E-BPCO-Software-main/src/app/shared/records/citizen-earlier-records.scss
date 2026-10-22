@@ -1,0 +1,183 @@
+@use '../styles/data-table';
+@use '../styles/records';
+@use '../styles/tokens' as *;
+
+:host {
+  display: block;
+}
+
+.er-section {
+  margin-bottom: 1.6rem;
+}
+
+.er-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+
+  h3 {
+    margin: 0;
+    font-size: 0.95rem;
+    color: $color-ink-900;
+  }
+}
+
+.er-count {
+  min-width: 1.4rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: $radius-pill;
+  background: $color-bg-muted;
+  color: $color-ink-500;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.er-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+    padding: 0.6rem 0.8rem;
+  }
+}
+
+.er-main {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.er-title {
+  display: block;
+  font-weight: 700;
+  font-size: 0.86rem;
+  color: $color-ink-900;
+  text-decoration: none;
+}
+
+a.er-title:hover {
+  color: $color-brand-600;
+  text-decoration: underline;
+}
+
+.er-sub {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.76rem;
+  color: $color-ink-300;
+}
+
+.er-card {
+  border: 1px solid $color-border;
+  border-radius: $radius-lg;
+  padding: 0.85rem 1rem;
+  margin-top: 0.7rem;
+  background: $color-surface;
+
+  &.strong {
+    border-color: #b7e4c7;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.6rem;
+  }
+}
+
+.er-reasons {
+  font-size: 0.8rem;
+  color: $color-ink-500;
+}
+
+.er-holder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.5rem;
+  margin: 0 0 0.6rem;
+
+  dt {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: $color-ink-300;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 0.84rem;
+    color: $color-ink-700;
+  }
+}
+
+.er-picks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  label {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.3rem 0;
+    font-size: 0.84rem;
+    color: $color-ink-700;
+    cursor: pointer;
+  }
+
+  small {
+    color: $color-ink-300;
+  }
+}
+
+.er-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.7rem;
+}
+
+.strong {
+  font-weight: 700;
+}
+
+.er-claims-link {
+  display: inline-block;
+  margin-top: 0.6rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: $color-info;
+}
+
+.btn-outline.small {
+  padding: 0.35rem 0.6rem;
+  font-size: 0.76rem;
+}
+
+.btn-outline.danger {
+  border-color: #f3c2c2;
+  color: $color-danger;
+
+  &:hover:not(:disabled) {
+    background: $color-danger-bg-soft;
+    border-color: $color-danger;
+  }
+}
+
+.btn-outline:disabled,
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

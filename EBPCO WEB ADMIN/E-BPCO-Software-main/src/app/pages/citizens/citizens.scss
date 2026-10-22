@@ -675,3 +675,46 @@
     object-fit: contain;
   }
 }
+
+// Records before eBPCO (migration 069): the count on the tab, and the hint in
+// the ID check that register entries may be this person's.
+.tab-count {
+  display: inline-block;
+  margin-left: 0.35rem;
+  min-width: 1.2rem;
+  padding: 0 0.35rem;
+  border-radius: $radius-pill;
+  background: $color-warning-bg;
+  color: $color-warning;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.records-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.9rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid $color-violet-bg;
+  border-radius: $radius-md;
+  background: $color-violet-bg-soft;
+  color: $color-violet;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    border-color: $color-violet;
+  }
+}
+
+.records-hint-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  margin-left: 0.4rem;
+  text-decoration: underline;
+}

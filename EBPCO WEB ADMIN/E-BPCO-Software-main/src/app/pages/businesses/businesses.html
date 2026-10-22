@@ -51,11 +51,30 @@
               <option value="Inactive">Inactive</option>
             </select>
           </div>
+          <div class="filter-field">
+            <label for="business-source-filter">Source</label>
+            <select id="business-source-filter" [(ngModel)]="sourceFilter" (ngModelChange)="onSearchChange()">
+              <option value="All">All</option>
+              <option value="imported">Imported before eBPCO</option>
+              <option value="live">Registered in eBPCO</option>
+            </select>
+          </div>
         </app-filter-panel>
         <button type="button" class="btn-outline" (click)="exportVisible()">
           <app-icon name="download" [size]="15" />
           Export
         </button>
+        @if (canKeepRecords() && !store.isSeedData()) {
+          <button
+            type="button"
+            class="btn-outline"
+            title="Import the businesses the Municipality registered before eBPCO"
+            (click)="importOpen.set(true)"
+          >
+            <app-icon name="imports" [size]="15" />
+            Import records
+          </button>
+        }
         <button type="button" class="btn-primary" (click)="openCreate()">
           <app-icon name="plus" [size]="15" />
           Create New Business
@@ -128,7 +147,12 @@
                     [size]="30"
                     [photoUrl]="row.contactAccountId ? photos.urlForAccount(row.contactAccountId, row.contactHasPhoto)() : null"
                   />
-                  {{ row.code }}
+                  <span class="name-stack">
+                    {{ row.code }}
+                    @if (row.imported; as imp) {
+                      <app-imported-badge [reference]="imp.registerRef" [importRef]="imp.importRef" />
+                    }
+                  </span>
                 </div>
               </td>
               <td>{{ row.category }}</td>
@@ -352,7 +376,12 @@
   </section>
 } @else if (view() === 'detail' && selectedBusiness(); as row) {
   <div class="detail-head">
-    <h1>{{ row.code }}</h1>
+    <h1>
+      {{ row.code }}
+      @if (row.imported; as imp) {
+        <app-imported-badge [reference]="imp.registerRef" [importRef]="imp.importRef" />
+      }
+    </h1>
     <div class="header-actions">
       <span class="status-pill" [class]="row.status.toLowerCase()">{{ row.status }}</span>
       <button type="button" class="btn-primary" (click)="backToList()">Back to List</button>
@@ -613,6 +642,26 @@
                 <span>{{ row.contactPhone }}</span>
               </div>
             </div>
+
+            @if (row.imported; as imp) {
+              <!-- Records before eBPCO (migration 069): whose account this business is on. -->
+              <h3>Account</h3>
+              <div class="records-account">
+                @if (imp.linked) {
+                  <span class="link-chip linked">Linked to account</span>
+                  <span class="records-account-note">The owner sees this business on their account, marked “Issued before eBPCO”.</span>
+                } @else {
+                  <span class="link-chip">Not linked</span>
+                  <span class="records-account-note">From the registry kept before eBPCO. It stays with the person it names until an officer links it to their account.</span>
+                }
+                @if (canKeepRecords()) {
+                  <button type="button" class="btn-outline" (click)="linkHolderId.set(imp.holderId)">
+                    <app-icon name="user-check" [size]="14" />
+                    {{ imp.linked ? 'See matches' : 'Link to an account' }}
+                  </button>
+                }
+              </div>
+            }
           }
         }
 
@@ -638,8 +687,14 @@
                 <tbody>
                   @for (p of detail.permits; track p.applicationId) {
                     <tr>
-                      <td class="muted">{{ p.applicationId }}</td>
-                      <td class="muted">{{ p.permitNumber ?? 'Not yet issued' }}</td>
+                      <td class="muted">
+                        {{ p.applicationId }}
+                        <!-- PRE-<year>-<n>: a permit imported from the register kept before eBPCO (migration 069). -->
+                        @if (p.applicationId.startsWith('PRE-')) {
+                          <app-imported-badge />
+                        }
+                      </td>
+                      <td class="muted">{{ p.permitNumber ?? (p.applicationId.startsWith('PRE-') ? 'In the register' : 'Not yet issued') }}</td>
                       <td>{{ p.type }}</td>
                       <td class="muted">{{ p.dateSubmitted }}</td>
                       <td>
@@ -887,6 +942,24 @@
     reasonPlaceholder="Stored with the record. Anyone restoring it later will read this."
     (confirmed)="confirmArchive($event)"
     (cancelled)="archiveTarget.set(null)"
+  />
+}
+
+@if (importOpen()) {
+  <app-record-import-dialog
+    kind="businesses"
+    [canKeep]="canKeepRecords()"
+    (closed)="importOpen.set(false)"
+    (changed)="onRecordsChanged()"
+  />
+}
+
+@if (linkHolderId(); as holderId) {
+  <app-holder-link-panel
+    [holderId]="holderId"
+    [canKeep]="canKeepRecords()"
+    (closed)="linkHolderId.set(null)"
+    (changed)="onRecordsChanged()"
   />
 }
 

@@ -1,0 +1,149 @@
+<section class="card claims-card">
+  <div class="claims-head">
+    <div>
+      <h2>Earlier-permit claims</h2>
+      <p class="records-muted">
+        Citizens who say a permit from before eBPCO is theirs. The answer never told them whether the number is on file;
+        an officer decides.
+      </p>
+    </div>
+    <div class="records-field status-pick">
+      <label for="claims-status">Show</label>
+      <select id="claims-status" [ngModel]="status()" (ngModelChange)="status.set($event)">
+        <option value="pending">Waiting</option>
+        <option value="confirmed">Confirmed</option>
+        <option value="rejected">Declined</option>
+        <option value="all">All</option>
+      </select>
+    </div>
+  </div>
+
+  @if (error(); as message) {
+    <div class="records-notice error" role="alert">
+      <app-icon name="alert-triangle" [size]="16" />
+      <span>{{ message }}</span>
+    </div>
+  }
+
+  @if (loading()) {
+    <p class="records-muted" role="status">Loading claims…</p>
+  } @else {
+    @for (c of claims(); track c.id) {
+      <article class="claim">
+        <div class="claim-top">
+          <div>
+            <a class="claim-citizen" [routerLink]="['/citizens', c.citizen.accountId]">{{ c.citizen.name }}</a>
+            @if (verificationLabel(c.citizen.verification); as v) {
+              <span class="chip" [class.linked]="c.citizen.verification === 'verified'">{{ v }}</span>
+            }
+            <span class="claim-when">claimed {{ formatWhen(c.createdAt) }}</span>
+          </div>
+          <span class="chip" [class.pending]="c.status === 'pending'" [class.linked]="c.status === 'confirmed'" [class.rejected]="c.status === 'rejected'">{{ statusLabel(c.status) }}</span>
+        </div>
+
+        <div class="claim-grid">
+          <div class="claim-col">
+            <h4>What they typed</h4>
+            <dl>
+              <div><dt>Permit No.</dt><dd class="strong">{{ c.permitNumber }}</dd></div>
+              <div><dt>Date issued</dt><dd>{{ formatYmd(c.dateIssued) }}</dd></div>
+              <div><dt>O.R. No.</dt><dd>{{ c.orNumber ?? '—' }}</dd></div>
+            </dl>
+          </div>
+
+          <div class="claim-col">
+            <h4>On file</h4>
+            @if (c.record; as r) {
+              <dl>
+                <div><dt>Permit</dt><dd class="strong">{{ r.permitType }} · {{ r.permitNumber }}</dd></div>
+                <div><dt>Issued to (as written)</dt><dd>{{ r.holder.name }}{{ r.holder.barangay ? ', ' + r.holder.barangay : '' }}</dd></div>
+                @if (r.holder.birthDate) {
+                  <div><dt>Birth date</dt><dd>{{ formatYmd(r.holder.birthDate) }}</dd></div>
+                }
+                <div><dt>Record</dt><dd><a [routerLink]="['/applications', r.id]">{{ r.referenceNumber }}</a></dd></div>
+              </dl>
+              <div class="agree">
+                <span class="chip" [class.yes]="r.agrees.dateIssued === true" [class.no]="r.agrees.dateIssued === false">
+                  Date issued {{ r.agrees.dateIssued === true ? '✓' : r.agrees.dateIssued === false ? '✗' : '—' }}
+                </span>
+                <span class="chip" [class.yes]="r.agrees.orNumber === true" [class.no]="r.agrees.orNumber === false">
+                  O.R. No. {{ r.agrees.orNumber === true ? '✓' : r.agrees.orNumber === false ? '✗' : '—' }}
+                </span>
+                <span class="sr-only">Date issued {{ agreeLabel(r.agrees.dateIssued) }}; O.R. number {{ agreeLabel(r.agrees.orNumber) }}.</span>
+              </div>
+              <p class="match">
+                <span class="chip" [class.strong]="r.match?.strength === 'strong'" [class.possible]="r.match?.strength === 'possible'" [class.no]="!r.match">{{ strengthLabel(r.match?.strength) }}</span>
+                {{ r.match ? reasonsLine(r.match.reasons) : noMatchLine }}
+              </p>
+              @if (r.linkedToSomeoneElse) {
+                <div class="records-notice warning" role="note">
+                  <app-icon name="alert-triangle" [size]="16" />
+                  <span>Linked to someone else. Check that link before confirming this claim.</span>
+                </div>
+              }
+            } @else {
+              <p class="records-muted">No imported permit has this number.</p>
+            }
+          </div>
+        </div>
+
+        @if (c.note) {
+          <p class="claim-note"><strong>Note:</strong> {{ c.note }}</p>
+        }
+
+        @if (canKeep() && c.status === 'pending') {
+          <div class="claim-actions">
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="working() === c.id || confirmBlocked(c) !== null"
+              [attr.title]="confirmBlocked(c)"
+              (click)="confirmTarget.set(c)"
+            >
+              <app-icon name="check" [size]="14" />
+              Confirm
+            </button>
+            <button type="button" class="btn-outline danger" [disabled]="working() === c.id" (click)="declineTarget.set(c)">
+              <app-icon name="x-circle" [size]="14" />
+              Decline
+            </button>
+            @if (confirmBlocked(c); as why) {
+              <span class="records-muted">{{ why }}</span>
+            }
+          </div>
+        }
+      </article>
+    } @empty {
+      <p class="records-muted empty">
+        {{ status() === 'pending' ? 'No claims are waiting.' : 'No claims to show.' }}
+      </p>
+    }
+  }
+</section>
+
+@if (confirmTarget(); as c) {
+  <app-confirm-dialog
+    [title]="'Confirm ' + c.permitNumber + ' for ' + c.citizen.name + '?'"
+    [message]="confirmMessage(c)"
+    confirmLabel="Confirm"
+    reasonLabel="Note (optional)"
+    reasonPlaceholder="e.g. Checked against the O.R. stub"
+    [reasonMinLength]="0"
+    (confirmed)="confirm($event)"
+    (cancelled)="confirmTarget.set(null)"
+  />
+}
+
+@if (declineTarget(); as c) {
+  <app-confirm-dialog
+    [title]="'Decline ' + c.permitNumber + '?'"
+    [message]="c.citizen.name + ' is told the permit could not be confirmed as theirs, with your note word for word.'"
+    confirmLabel="Decline"
+    tone="danger"
+    reasonLabel="Note to the citizen"
+    reasonPlaceholder="e.g. The permit was issued to another person; bring your copy to the Office of the Building Official."
+    [reasonMinLength]="5"
+    (confirmed)="decline($event)"
+    (cancelled)="declineTarget.set(null)"
+  />
+}

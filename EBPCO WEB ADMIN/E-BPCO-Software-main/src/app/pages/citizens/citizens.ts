@@ -27,6 +27,10 @@ import {
 } from './citizen-detail-data';
 import { ApplicantPhotoService } from '../../shared/avatar/applicant-photo.service';
 import { CASTILLA_BARANGAYS, CASTILLA_CITY, CASTILLA_PROVINCE } from '../../core/domain/castilla-barangays';
+import { CitizenRecords, StaffRecordsApi } from '../../core/api/staff-records.api';
+import { CitizenEarlierRecords } from '../../shared/records/citizen-earlier-records';
+import { RecordClaimsList } from '../../shared/records/record-claims-list';
+import { ViewSwitch, ViewSwitchOption } from '../../shared/records/view-switch';
 
 /**
  * The Citizens module — staff-side administration of a citizen's OWN
@@ -44,7 +48,8 @@ import { CASTILLA_BARANGAYS, CASTILLA_CITY, CASTILLA_PROVINCE } from '../../core
  * decides which half of this template renders.
  */
 
-type DetailTab = 'profile' | 'businesses-applications' | 'sessions' | 'activity';
+/** `records`: the citizen's records from before eBPCO (migration 069) -- linked, suggested, claimed. */
+type DetailTab = 'profile' | 'businesses-applications' | 'records' | 'sessions' | 'activity';
 
 /** The two sides of the citizen's ID as object URLs, once fetched; `failed` when a side the server has could not be shown. */
 interface IdImages {
@@ -90,6 +95,7 @@ const REASON_MIN_LENGTH = 5;
   selector: 'app-citizens',
   imports: [
     FormsModule, RouterLink, Topbar, Icon, Avatar, KpiCard, Pagination, FilterPanel, ConfirmDialog, ViewOnlyNotice,
+    CitizenEarlierRecords, RecordClaimsList, ViewSwitch,
   ],
   templateUrl: './citizens.html',
   styleUrl: './citizens.scss',
@@ -114,6 +120,66 @@ export class Citizens {
    * four statuses is ignored.
    */
   readonly verification = input<string>();
+
+  // ── Records before eBPCO (migration 069) ─────────────────────────────────
+  //
+  // The citizens' claims to an earlier permit are a view of this page
+  // (`?view=claims`), not a sidebar entry; the "Earlier permit claimed" staff
+  // notification opens it. A citizen's own earlier records are a tab of their
+  // page.
+
+  private readonly records = inject(StaffRecordsApi);
+
+  /** Bound to the `?view=` query param: `claims` opens the claims. */
+  readonly view = input<string>();
+  protected readonly listView = computed<'citizens' | 'claims'>(() => (this.view() === 'claims' ? 'claims' : 'citizens'));
+  /** Claims waiting for an officer, for the switch; null until known. */
+  protected readonly claimsWaiting = signal<number | null>(null);
+  protected readonly listViews = computed<readonly ViewSwitchOption[]>(() => [
+    { value: 'citizens', label: 'Citizens' },
+    { value: 'claims', label: 'Earlier-permit claims', count: this.claimsWaiting() },
+  ]);
+
+  /** Linking, unlinking and deciding claims: the Records Officer, an Administrator, the Super Admin. */
+  protected readonly canKeepRecords = computed(() => {
+    const who = this.session.authority();
+    return !!who && ACTION_PERMISSIONS.keepRecords(who);
+  });
+
+  protected readonly earlierRecords = signal<CitizenRecords | null>(null);
+  protected readonly earlierRecordsError = signal<string | null>(null);
+  /** How many register entries may be this citizen's: the hint in the ID check. */
+  protected readonly suggestedCount = computed(() =>
+    (this.earlierRecords()?.suggestions ?? []).reduce((n, s) => n + s.permits.length + s.businesses.length, 0));
+
+  protected setListView(view: string): void {
+    void this.router.navigate(['/citizens'], {
+      queryParams: { view: view === 'claims' ? 'claims' : null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  protected async loadClaimsWaiting(): Promise<void> {
+    const result = await this.records.summary();
+    this.claimsWaiting.set(result.kind === 'ok' ? result.value.claimsPending : null);
+  }
+
+  private async loadEarlierRecords(accountId: string): Promise<void> {
+    this.earlierRecordsError.set(null);
+    const result = await this.records.forCitizen(accountId);
+    if (this.id() !== accountId) return;
+    if (result.kind === 'ok') {
+      this.earlierRecords.set(result.value);
+    } else {
+      this.earlierRecords.set(null);
+      if (result.kind === 'failed') this.earlierRecordsError.set(`Records before eBPCO could not be loaded: ${result.message}`);
+    }
+  }
+
+  protected async reloadEarlierRecords(): Promise<void> {
+    const id = this.id();
+    if (id) await this.loadEarlierRecords(id);
+  }
 
   protected readonly role = this.session.role;
 
@@ -362,6 +428,7 @@ export class Citizens {
           this.verificationFilter.set(isAccountVerificationStatus(verification) ? verification : '');
           void this.loadList();
           void this.loadMetrics();
+          void this.loadClaimsWaiting();
         }
       });
     });
@@ -443,11 +510,14 @@ export class Citizens {
     this.detailError.set(null);
     this.detailNotFound.set(false);
     this.detailUnavailable.set(false);
+    this.earlierRecords.set(null);
+    this.earlierRecordsError.set(null);
     const result = await this.api.detail(citizenId);
     this.detailLoading.set(false);
     if (result.kind === 'ok') {
       this.detail.set(result.detail);
       void this.loadIdImages(result.detail);
+      if (!result.detail.erasedAt) void this.loadEarlierRecords(citizenId);
       return;
     }
     this.detail.set(null);

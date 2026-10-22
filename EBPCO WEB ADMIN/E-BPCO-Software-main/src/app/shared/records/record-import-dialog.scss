@@ -1,0 +1,332 @@
+@use '../styles/modal';
+@use '../styles/data-table';
+@use '../styles/records';
+@use '../styles/tokens' as *;
+
+h3 {
+  margin: 1.1rem 0 0.4rem;
+  font-size: 0.95rem;
+  color: $color-ink-900;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+h4 {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  color: $color-ink-700;
+}
+
+.lead {
+  margin: 0 0 0.6rem;
+  font-size: 0.88rem;
+  color: $color-ink-600;
+  line-height: 1.5;
+}
+
+.notes {
+  margin: 0 0 1rem;
+  padding-left: 1.1rem;
+  font-size: 0.83rem;
+  color: $color-ink-500;
+  line-height: 1.55;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+
+.step-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0.75rem 1.5rem;
+  border-bottom: 1px solid $color-border;
+  background: $color-bg-subtle;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: $color-ink-100;
+  }
+
+  .step-num {
+    display: inline-grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 50%;
+    background: $color-bg-muted;
+    color: $color-ink-400;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  li.done {
+    color: $color-success;
+
+    .step-num {
+      background: $color-success-bg;
+      color: $color-success;
+    }
+  }
+
+  li.current {
+    color: $color-brand-600;
+
+    .step-num {
+      background: $color-brand-600;
+      color: $color-surface;
+    }
+  }
+}
+
+.file-pick {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0.6rem 0 1rem;
+}
+
+.file-label {
+  cursor: pointer;
+}
+
+// Hidden but reachable: the label is the button an officer clicks.
+.file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+
+  &:focus-visible + .file-name,
+  &:focus-visible {
+    outline: 2px solid $color-brand-focus-ring;
+  }
+}
+
+.file-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: $color-ink-700;
+  word-break: break-all;
+}
+
+.sheet-pick {
+  max-width: 320px;
+  margin-bottom: 1rem;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  margin-bottom: 0.75rem;
+
+  &.problems {
+    max-height: 320px;
+    overflow-y: auto;
+  }
+}
+
+.map-table {
+  td:first-child {
+    min-width: 220px;
+
+    label {
+      font-weight: 600;
+      color: $color-ink-700;
+    }
+  }
+
+  tr.virtual td:first-child label {
+    font-style: italic;
+  }
+
+  .sample {
+    color: $color-ink-300;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.req {
+  color: $color-danger;
+}
+
+.field-hint {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.74rem;
+  color: $color-ink-300;
+  line-height: 1.4;
+  max-width: 340px;
+}
+
+.map-select {
+  border: 1px solid $color-border-strong;
+  border-radius: $radius-sm;
+  padding: 0.4rem 0.55rem;
+  font: inherit;
+  font-size: 0.82rem;
+  color: $color-ink-700;
+  background: $color-surface;
+  min-width: 200px;
+  max-width: 280px;
+
+  &.unchosen {
+    border-color: $color-warning;
+    background: $color-warning-bg-soft;
+  }
+}
+
+.date-order {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  border: none;
+  padding: 0;
+  margin: 0.4rem 0;
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.85rem;
+    color: $color-ink-700;
+  }
+}
+
+.date-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  font-size: 0.82rem;
+  color: $color-ink-500;
+
+  code {
+    background: $color-bg-muted;
+    padding: 0.05rem 0.35rem;
+    border-radius: $radius-sm;
+  }
+}
+
+.problem-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
+
+  .grow {
+    flex: 1 1 220px;
+  }
+}
+
+.import-error {
+  margin-top: 1rem;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1rem;
+
+  .num {
+    text-align: right;
+    font-weight: 700;
+  }
+}
+
+.past-table {
+  .ref {
+    font-weight: 700;
+    white-space: nowrap;
+
+    .kind {
+      display: block;
+      font-weight: 500;
+      font-size: 0.72rem;
+      color: $color-ink-300;
+    }
+  }
+
+  .file {
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .counts span {
+    display: block;
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+
+  .undone-by {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.72rem;
+    color: $color-ink-300;
+  }
+
+  tr.undone td {
+    color: $color-ink-200;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    max-width: 260px;
+  }
+
+  .blocked {
+    font-size: 0.72rem;
+    color: $color-ink-300;
+    line-height: 1.35;
+  }
+}
+
+.btn-outline.small {
+  padding: 0.35rem 0.6rem;
+  font-size: 0.76rem;
+}
+
+.btn-outline.danger {
+  border-color: #f3c2c2;
+  color: $color-danger;
+
+  &:hover:not(:disabled) {
+    background: $color-danger-bg-soft;
+    border-color: $color-danger;
+  }
+}
+
+.btn-outline:disabled,
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

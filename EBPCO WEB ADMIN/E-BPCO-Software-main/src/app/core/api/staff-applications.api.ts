@@ -4,7 +4,8 @@ import { Injectable, inject } from '@angular/core';
 import { ApiClient } from './api.client';
 import { API_BASE_URL } from './api.config';
 import { ApiError } from './problem';
-import { ApplicationRecord, withProjectedFields } from '../domain/application.model';
+import { ApplicationRecord, ImportedMark, withProjectedFields } from '../domain/application.model';
+import { visibleEmail } from '../domain/record-import';
 import { DocumentStatus } from '../domain/document.model';
 import { displayReference } from '../domain/draft-reference';
 import {
@@ -66,7 +67,7 @@ import {
  *                        `as unknown as` cast was hiding the mismatch.
  */
 
-interface QueueRow {
+export interface QueueRow {
   readonly id: string;
   readonly referenceNumber: string;
   readonly permitType: string;
@@ -108,6 +109,8 @@ interface QueueRow {
   readonly priorPermitClaim?: string | null;
   /** Who it is waiting on — the officers holding the current step (officer positions). Absent from an older server. */
   readonly responsibility?: Responsibility | null;
+  /** Set on a record imported from before eBPCO (migration 069), null otherwise. Absent from an older server. */
+  readonly imported?: ImportedMark | null;
 }
 
 interface QueuePage {
@@ -507,7 +510,17 @@ export class StaffApplicationsApi {
   private readonly api = inject(ApiClient);
   private readonly apiBaseUrl = inject(API_BASE_URL);
 
-  async page(options: { limit?: number; cursor?: string; status?: string } = {}): Promise<{
+  /**
+   * `source` (migration 069): the working queue is live applications only,
+   * the server's default, and every loader of it leaves `source` out so the
+   * dashboard and the queue counts never include a record imported from
+   * before eBPCO. `imported` asks for those records alone (the Applications
+   * page's "Records before eBPCO" view); `q` matches the register's own permit
+   * number there too.
+   */
+  async page(options: {
+    limit?: number; cursor?: string; status?: string; source?: 'imported' | 'all'; q?: string;
+  } = {}): Promise<{
     rows: ApplicationRecord[];
     nextCursor: string | null;
   }> {
@@ -515,6 +528,8 @@ export class StaffApplicationsApi {
       limit: options.limit ?? 50,
       cursor: options.cursor,
       status: options.status,
+      source: options.source,
+      q: options.q?.trim() ? options.q.trim() : undefined,
     });
     return { rows: page.items.map(toRecord), nextCursor: page.nextCursor };
   }
@@ -533,7 +548,10 @@ export class StaffApplicationsApi {
       const detail = await this.api.get<ApplicationDetail>(
         `/staff/applications/${encodeURIComponent(applicationId)}`,
       );
-      return { kind: 'ok', detail };
+      // A record imported from before eBPCO and not yet linked belongs to the
+      // person the register names, who has no account: the server's
+      // placeholder address is not an address and is never shown (migration 069).
+      return { kind: 'ok', detail: { ...detail, applicantEmail: visibleEmail(detail.applicantEmail) ?? '' } };
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.status === 404 || error.status === 501) return { kind: 'unavailable' };
@@ -989,5 +1007,6 @@ function toRecord(row: QueueRow): ApplicationRecord {
     permitReleaseStatus: releaseStatusFor(lifecycleStatus),
     assessedAmountCentavos: row.assessedAmountCentavos,
     version: row.version,
+    imported: row.imported ?? null,
   });
 }

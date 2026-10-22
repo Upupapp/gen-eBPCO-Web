@@ -174,6 +174,37 @@ describe('Businesses — real business directory (P-4b, GET /staff/businesses)',
     expect(rows[0].status).toBe('Active');
   });
 
+  // Records before eBPCO (migration 069): a business from the registry kept
+  // before eBPCO is marked, its owner (no account yet) shown without contact
+  // details, and the Source filter tells the two kinds apart.
+  it('marks a business imported from the registry, and shows its owner has no account yet', async () => {
+    const { fixture, component } = await mountReal((http) =>
+      http.expectOne('/staff/businesses').flush({
+        data: [
+          realBusiness(),
+          realBusiness({
+            id: 'BIZ-2', name: 'Aling Nena Store', registrationNumber: 'DTI-1',
+            owner: { applicantId: 'H-1', accountId: null, name: 'Nena Santos', email: null, mobileNumber: null, isRecordHolder: true, hasPhoto: false },
+            imported: { importRef: 'IMP-2026-0002', registerRef: 'Book 1, p. 7', holderId: 'H-1', linked: false },
+          }),
+        ],
+      }),
+    );
+    const rows = component.businessRows();
+    const imported = rows.find((r: { id: string }) => r.id === 'BIZ-2');
+    expect(imported.contactPhone).toBe('No account yet (from the register)');
+    expect(imported.contactAccountId).toBeNull();
+    expect(imported.imported.registerRef).toBe('Book 1, p. 7');
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Imported · before eBPCO');
+    expect(text).not.toContain('records.ebpco.invalid');
+
+    component.sourceFilter.set('imported');
+    expect(component.filteredBusinessRows().map((r: { id: string }) => r.id)).toEqual(['BIZ-2']);
+    component.sourceFilter.set('live');
+    expect(component.filteredBusinessRows().map((r: { id: string }) => r.id)).toEqual(['BIZ-1']);
+  });
+
   it('shows an honest business-directory error rather than a silent empty table when the fetch fails', async () => {
     const { component } = await mountReal((http) =>
       http.expectOne('/staff/businesses').flush('boom', { status: 500, statusText: 'Server Error' }),

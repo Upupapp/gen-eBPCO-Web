@@ -1,0 +1,108 @@
+<section class="card table-card">
+  <div class="table-toolbar">
+    <div class="search-input">
+      <app-icon name="search" [size]="16" />
+      <input
+        aria-label="Search records before eBPCO by permit number, name or reference"
+        type="text"
+        placeholder="Search by the register's permit number, name or PRE reference"
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)"
+      />
+    </div>
+    <div class="toolbar-actions">
+      <label class="sr-only" for="imported-link-filter">Account</label>
+      <select id="imported-link-filter" class="filter-select" [ngModel]="linkFilter()" (ngModelChange)="linkFilter.set($event)">
+        <option value="all">Linked or not</option>
+        <option value="linked">Linked to an account</option>
+        <option value="unlinked">Not linked</option>
+      </select>
+      @if (canImport()) {
+        <button type="button" class="btn-primary" (click)="importClicked.emit()">
+          <app-icon name="imports" [size]="15" />
+          Import records
+        </button>
+      }
+    </div>
+  </div>
+
+  <p class="records-muted intro">
+    Permits, clearances and certificates the Municipality issued before eBPCO, imported from its register. They are
+    records, not work: they never enter the queue or its figures.
+  </p>
+
+  @if (error(); as message) {
+    <div class="records-notice error" role="alert">
+      <app-icon name="alert-triangle" [size]="16" />
+      <span>The records could not be loaded. {{ message }}</span>
+    </div>
+  }
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>RECORD</th>
+          <th>PERMIT TYPE</th>
+          <th>PERMIT NO. (REGISTER)</th>
+          <th>DATE ISSUED</th>
+          <th>HOLDER (AS WRITTEN)</th>
+          <th>ACCOUNT</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of shown(); track row.id) {
+          <tr
+            class="row-clickable"
+            tabindex="0"
+            role="button"
+            [attr.aria-label]="'Open record ' + (row.imported?.permitNumber ?? row.referenceNumber ?? row.id)"
+            (click)="open(row)"
+            (keydown.enter)="open(row)"
+          >
+            <td>
+              <app-imported-badge [importRef]="row.imported?.importRef" />
+              <span class="sub">{{ row.referenceNumber }}{{ row.imported?.registerRef ? ' · ' + row.imported?.registerRef : '' }}</span>
+            </td>
+            <td>{{ row.filedAs ?? '—' }}</td>
+            <td class="strong">{{ row.imported?.permitNumber ?? '—' }}</td>
+            <td>{{ formatYmd(row.imported?.dateIssued) }}</td>
+            <td>
+              <span class="strong">{{ row.imported?.holderName ?? row.applicant }}</span>
+              <span class="sub">{{ row.location }}</span>
+            </td>
+            <td>
+              @if (row.imported?.linked) {
+                <span class="chip linked" [attr.title]="'Linked to ' + row.applicant + '’s account'">Linked to account</span>
+                <span class="sub">{{ row.applicant }}</span>
+              } @else {
+                <span class="chip">Not linked</span>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr class="table-empty-row">
+            <td colspan="6">
+              @if (loading()) {
+                Loading the records…
+              } @else if (search()) {
+                No record before eBPCO matches “{{ search() }}”.
+              } @else {
+                No records before eBPCO yet.{{ canImport() ? ' Use “Import records” to bring in the permit register.' : '' }}
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="list-foot">
+    <span class="records-muted">{{ shown().length.toLocaleString() }} shown{{ nextCursor() ? ' · more on file' : '' }}</span>
+    @if (nextCursor()) {
+      <button type="button" class="btn-outline" [disabled]="loading()" (click)="loadMore()">
+        {{ loading() ? 'Loading…' : 'Load more' }}
+      </button>
+    }
+  </div>
+</section>

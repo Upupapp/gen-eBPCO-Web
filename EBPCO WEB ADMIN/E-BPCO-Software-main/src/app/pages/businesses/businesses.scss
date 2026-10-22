@@ -785,3 +785,44 @@ h2 {
     box-shadow: 0 1px 2px rgba(20, 20, 20, 0.2);
   }
 }
+
+// Records before eBPCO (migration 069): the badge under an imported business's
+// name, and whose account it is on.
+.name-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.detail-head h1 app-imported-badge {
+  margin-left: 0.5rem;
+}
+
+.records-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.records-account-note {
+  flex: 1 1 260px;
+  font-size: 0.8rem;
+  color: $color-ink-300;
+}
+
+.link-chip {
+  display: inline-flex;
+  padding: 0.2rem 0.6rem;
+  border-radius: $radius-pill;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: $color-bg-muted;
+  color: $color-ink-500;
+
+  &.linked {
+    background: $color-success-bg;
+    color: $color-success;
+  }
+}

@@ -6,6 +6,10 @@ describe('deepLinkFor — where a notice opens', () => {
       .toBe('/citizens?verification=pending');
   });
 
+  it('opens an "Earlier permit claimed" notice on the claims waiting for a decision (069)', () => {
+    expect(deepLinkFor({ type: 'record-claimed', deepLink: '/citizens' })).toBe('/citizens?view=claims');
+  });
+
   it('leaves every other link as the server sent it', () => {
     expect(deepLinkFor({ type: 'access-requested', deepLink: '/access-requests' })).toBe('/access-requests');
     expect(deepLinkFor({ type: 'citizen-verification-requested', deepLink: '/citizens/abc' })).toBe('/citizens/abc');

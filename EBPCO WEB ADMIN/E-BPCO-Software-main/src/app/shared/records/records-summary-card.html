@@ -1,0 +1,55 @@
+@if (summary(); as s) {
+  <section class="card records-card" aria-labelledby="records-card-title">
+    <div class="card-head">
+      <div>
+        <h2 id="records-card-title">Records before eBPCO</h2>
+        <p class="note">Kept apart from the live figures above.</p>
+      </div>
+      <a class="view-link" routerLink="/applications" [queryParams]="{ source: 'imported' }">
+        Open the records
+        <app-icon name="chevron-right" [size]="14" />
+      </a>
+    </div>
+
+    @if (empty()) {
+      <p class="note">Nothing imported yet. The permit register is imported from Applications, the business registry from Businesses.</p>
+    } @else {
+      <div class="tiles">
+        <div class="tile">
+          <strong>{{ s.permits.total.toLocaleString() }}</strong>
+          <span class="label">Permits imported</span>
+        </div>
+        <div class="tile">
+          <strong>{{ s.businesses.total.toLocaleString() }}</strong>
+          <span class="label">Businesses imported</span>
+        </div>
+        <div class="tile">
+          <strong>{{ linkedPct() }}%</strong>
+          <span class="label">Linked to accounts</span>
+          <span class="meter" aria-hidden="true"><span [style.width.%]="linkedPct()"></span></span>
+        </div>
+        <div class="tile">
+          <strong>{{ s.holdersWaiting.toLocaleString() }}</strong>
+          <span class="label">People not yet matched</span>
+        </div>
+        <a class="tile tile-link" routerLink="/citizens" [queryParams]="{ view: 'claims' }" [class.waiting]="s.claimsPending > 0">
+          <strong>{{ s.claimsPending.toLocaleString() }}</strong>
+          <span class="label">Claims waiting <app-icon name="chevron-right" [size]="12" /></span>
+        </a>
+      </div>
+
+      @if (years().length > 0) {
+        <h3>Permits imported, by year issued</h3>
+        <ul class="year-bars">
+          @for (y of years(); track y.year) {
+            <li>
+              <span>{{ y.year }}</span>
+              <span class="bar"><span [style.width.%]="y.pct"></span></span>
+              <em>{{ y.count.toLocaleString() }}</em>
+            </li>
+          }
+        </ul>
+      }
+    }
+  </section>
+}

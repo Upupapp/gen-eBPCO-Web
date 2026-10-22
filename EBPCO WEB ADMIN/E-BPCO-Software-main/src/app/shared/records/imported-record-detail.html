@@ -1,0 +1,106 @@
+@if (mark(); as m) {
+  <div class="detail-head">
+    <div class="detail-title">
+      <h1>Record before eBPCO</h1>
+      <app-imported-badge [reference]="m.permitNumber" [importRef]="m.importRef" />
+    </div>
+    <button type="button" class="btn-primary" (click)="back.emit()">{{ backLabel() }}</button>
+  </div>
+
+  <section class="imported-banner" aria-labelledby="imported-banner-title">
+    <div class="banner-icon"><app-icon name="archive" [size]="20" /></div>
+    <div class="banner-body">
+      <h2 id="imported-banner-title">Imported · issued before eBPCO</h2>
+      <p>
+        A record from the Municipality's register, not an application to work on: it has no stages, fees or decisions,
+        and eBPCO prints no new permit or QR for it.
+      </p>
+      <dl>
+        <div><dt>Permit No.</dt><dd>{{ m.permitNumber ?? '—' }}</dd></div>
+        <div><dt>Date issued</dt><dd>{{ formatYmd(m.dateIssued) }}</dd></div>
+        <div><dt>Holder (as written)</dt><dd>{{ m.holderName ?? '—' }}</dd></div>
+        <div><dt>Register ref.</dt><dd>{{ m.registerRef ?? '—' }}</dd></div>
+        <div><dt>Import</dt><dd>{{ m.importRef ?? '—' }}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <div class="detail-grid">
+    <section class="panel">
+      <h2>{{ permitType() }}</h2>
+      <dl class="particulars">
+        @for (p of particulars(); track p.label) {
+          <div><dt>{{ p.label }}</dt><dd>{{ p.value }}</dd></div>
+        }
+      </dl>
+    </section>
+
+    <section class="panel">
+      <h2>Account</h2>
+      @if (m.linked) {
+        <p class="account-line">
+          <span class="chip linked">Linked to account</span>
+        </p>
+        <dl class="particulars single">
+          <div><dt>Citizen</dt><dd>{{ detail().summary?.applicantName ?? '—' }}</dd></div>
+          @if (email(); as e) {
+            <div><dt>Email</dt><dd>{{ e }}</dd></div>
+          }
+          @if (detail().applicantMobile; as mobile) {
+            <div><dt>Mobile</dt><dd>{{ mobile }}</dd></div>
+          }
+        </dl>
+        <p class="records-muted">They see this permit on their account under “Issued before eBPCO”.</p>
+        @if (canKeep()) {
+          <div class="actions">
+            <button type="button" class="btn-outline" [disabled]="working()" (click)="linking.set(true)">
+              <app-icon name="users" [size]="14" />
+              See matches
+            </button>
+            <button type="button" class="btn-outline danger" [disabled]="working()" (click)="unlinking.set(true)">
+              <app-icon name="slash" [size]="14" />
+              Unlink
+            </button>
+          </div>
+        }
+      } @else {
+        <p class="account-line"><span class="chip">Not linked</span></p>
+        <p class="records-muted">
+          No account yet. The record stays with the person the register names until an officer links it to the citizen
+          it belongs to.
+        </p>
+        @if (canKeep()) {
+          <div class="actions">
+            <button type="button" class="btn-primary" (click)="linking.set(true)">
+              <app-icon name="user-check" [size]="14" />
+              Link to an account
+            </button>
+          </div>
+        }
+      }
+    </section>
+  </div>
+
+  @if (linking()) {
+    <app-holder-link-panel
+      [holderId]="m.holderId"
+      [canKeep]="canKeep()"
+      (closed)="linking.set(false)"
+      (changed)="onLinked()"
+    />
+  }
+
+  @if (unlinking()) {
+    <app-confirm-dialog
+      title="Unlink this permit?"
+      message="It goes back to the person the register names, linked to no account, and the citizen no longer sees it. Refused while an application filed in eBPCO rests on it (a renewal)."
+      confirmLabel="Unlink"
+      tone="danger"
+      reasonLabel="Why (kept in the System Logs)"
+      reasonPlaceholder="e.g. Same name, different person"
+      [reasonMinLength]="5"
+      (confirmed)="unlink($event)"
+      (cancelled)="unlinking.set(false)"
+    />
+  }
+}

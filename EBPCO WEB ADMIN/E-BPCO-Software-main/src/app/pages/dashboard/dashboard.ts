@@ -29,6 +29,7 @@ import { StaffCitizensApi } from '../../core/api/staff-citizens.api';
 import { SessionService } from '../../core/session/session.service';
 import { ACTION_PERMISSIONS } from '../../core/session/permissions';
 import { onTick } from '../../core/session/live-refresh';
+import { RecordsSummaryCard } from '../../shared/records/records-summary-card';
 
 interface StatCardData {
   icon: string;
@@ -127,6 +128,7 @@ const STAGE_TO_EVAL_KEY: Record<EvaluationStage, string> = {
     BusinessStagesBoard,
     FilterPanel,
     FormsModule,
+    RecordsSummaryCard,
   ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',

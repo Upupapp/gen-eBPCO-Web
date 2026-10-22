@@ -1,0 +1,344 @@
+// Records before eBPCO (ebpco-api migration 069): the marks and chips every
+// screen that shows an imported record or a match uses, so "Imported · before
+// eBPCO", "Linked to account" and a match's strength read the same everywhere.
+@use 'tokens' as *;
+
+.imported-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: $radius-pill;
+  background: $color-violet-bg-soft;
+  border: 1px solid $color-violet-bg;
+  color: $color-violet;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: $radius-pill;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: $color-bg-muted;
+  color: $color-ink-500;
+
+  &.linked,
+  &.strong,
+  &.yes {
+    background: $color-success-bg;
+    color: $color-success;
+  }
+
+  &.possible,
+  &.pending {
+    background: $color-warning-bg;
+    color: $color-warning;
+  }
+
+  &.no,
+  &.rejected {
+    background: $color-danger-bg;
+    color: $color-danger;
+  }
+
+  &.info {
+    background: $color-info-bg-soft;
+    color: $color-info-700;
+  }
+}
+
+.records-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: $radius-md;
+  font-size: 0.83rem;
+  line-height: 1.45;
+  background: $color-info-bg-soft;
+  color: $color-info-700;
+  margin: 0 0 1rem;
+
+  &.warning {
+    background: $color-warning-bg-soft;
+    color: $color-warning;
+  }
+
+  &.error {
+    background: $color-danger-bg-soft;
+    color: $color-danger;
+  }
+
+  &.success {
+    background: $color-success-bg-soft;
+    color: $color-success-strong;
+  }
+
+  app-icon {
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+  }
+}
+
+.records-muted {
+  color: $color-ink-300;
+  font-size: 0.82rem;
+  margin: 0;
+}
+
+.records-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+
+  label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: $color-ink-600;
+  }
+
+  input,
+  select,
+  textarea {
+    border: 1px solid $color-border-strong;
+    border-radius: $radius-sm;
+    padding: 0.5rem 0.65rem;
+    font: inherit;
+    font-size: 0.84rem;
+    color: $color-ink-700;
+    background: $color-surface;
+
+    &:focus-visible {
+      outline: 2px solid $color-brand-focus-ring;
+      border-color: $color-brand-600;
+    }
+  }
+}
+
+.records-progress {
+  height: 0.55rem;
+  border-radius: $radius-pill;
+  background: $color-bg-muted;
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    background: $color-info;
+    border-radius: inherit;
+    transition: width 0.25s ease;
+  }
+}
+
+// A large window built on the app's own modal backdrop.
+.records-dialog {
+  position: relative;
+  background: $color-surface;
+  border-radius: $radius-xl;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.2);
+  width: min(980px, 94vw);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  animation: modal-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  &.narrow {
+    width: min(720px, 94vw);
+  }
+}
+
+.records-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem 0.75rem;
+  border-bottom: 1px solid $color-border;
+
+  h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    color: $color-ink-900;
+  }
+
+  p {
+    margin: 0.25rem 0 0;
+    font-size: 0.82rem;
+    color: $color-ink-300;
+  }
+}
+
+.records-dialog-body {
+  padding: 1.1rem 1.5rem;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.records-dialog-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding: 0.85rem 1.5rem 1.1rem;
+  border-top: 1px solid $color-border;
+}
+
+.records-close {
+  background: none;
+  border: none;
+  font-size: 1.1rem;
+  color: $color-ink-050;
+  cursor: pointer;
+  padding: 0.2rem 0.35rem;
+
+  &:hover {
+    color: $color-ink-900;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.records-tabs {
+  display: flex;
+  gap: 1.25rem;
+  border-bottom: 1px solid $color-border;
+  padding: 0 1.5rem;
+
+  button {
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 0.65rem 0.1rem;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: $color-ink-400;
+    cursor: pointer;
+
+    &.active {
+      color: $color-brand-600;
+      border-bottom-color: $color-brand-600;
+      font-weight: 700;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.records-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 0;
+
+  th {
+    text-align: left;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: $color-ink-050;
+    padding: 0.5rem 0.6rem;
+    border-bottom: 1px solid $color-border;
+    white-space: nowrap;
+  }
+
+  td {
+    font-size: 0.83rem;
+    color: $color-ink-700;
+    padding: 0.55rem 0.6rem;
+    border-bottom: 1px solid $color-bg-muted;
+    vertical-align: top;
+  }
+}
+
+.records-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+
+  div {
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+    padding: 0.65rem 0.8rem;
+    background: $color-bg-subtle;
+  }
+
+  strong {
+    display: block;
+    font-size: 1.35rem;
+    color: $color-ink-900;
+  }
+
+  span {
+    font-size: 0.76rem;
+    color: $color-ink-400;
+    font-weight: 600;
+  }
+
+  .ok strong {
+    color: $color-success;
+  }
+
+  .warn strong {
+    color: $color-warning;
+  }
+
+  .bad strong {
+    color: $color-danger;
+  }
+}
+
+.year-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+
+  li {
+    display: grid;
+    grid-template-columns: 3.2rem 1fr 3rem;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.78rem;
+    color: $color-ink-500;
+  }
+
+  .bar {
+    height: 0.5rem;
+    border-radius: $radius-pill;
+    background: $color-bg-muted;
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      background: $chart-violet;
+      border-radius: inherit;
+    }
+  }
+
+  em {
+    font-style: normal;
+    font-weight: 700;
+    color: $color-ink-700;
+    text-align: right;
+  }
+}

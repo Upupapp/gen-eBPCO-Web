@@ -20,7 +20,12 @@ import { validateEmail, validateMobileNumber } from '../../shared/utils/validato
 import { CapitalizeNameDirective } from '../../shared/utils/capitalize-name.directive';
 import { CASTILLA_BARANGAYS } from '../../core/domain/castilla-barangays';
 import { REAL_CATEGORY_OPTIONS } from '../../core/domain/business-categories';
-import { StaffBusinessesApi, StaffBusinessDetail, StaffBusinessRow } from '../../core/api/staff-businesses.api';
+import {
+  StaffBusinessesApi, StaffBusinessDetail, StaffBusinessImported, StaffBusinessRow,
+} from '../../core/api/staff-businesses.api';
+import { ImportedBadge } from '../../shared/records/imported-badge';
+import { HolderLinkPanel } from '../../shared/records/holder-link-panel';
+import { RecordImportDialog } from '../../shared/records/record-import-dialog';
 import { ApplicantPhotoService } from '../../shared/avatar/applicant-photo.service';
 import { SessionService } from '../../core/session/session.service';
 import { ACTION_PERMISSIONS } from '../../core/session/permissions';
@@ -65,7 +70,14 @@ interface BusinessRow {
   /** `null` when unknown. It was `8 + (hash(id) % 16)`, which sat beside a real "Active Users" count and contradicted it. */
   userCount: number | null;
   status: 'Active' | 'Inactive';
+  /** Imported from the registry kept before eBPCO (migration 069); null or absent for one registered in eBPCO. */
+  imported?: StaffBusinessImported | null;
+  /** The owner is the person the registry names, with no account yet: no email, mobile or Citizens page to show. */
+  ownerIsHolder?: boolean;
 }
+
+/** What a business from the registry shows where an owner's contact would be. */
+const NO_ACCOUNT_YET = 'No account yet (from the register)';
 
 interface ActivityItem {
   name: string;
@@ -109,7 +121,7 @@ interface GrowthPoint {
   selector: 'app-businesses',
   imports: [Topbar,
     QueueLoadNotice, Icon, Avatar, KpiCard, Pagination, FormsModule, FilterPanel, ConfirmDialog,
-    CapitalizeNameDirective],
+    CapitalizeNameDirective, ImportedBadge, HolderLinkPanel, RecordImportDialog],
   templateUrl: './businesses.html',
   styleUrl: './businesses.scss',
 })
@@ -315,19 +327,43 @@ export class Businesses {
 
   /** The real equivalent of `toBusinessRow` — from a `GET /staff/businesses` row, never fabricated. `userCount` stays `null`: the real route has no such column either. */
   private toRealBusinessRow(b: StaffBusinessRow): BusinessRow {
+    const holder = b.owner.isRecordHolder === true;
     return {
       id: b.id,
       code: b.name,
       category: b.category,
       city: `Barangay ${b.barangay}`,
       contactName: b.owner.name,
-      contactPhone: b.owner.mobileNumber ?? 'Not provided',
-      contactAccountId: b.owner.accountId,
-      contactHasPhoto: b.owner.hasPhoto,
+      contactPhone: holder ? NO_ACCOUNT_YET : b.owner.mobileNumber ?? 'Not provided',
+      contactAccountId: holder ? null : b.owner.accountId,
+      contactHasPhoto: !holder && b.owner.hasPhoto,
       dateCreated: b.dateRegistered,
       userCount: null,
       status: b.status === 'Active' ? 'Active' : 'Inactive',
+      imported: b.imported ?? null,
+      ownerIsHolder: holder,
     };
+  }
+
+  // ── Records before eBPCO (migration 069) ─────────────────────────────────
+
+  /** Importing the registry and linking its businesses: the Records Officer, an Administrator, the Super Admin. */
+  protected readonly canKeepRecords = computed(() => {
+    const who = this.session.authority();
+    return who !== null && ACTION_PERMISSIONS.keepRecords(who);
+  });
+  protected readonly importOpen = signal(false);
+  /** The person the registry names, whose records the "Link to an account" panel shows. */
+  protected readonly linkHolderId = signal<string | null>(null);
+
+  protected async onRecordsChanged(): Promise<void> {
+    await this.loadRealBusinesses();
+    const open = this.selectedBusiness();
+    if (open !== null) {
+      const fresh = (this.realRows() ?? []).find((r) => r.id === open.id);
+      if (fresh) this.selectedBusiness.set(this.toRealBusinessRow(fresh));
+      await this.loadRealDetail(open.id);
+    }
   }
 
   /** Ids removed via confirmDelete — hides a store-backed row from this view rather than mutating shared store data no method exists to delete. */
@@ -347,6 +383,8 @@ export class Businesses {
 
   protected readonly categoryFilter = signal<string>('All');
   protected readonly statusFilter = signal<'All' | 'Active' | 'Inactive'>('All');
+  /** Where a business came from: the registry imported from before eBPCO, or registered in eBPCO (migration 069). */
+  protected readonly sourceFilter = signal<'All' | 'imported' | 'live'>('All');
   private readonly SEED_CATEGORY_OPTIONS: BusinessCategory[] = [
     'Retail',
     'Food Service',
@@ -367,12 +405,14 @@ export class Businesses {
   protected readonly barangayOptions = CASTILLA_BARANGAYS;
 
   protected readonly activeFilterCount = computed(
-    () => (this.categoryFilter() === 'All' ? 0 : 1) + (this.statusFilter() === 'All' ? 0 : 1),
+    () => (this.categoryFilter() === 'All' ? 0 : 1) + (this.statusFilter() === 'All' ? 0 : 1)
+      + (this.sourceFilter() === 'All' ? 0 : 1),
   );
 
   protected clearFilters(): void {
     this.categoryFilter.set('All');
     this.statusFilter.set('All');
+    this.sourceFilter.set('All');
     this.page.set(1);
   }
 
@@ -380,9 +420,11 @@ export class Businesses {
     const term = this.searchTerm().trim().toLowerCase();
     const category = this.categoryFilter();
     const status = this.statusFilter();
+    const source = this.sourceFilter();
     return this.businessRows().filter((r) => {
       if (category !== 'All' && r.category !== category) return false;
       if (status !== 'All' && r.status !== status) return false;
+      if (source !== 'All' && (source === 'imported') !== Boolean(r.imported)) return false;
       if (!term) return true;
       return (
         r.id.toLowerCase().includes(term) ||
@@ -737,6 +779,7 @@ export class Businesses {
       Phone: row.contactPhone,
       'Date Registered': row.dateCreated,
       Status: row.status,
+      Source: row.imported ? `Imported · before eBPCO${row.imported.registerRef ? ` (${row.imported.registerRef})` : ''}` : 'Registered in eBPCO',
     };
   }
 

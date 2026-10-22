@@ -16,11 +16,19 @@ import { ApiError } from './problem';
 
 export interface StaffBusinessOwner {
   applicantId: string;
-  /** The owner's account id — GET /staff/citizens/:id/photo (and the Citizens module generally) is keyed on this, not applicantId. */
-  accountId: string;
+  /**
+   * The owner's account id — GET /staff/citizens/:id/photo (and the Citizens
+   * module generally) is keyed on this, not applicantId. Null for the person
+   * a register imported from before eBPCO names (migration 069): they have no
+   * account until an officer links them to one.
+   */
+  accountId: string | null;
   name: string;
-  email: string;
+  /** Null for a record holder (no account), as `accountId`. */
+  email: string | null;
   mobileNumber: string | null;
+  /** The owner is the person an imported register names, with no account yet (migration 069). Absent from an older server. */
+  isRecordHolder?: boolean;
   /** Whether to even ask for a photo — see ApplicantPhotoService.urlForAccount's own doc comment. */
   hasPhoto: boolean;
 }
@@ -39,6 +47,17 @@ export interface StaffBusinessRow {
   createdAt: string;
   owner: StaffBusinessOwner;
   applicationCount: number;
+  /** Set on a business imported from the registry kept before eBPCO (migration 069); null otherwise. Absent from an older server. */
+  imported?: StaffBusinessImported | null;
+}
+
+export interface StaffBusinessImported {
+  importRef: string | null;
+  /** The registry's own page or logbook reference. */
+  registerRef: string | null;
+  holderId: string;
+  /** Whether an officer has linked it to a citizen's account. */
+  linked: boolean;
 }
 
 export interface StaffBusinessDetail extends StaffBusinessRow {
@@ -123,12 +142,13 @@ export type BroadcastAnnouncementResult =
 export class StaffBusinessesApi {
   private readonly api = inject(ApiClient);
 
-  async list(filters: { q?: string; category?: string; status?: string } = {}): Promise<StaffBusinessListResult> {
+  async list(filters: { q?: string; category?: string; status?: string; source?: 'live' | 'imported' } = {}): Promise<StaffBusinessListResult> {
     try {
       const query: Record<string, string> = {};
       if (filters.q) query['q'] = filters.q;
       if (filters.category) query['category'] = filters.category;
       if (filters.status) query['status'] = filters.status;
+      if (filters.source) query['source'] = filters.source;
       const result = await this.api.get<{ data: StaffBusinessRow[] }>('/staff/businesses', query);
       return { kind: 'ok', rows: result.data };
     } catch (error) {

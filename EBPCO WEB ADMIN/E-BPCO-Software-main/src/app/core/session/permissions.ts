@@ -444,4 +444,15 @@ export const ACTION_PERMISSIONS = {
    * Super Admin's, the server's `staff:administer`.
    */
   'citizen.verify': action(['staff:administer'], ['Super Admin', 'Administrator']),
+
+  /**
+   * Records before eBPCO (migration 069): importing a register the
+   * Municipality kept before eBPCO, linking its records to citizens, undoing
+   * an import and deciding a citizen's claim. The Records Officer
+   * (`applications:write`), the Administrator (`staff:administer`) and the
+   * Super Admin -- the server's own `keeperOf`. Every officer may look.
+   */
+  keepRecords: (who: Authority | StaffRole): boolean =>
+    (typeof who !== 'string' && who.superAdmin)
+    || action(['applications:write', 'staff:administer'], ['Super Admin', 'Administrator'])(who),
 };

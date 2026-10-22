@@ -50,6 +50,7 @@ describe('labelFor', () => {
     expect(labelFor('/applications/abc')).toBe('Application');
     expect(labelFor('/applications/abc/edit')).toBe('Application');
     expect(labelFor('/applications?status=Draft')).toBe('Applications');
+    expect(labelFor('/applications?source=imported')).toBe('Records before eBPCO');
     expect(labelFor('/citizens/42')).toBe('Citizen');
     expect(labelFor('/teams')).toBe('My Team');
     expect(labelFor('/evaluations?stage=zoning')).toBe('Evaluations');

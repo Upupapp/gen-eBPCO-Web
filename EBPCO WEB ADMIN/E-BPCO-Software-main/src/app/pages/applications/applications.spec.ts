@@ -136,3 +136,101 @@ describe('Applications — a failed queue load is visible on the list', () => {
     });
   }, MOUNT_BUDGET);
 });
+
+/**
+ * Records before eBPCO (ebpco-api migration 069): the permits imported from
+ * the Municipality's register are a view of this page, never rows of the
+ * working queue, and one opens as the register record it is.
+ */
+describe('Applications — records before eBPCO', () => {
+  const MOUNT_BUDGET = 20_000;
+  const mark = {
+    importRef: 'IMP-2026-0001', permitNumber: 'BP-2019-0412', dateIssued: '2019-03-15',
+    holderName: 'MARIA ELENA DELA CRUZ', holderId: 'h1', registerRef: 'Book 3, p. 41', linked: false,
+  };
+  const importedRow = {
+    id: 'IMP-APP-1', referenceNumber: 'PRE-2019-000001',
+    businessId: '', businessName: '—', applicantId: '', applicant: 'MARIA DELA CRUZ',
+    location: 'Poblacion, Castilla, Sorsogon', permitType: 'Building Permit', filedAs: 'Building Permit',
+    applicationAction: 'New', officer: '—', dateSubmitted: '2019-03-14',
+    dateValue: new Date('2019-03-14T16:00:00.000Z'), lifecycleStatus: 'Completed',
+    evaluationStage: null, evaluationResult: null,
+    paymentStatus: 'Not Yet Available', permitReleaseStatus: 'Released',
+    assessedAmountCentavos: null, type: 'Building Permit', status: 'Approved', imported: mark,
+  };
+
+  function mount(inputs: Record<string, string>, calls: unknown[] = []) {
+    const api = {
+      page: (options: { source?: string }) => {
+        calls.push(options);
+        return Promise.resolve({ rows: options.source === 'imported' ? [importedRow] : [], nextCursor: null });
+      },
+      detail: () => Promise.resolve({
+        kind: 'ok',
+        detail: {
+          summary: {
+            id: 'IMP-APP-1', referenceNumber: 'PRE-2019-000001', permitType: 'Building Permit', applicationAction: 'New',
+            lifecycleStatus: 'Completed', businessName: null, applicantName: 'MARIA DELA CRUZ', location: 'Poblacion, Castilla, Sorsogon',
+            submittedAt: '2019-03-14T16:00:00.000Z', assessedAmountCentavos: null, paymentVerified: false, imported: mark,
+          },
+          payments: [], orderOfPayment: null, applicantEmail: '', applicantMobile: null,
+          applicantAddress: { street: null, barangay: null, city: null, province: null, postalCode: null },
+          business: null,
+          form: { imported: { orNumber: '7654321', amountPaid: 2500, row: 7 } },
+          permit: { permitNumber: 'BP-2019-0412', issuedDate: '2019-03-14T16:00:00.000Z', scope: 'Two-storey house', conditions: null, expiresOn: null, approvingOfficial: 'Engr. Juan Reyes' },
+          timeline: [], documents: [], evaluations: [],
+        },
+      }),
+      listNotes: () => Promise.resolve({ kind: 'ok', notes: [] }),
+    };
+    TestBed.configureTestingModule({
+      imports: [Applications],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: StaffApplicationsApi, useValue: api }],
+    });
+    const fixture = TestBed.createComponent(Applications);
+    for (const [key, value] of Object.entries(inputs)) fixture.componentRef.setInput(key, value);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  const settle = async (fixture: ReturnType<typeof mount>, ms = 0) => {
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+
+  it('lists imported permits under their own view, marked, with the register\'s number', async () => {
+    const calls: { source?: string }[] = [];
+    const fixture = mount({ source: 'imported' }, calls);
+    await settle(fixture, 400);
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Records before eBPCO');
+    expect(text).toContain('Imported · before eBPCO');
+    expect(text).toContain('BP-2019-0412');
+    expect(text).toContain('MARIA ELENA DELA CRUZ');
+    expect(text).toContain('Not linked');
+    // The working queue was loaded without a source (live only); the records view asked for imported ones.
+    expect(calls.some((c) => c.source === 'imported')).toBe(true);
+    expect(calls.filter((c) => c.source !== 'imported').every((c) => c.source === undefined)).toBe(true);
+  }, MOUNT_BUDGET);
+
+  it('opens an imported permit as a register record: no workflow, no placeholder address', async () => {
+    const fixture = mount({ id: 'IMP-APP-1' });
+    await settle(fixture, 50);
+
+    const el = fixture.nativeElement as HTMLElement;
+    const text = el.textContent ?? '';
+    expect(text).toContain('Imported · issued before eBPCO');
+    expect(text).toContain('BP-2019-0412');
+    expect(text).toContain('Book 3, p. 41');
+    expect(text).toContain('7654321');
+    expect(text).not.toContain('Application not found');
+    expect(text).not.toContain('records.ebpco.invalid');
+    expect(text).not.toContain('Lifecycle Progress');
+    const buttons = Array.from(el.querySelectorAll('button')).map((b) => b.textContent?.trim() ?? '');
+    expect(buttons).not.toContain('Action');
+  }, MOUNT_BUDGET);
+});

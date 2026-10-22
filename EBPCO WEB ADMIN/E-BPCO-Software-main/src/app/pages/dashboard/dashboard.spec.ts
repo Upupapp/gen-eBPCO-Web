@@ -124,3 +124,55 @@ describe('Dashboard — citizen accounts waiting for verification', () => {
     expect(text).not.toContain('Citizen accounts waiting for verification');
   });
 });
+
+/**
+ * Records before eBPCO (migration 069): a card of its own, apart from the live
+ * figures -- which never ask for imported records.
+ */
+describe('Dashboard — records before eBPCO', () => {
+  async function mount(summary: object): Promise<{ text: string; queueSources: (string | null)[] }> {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [Dashboard],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const session = TestBed.inject(SessionService);
+    session.devBypass();
+    session.setRole('Administrator');
+    TestBed.inject(ApplicationStore).replaceApplications([]);
+    const fixture = TestBed.createComponent(Dashboard);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    const queue = http.match((r) => r.url === '/staff/applications');
+    for (const req of http.match((r) => r.url === '/staff/records/summary')) req.flush(summary);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+    return {
+      text: (fixture.nativeElement as HTMLElement).textContent ?? '',
+      queueSources: queue.map((r) => r.request.params.get('source')),
+    };
+  }
+
+  it('shows what was imported and how much is linked, kept apart from the live figures', async () => {
+    const { text, queueSources } = await mount({
+      permits: { total: 120, linked: 30, byYear: [{ year: '2019', count: 70 }, { year: '2020', count: 50 }], byType: [] },
+      businesses: { total: 30, linked: 0 }, holdersWaiting: 95, claimsPending: 2, imports: 2,
+    });
+    expect(text).toContain('Records before eBPCO');
+    expect(text).toContain('Kept apart from the live figures above');
+    expect(text).toContain('120');
+    expect(text).toContain('20%');
+    expect(text).toContain('Claims waiting');
+    expect(text).toContain('2019');
+    // Whatever loads the queue here never asks for imported records.
+    expect(queueSources.every((source) => source === null)).toBe(true);
+  });
+
+  it('says plainly when nothing has been imported', async () => {
+    const { text } = await mount({
+      permits: { total: 0, linked: 0, byYear: [], byType: [] }, businesses: { total: 0, linked: 0 },
+      holdersWaiting: 0, claimsPending: 0, imports: 0,
+    });
+    expect(text).toContain('Nothing imported yet');
+  });
+});

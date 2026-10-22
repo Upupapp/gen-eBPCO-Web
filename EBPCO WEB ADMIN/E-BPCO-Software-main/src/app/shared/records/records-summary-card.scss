@@ -1,0 +1,124 @@
+@use '../styles/records';
+@use '../styles/tokens' as *;
+
+:host {
+  display: block;
+}
+
+// The Dashboard's own card treatment.
+.card {
+  background: $color-surface;
+  border-radius: $radius-xl;
+  padding: 1.5rem 1.6rem;
+  border: 1px solid $color-border;
+  margin-bottom: 1.5rem;
+}
+
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+
+  h2 {
+    margin: 0 0 0.25rem;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: $color-ink-900;
+  }
+}
+
+.note {
+  margin: 0;
+  font-size: 0.82rem;
+  color: $color-ink-300;
+}
+
+.view-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: $color-brand-600;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.1rem;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  border: 1px solid $color-border;
+  border-radius: $radius-lg;
+  padding: 0.8rem 0.95rem;
+  background: $color-bg-subtle;
+  text-decoration: none;
+
+  strong {
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: $color-violet;
+  }
+
+  .label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: $color-ink-400;
+  }
+}
+
+.tile-link {
+  cursor: pointer;
+  transition: border-color $ease-base;
+
+  &:hover {
+    border-color: $color-brand-600;
+  }
+
+  &.waiting strong {
+    color: $color-warning;
+  }
+}
+
+.meter {
+  display: block;
+  height: 0.4rem;
+  margin-top: 0.3rem;
+  border-radius: $radius-pill;
+  background: $color-bg-muted;
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    background: $color-success;
+    border-radius: inherit;
+  }
+}
+
+h3 {
+  margin: 0 0 0.55rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: $color-ink-700;
+}
+
+.year-bars {
+  max-width: 560px;
+}

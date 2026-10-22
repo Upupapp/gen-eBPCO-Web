@@ -14,6 +14,27 @@ import { ApplicationAction, PermitType } from './permit.model';
 // this file keep working through the migration.
 export type { CoarseStatus as AppStatus };
 
+/**
+ * What marks a record imported from a register kept before eBPCO (ebpco-api
+ * migration 069) -- set on every queue row that is one, null on everything
+ * filed in eBPCO. Such a record is finished history: issued on paper, never
+ * in the working queue, and labelled "Imported · before eBPCO" wherever it shows.
+ */
+export interface ImportedMark {
+  readonly importRef: string | null;
+  /** The permit number in the Municipality's register, as issued. */
+  readonly permitNumber: string | null;
+  /** YYYY-MM-DD. */
+  readonly dateIssued: string | null;
+  /** The person the register names, as it writes them. */
+  readonly holderName: string | null;
+  readonly holderId: string;
+  /** The register's own page or logbook reference. */
+  readonly registerRef: string | null;
+  /** Whether an officer has linked the record to a citizen's account. */
+  readonly linked: boolean;
+}
+
 // The single shared shape for "an application record" — every surface
 // that lists or opens an application reads/writes through ApplicationStore
 // against this one type, so a status change made in one place (e.g. the
@@ -162,6 +183,8 @@ export interface ApplicationRecord {
    * row to be stale against.
    */
   version?: number;
+  /** Set on a record imported from before eBPCO (migration 069); null or absent on everything filed in eBPCO. */
+  imported?: ImportedMark | null;
 }
 
 /** Builds the two migration-bridge fields from the rest of a record — used by the store on every create/update so `type`/`status` never drift. */

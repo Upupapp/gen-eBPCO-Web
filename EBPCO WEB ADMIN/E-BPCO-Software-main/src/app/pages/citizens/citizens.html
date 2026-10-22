@@ -4,7 +4,21 @@
   (searchChange)="searchTerm.set($event); onSearchChange()"
 />
 
-@if (!id()) {
+@if (!id() && listView() === 'claims') {
+  <app-view-switch
+    label="Citizens or their earlier-permit claims"
+    [options]="listViews()"
+    [value]="listView()"
+    (changed)="setListView($event)"
+  />
+  <app-record-claims-list [canKeep]="canKeepRecords()" (changed)="loadClaimsWaiting()" />
+} @else if (!id()) {
+  <app-view-switch
+    label="Citizens or their earlier-permit claims"
+    [options]="listViews()"
+    [value]="listView()"
+    (changed)="setListView($event)"
+  />
   @if (listUnavailable()) {
     <div class="load-notice" role="alert">
       <app-icon name="alert-triangle" [size]="16" />
@@ -287,6 +301,11 @@
       <nav class="detail-tabs">
         <button type="button" class="detail-tab" [class.active]="detailTab() === 'profile'" (click)="selectDetailTab('profile')">Profile</button>
         <button type="button" class="detail-tab" [class.active]="detailTab() === 'businesses-applications'" (click)="selectDetailTab('businesses-applications')">Businesses &amp; Applications</button>
+        @if (!row.erasedAt) {
+          <button type="button" class="detail-tab" [class.active]="detailTab() === 'records'" (click)="selectDetailTab('records')">
+            Records before eBPCO@if (suggestedCount() > 0) {<span class="tab-count">{{ suggestedCount() }}</span>}
+          </button>
+        }
         <button type="button" class="detail-tab" [class.active]="detailTab() === 'sessions'" (click)="selectDetailTab('sessions')">Sessions</button>
         <button type="button" class="detail-tab" [class.active]="detailTab() === 'activity'" (click)="selectDetailTab('activity')">Activity</button>
       </nav>
@@ -307,6 +326,14 @@
               }}</span>
             </div>
             <p class="muted">{{ accountVerificationExplainer(verificationStatus()) }}</p>
+            @if (verificationStatus() === 'pending' && suggestedCount() > 0) {
+              <!-- Records before eBPCO (migration 069): register entries that may be this person's. -->
+              <button type="button" class="records-hint" (click)="selectDetailTab('records')">
+                <app-icon name="archive" [size]="14" />
+                {{ suggestedCount() }} earlier record{{ suggestedCount() === 1 ? '' : 's' }} may be theirs
+                <span class="records-hint-link">Review <app-icon name="chevron-right" [size]="13" /></span>
+              </button>
+            }
 
             <dl class="info-grid verify-facts">
               <div><dt>Registered as</dt><dd>{{ registeredAsLabel(row.registeredAs) }}</dd></div>
@@ -524,6 +551,23 @@
               <p class="ba-empty">No applications on file.</p>
             }
           </section>
+        }
+        @case ('records') {
+          @if (earlierRecordsError(); as message) {
+            <div class="load-notice" role="alert">
+              <app-icon name="alert-triangle" [size]="16" />
+              <span>{{ message }}</span>
+            </div>
+          } @else if (earlierRecords(); as records) {
+            <app-citizen-earlier-records
+              [records]="records"
+              [citizenName]="row.firstName + ' ' + row.lastName"
+              [canKeep]="canKeepRecords()"
+              (changed)="reloadEarlierRecords()"
+            />
+          } @else {
+            <p class="muted">Loading records before eBPCO…</p>
+          }
         }
         @case ('sessions') {
           @if (row.sessions.length > 0) {

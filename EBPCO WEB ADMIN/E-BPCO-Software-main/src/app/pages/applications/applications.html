@@ -5,6 +5,22 @@
 />
 
 @if (view() === 'list') {
+  <!-- Records before eBPCO (migration 069): a view of this page, not a sidebar entry. -->
+  <app-view-switch
+    label="Applications or records before eBPCO"
+    [options]="sourceOptions"
+    [value]="listSource()"
+    (changed)="setListSource($any($event))"
+  />
+  @if (listSource() === 'imported') {
+    <app-imported-records-list
+      [(search)]="searchTerm"
+      [canImport]="canKeepRecords()"
+      [reloadKey]="recordsReload()"
+      (openRecord)="openImported($event)"
+      (importClicked)="importOpen.set(true)"
+    />
+  } @else {
   <!--
     What this officer is looking at. "No applications" is three facts under one
     label — none exist, none in your forms, or you hold no forms at all — and
@@ -78,6 +94,17 @@
           <app-icon name="download" [size]="15" />
           Export
         </button>
+        @if (canKeepRecords()) {
+          <button
+            type="button"
+            class="btn-outline"
+            title="Import the permits the Municipality issued before eBPCO"
+            (click)="importOpen.set(true)"
+          >
+            <app-icon name="imports" [size]="15" />
+            Import records
+          </button>
+        }
         @if (canCreate()) {
           <button type="button" class="btn-primary" (click)="openCreate()">
             <app-icon name="plus" [size]="15" />
@@ -290,6 +317,19 @@
 
     <app-pagination [totalItems]="filteredRows().length" [pageSize]="pageSize" [(page)]="page" />
   </section>
+  }
+} @else if (view() === 'imported' && importedDetail(); as record) {
+  <app-imported-record-detail
+    [detail]="record"
+    [canKeep]="canKeepRecords()"
+    [backLabel]="'Back to ' + history.previousLabel('Applications')"
+    (back)="goBack()"
+    (changed)="refreshImported()"
+  />
+} @else if (view() === 'loading-record') {
+  <div class="queue-status" role="status">
+    <span>Loading the record…</span>
+  </div>
 } @else if (view() === 'detail' && selectedDetail(); as detail) {
   <div class="detail-head">
     <div class="detail-title">
@@ -1573,6 +1613,15 @@
       </div>
     </div>
   </div>
+}
+
+@if (importOpen()) {
+  <app-record-import-dialog
+    kind="permits"
+    [canKeep]="canKeepRecords()"
+    (closed)="importOpen.set(false)"
+    (changed)="onRecordsImported()"
+  />
 }
 
 @if (showIntake()) {

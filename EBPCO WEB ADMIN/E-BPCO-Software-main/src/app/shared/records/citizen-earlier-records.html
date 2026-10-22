@@ -1,0 +1,163 @@
+<section class="er-section" aria-labelledby="er-linked">
+  <div class="er-head">
+    <h3 id="er-linked">Linked to this account</h3>
+    <span class="er-count">{{ linkedCount() }}</span>
+  </div>
+  @if (linkedCount() === 0) {
+    <p class="records-muted">No records from before eBPCO are linked to this account.</p>
+  } @else {
+    <ul class="er-list">
+      @for (p of records().linked.permits; track p.id) {
+        <li>
+          <div class="er-main">
+            <a class="er-title" [routerLink]="['/applications', p.id]">{{ p.permitType }} · {{ p.permitNumber }}</a>
+            <span class="er-sub">Issued {{ formatYmd(p.dateIssued) }} · {{ p.referenceNumber }}{{ p.location ? ' · ' + p.location : '' }}</span>
+          </div>
+          <app-imported-badge [reference]="p.registerRef" />
+          @if (canKeep()) {
+            <button type="button" class="btn-outline small danger" [disabled]="working()" (click)="askUnlink({ kind: 'permit', record: p })">Unlink</button>
+          }
+        </li>
+      }
+      @for (b of records().linked.businesses; track b.id) {
+        <li>
+          <div class="er-main">
+            <span class="er-title">{{ b.name }}</span>
+            <span class="er-sub">{{ b.registrationNumber }} · registered {{ formatYmd(b.dateRegistered) }} · {{ b.barangay }} · {{ b.status }}</span>
+          </div>
+          <app-imported-badge />
+          @if (canKeep()) {
+            <button type="button" class="btn-outline small danger" [disabled]="working()" (click)="askUnlink({ kind: 'business', record: b })">Unlink</button>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<section class="er-section" aria-labelledby="er-suggested">
+  <div class="er-head">
+    <h3 id="er-suggested">May be theirs</h3>
+    <span class="er-count">{{ records().suggestions.length }}</span>
+  </div>
+  <p class="records-muted">
+    People the Municipality's registers name who may be {{ citizenName() }}. Compare them before linking: a wrong link
+    would show this citizen another person's permits.
+  </p>
+  @for (s of records().suggestions; track s.holder.id) {
+    <article class="er-card" [class.strong]="s.strength === 'strong'">
+      <header>
+        <span class="chip" [class.strong]="s.strength === 'strong'" [class.possible]="s.strength === 'possible'">{{ strengthLabel(s.strength) }}</span>
+        <span class="er-reasons">{{ reasonsLine(s.reasons) }}</span>
+      </header>
+      <dl class="er-holder">
+        <div><dt>Name (as written)</dt><dd>{{ s.holder.name }}</dd></div>
+        <div><dt>Barangay</dt><dd>{{ s.holder.barangay ?? '—' }}</dd></div>
+        <div><dt>Birth date</dt><dd>{{ formatYmd(s.holder.birthDate) }}</dd></div>
+        @if (s.holder.mobile) {
+          <div><dt>Mobile</dt><dd>{{ s.holder.mobile }}</dd></div>
+        }
+        @if (s.holder.email) {
+          <div><dt>Email</dt><dd>{{ s.holder.email }}</dd></div>
+        }
+        @if (s.holder.importRef) {
+          <div><dt>Import</dt><dd>{{ s.holder.importRef }}</dd></div>
+        }
+      </dl>
+      <ul class="er-picks">
+        @for (p of s.permits; track p.id) {
+          <li>
+            <label>
+              <input type="checkbox" [checked]="isPicked(s.holder.id, p.id)" [disabled]="!canKeep()" (change)="toggle(s.holder.id, p.id)" />
+              <span><strong>{{ p.permitType }}</strong> · {{ p.permitNumber }} <small>issued {{ formatYmd(p.dateIssued) }}{{ p.location ? ' · ' + p.location : '' }}</small></span>
+            </label>
+          </li>
+        }
+        @for (b of s.businesses; track b.id) {
+          <li>
+            <label>
+              <input type="checkbox" [checked]="isPicked(s.holder.id, b.id)" [disabled]="!canKeep()" (change)="toggle(s.holder.id, b.id)" />
+              <span><strong>{{ b.name }}</strong> · {{ b.registrationNumber }} <small>registered {{ formatYmd(b.dateRegistered) }} · {{ b.barangay }}</small></span>
+            </label>
+          </li>
+        }
+      </ul>
+      @if (canKeep()) {
+        <div class="er-actions">
+          <button type="button" class="btn-primary" [disabled]="working() || pickedCount(s.holder.id) === 0" (click)="linkTarget.set(s)">
+            <app-icon name="user-check" [size]="14" />
+            Link selected ({{ pickedCount(s.holder.id) }})
+          </button>
+          <button type="button" class="btn-outline" [disabled]="working()" (click)="dismissTarget.set(s)">Not the same person</button>
+        </div>
+      }
+    </article>
+  } @empty {
+    <p class="records-muted">No register entry looks like this citizen.</p>
+  }
+</section>
+
+<section class="er-section" aria-labelledby="er-claims">
+  <div class="er-head">
+    <h3 id="er-claims">Earlier permits they claimed</h3>
+    <span class="er-count">{{ records().claims.length }}</span>
+  </div>
+  @if (records().claims.length === 0) {
+    <p class="records-muted">No claims. A citizen can claim a permit from before eBPCO from their own account, by its number.</p>
+  } @else {
+    <table class="records-table">
+      <thead><tr><th>Permit No.</th><th>Date issued</th><th>O.R. No.</th><th>Claimed</th><th>Status</th></tr></thead>
+      <tbody>
+        @for (c of records().claims; track c.id) {
+          <tr>
+            <td class="strong">{{ c.permitNumber }}</td>
+            <td>{{ formatYmd(c.dateIssued) }}</td>
+            <td>{{ c.orNumber ?? '—' }}</td>
+            <td>{{ formatWhen(c.createdAt) }}</td>
+            <td>
+              <span class="chip" [class.pending]="c.status === 'pending'" [class.linked]="c.status === 'confirmed'" [class.rejected]="c.status === 'rejected'">{{ claimStatus(c.status) }}</span>
+              @if (c.note) {
+                <span class="er-sub">{{ c.note }}</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <a class="er-claims-link" routerLink="/citizens" [queryParams]="{ view: 'claims' }">Decide claims in Earlier-permit claims</a>
+  }
+</section>
+
+@if (linkTarget(); as s) {
+  <app-confirm-dialog
+    [title]="'Link to ' + citizenName() + '?'"
+    [message]="linkMessage(s)"
+    confirmLabel="Link"
+    (confirmed)="link()"
+    (cancelled)="linkTarget.set(null)"
+  />
+}
+
+@if (dismissTarget(); as s) {
+  <app-confirm-dialog
+    title="Not the same person?"
+    [message]="s.holder.name + ' (as the register writes them) will not be suggested for ' + citizenName() + ' again. Their records stay in the register, unlinked.'"
+    confirmLabel="Not the same person"
+    (confirmed)="dismiss()"
+    (cancelled)="dismissTarget.set(null)"
+  />
+}
+
+@if (unlinkTarget(); as t) {
+  <app-confirm-dialog
+    [title]="unlinkTitle(t)"
+    message="It goes back to the person the register names, linked to no account, and this citizen no longer sees it. Refused while an application filed in eBPCO rests on it."
+    confirmLabel="Unlink"
+    tone="danger"
+    reasonLabel="Why (kept in the System Logs)"
+    reasonPlaceholder="e.g. Same name, different person"
+    [reasonMinLength]="5"
+    (confirmed)="unlink($event)"
+    (cancelled)="unlinkTarget.set(null)"
+  />
+}

@@ -1,0 +1,160 @@
+<div class="modal-backdrop" (document:keydown.escape)="close()">
+  <div class="records-dialog narrow" role="dialog" aria-modal="true" aria-labelledby="holder-link-title">
+    <div class="records-dialog-head">
+      <div>
+        <h2 id="holder-link-title">Link to an account</h2>
+        <p>The person the register names has no account. Choose the citizen they are, and the records to move.</p>
+      </div>
+      <button type="button" class="records-close" aria-label="Close" [disabled]="working()" (click)="close()">&#10005;</button>
+    </div>
+
+    <div class="records-dialog-body">
+      @if (loading()) {
+        <p class="records-muted" role="status">Loading…</p>
+      } @else if (error(); as message) {
+        <div class="records-notice error" role="alert">
+          <app-icon name="alert-triangle" [size]="16" />
+          <span>{{ message }}</span>
+        </div>
+      } @else if (detail(); as d) {
+        <section class="holder-card" aria-label="As the register writes them">
+          <span class="holder-kicker">As the register writes them</span>
+          <strong class="holder-name">{{ d.holder.name }}</strong>
+          <dl>
+            <div><dt>Barangay</dt><dd>{{ d.holder.barangay ?? '—' }}</dd></div>
+            <div><dt>Birth date</dt><dd>{{ formatYmd(d.holder.birthDate) }}</dd></div>
+            @if (d.holder.mobile) {
+              <div><dt>Mobile</dt><dd>{{ d.holder.mobile }}</dd></div>
+            }
+            @if (d.holder.email) {
+              <div><dt>Email</dt><dd>{{ d.holder.email }}</dd></div>
+            }
+            @if (d.holder.importRef) {
+              <div><dt>Import</dt><dd>{{ d.holder.importRef }}</dd></div>
+            }
+          </dl>
+        </section>
+
+        @if (d.linkedTo; as owner) {
+          <div class="records-notice success" role="note">
+            <app-icon name="check-circle" [size]="16" />
+            <span>
+              Records of this person are linked to <strong>{{ owner.name }}</strong>.
+              @if (canKeep()) { If that link was wrong, unlink them. }
+            </span>
+          </div>
+          @if (canKeep()) {
+            <button type="button" class="btn-outline danger" [disabled]="working()" (click)="confirmingUnlink.set(true)">
+              <app-icon name="slash" [size]="14" />
+              Unlink from {{ owner.name }}
+            </button>
+          }
+        }
+
+        @if (toLink() > 0) {
+          <h3>Records still to link</h3>
+          <ul class="pick-list">
+            @for (p of d.records.permits; track p.id) {
+              <li>
+                <label>
+                  <input type="checkbox" [checked]="permitIds().has(p.id)" [disabled]="!canKeep()" (change)="toggle('permits', p.id)" />
+                  <span>
+                    <strong>{{ p.permitType }}</strong> · {{ p.permitNumber }}
+                    <small>Issued {{ formatYmd(p.dateIssued) }} · {{ p.referenceNumber }}{{ p.location ? ' · ' + p.location : '' }}</small>
+                  </span>
+                </label>
+              </li>
+            }
+            @for (b of d.records.businesses; track b.id) {
+              <li>
+                <label>
+                  <input type="checkbox" [checked]="businessIds().has(b.id)" [disabled]="!canKeep()" (change)="toggle('businesses', b.id)" />
+                  <span>
+                    <strong>{{ b.name }}</strong> · {{ b.registrationNumber }}
+                    <small>Registered {{ formatYmd(b.dateRegistered) }} · {{ b.barangay }} · {{ b.status }}</small>
+                  </span>
+                </label>
+              </li>
+            }
+          </ul>
+
+          <h3>Who they may be</h3>
+          @if (d.candidates.length === 0) {
+            <p class="records-muted">
+              No citizen account looks like this person yet. Once they sign up they are suggested here and on their
+              Citizens page, or they can claim the permit from their own account.
+            </p>
+          } @else {
+            <ul class="candidate-list" role="radiogroup" aria-label="Citizen accounts">
+              @for (c of d.candidates; track c.applicantId) {
+                <li [class.picked]="chosen() === c.applicantId">
+                  <label>
+                    <input
+                      type="radio"
+                      name="holder-candidate"
+                      [value]="c.applicantId"
+                      [checked]="chosen() === c.applicantId"
+                      [disabled]="!canKeep()"
+                      (change)="chosen.set(c.applicantId)"
+                    />
+                    <span class="candidate-body">
+                      <span class="candidate-line">
+                        <strong>{{ c.name }}</strong>
+                        <span class="chip" [class.strong]="c.strength === 'strong'" [class.possible]="c.strength === 'possible'">{{ strengthLabel(c.strength) }}</span>
+                        @if (verificationLabel(c.verification); as v) {
+                          <span class="chip" [class.linked]="c.verification === 'verified'">{{ v }}</span>
+                        }
+                      </span>
+                      <small>{{ c.barangay ?? 'No barangay on the account' }} · {{ reasonsLine(c.reasons) }}</small>
+                    </span>
+                  </label>
+                </li>
+              }
+            </ul>
+          }
+        } @else if (!d.linkedTo) {
+          <p class="records-muted">Nothing of this person's is waiting to be linked.</p>
+        }
+      }
+    </div>
+
+    <div class="records-dialog-foot">
+      <button type="button" class="btn-outline" [disabled]="working()" (click)="close()">Close</button>
+      @if (canKeep() && toLink() > 0 && hasCandidates()) {
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="working() || !candidate() || selectedCount() === 0"
+          (click)="confirmingLink.set(true)"
+        >
+          <app-icon name="user-check" [size]="14" />
+          Link {{ selectedCount() }} record{{ selectedCount() === 1 ? '' : 's' }}
+        </button>
+      }
+    </div>
+  </div>
+</div>
+
+@if (confirmingLink() && candidate(); as c) {
+  <app-confirm-dialog
+    [title]="'Link to ' + c.name + '?'"
+    [message]="linkMessage()"
+    confirmLabel="Link"
+    (confirmed)="link()"
+    (cancelled)="confirmingLink.set(false)"
+  />
+}
+
+@if (confirmingUnlink()) {
+  <app-confirm-dialog
+    title="Unlink these records?"
+    message="They go back to the person the register names, linked to no account, and the citizen no longer sees them. Refused while an application filed in eBPCO rests on one of them."
+    confirmLabel="Unlink"
+    tone="danger"
+    reasonLabel="Why (kept in the System Logs)"
+    reasonPlaceholder="e.g. Same name, different person — birth dates differ"
+    [reasonMinLength]="5"
+    (confirmed)="unlink($event)"
+    (cancelled)="confirmingUnlink.set(false)"
+  />
+}
