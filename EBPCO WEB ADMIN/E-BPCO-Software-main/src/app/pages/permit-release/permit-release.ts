@@ -183,7 +183,9 @@ export class PermitRelease implements OnInit {
     return !!role && ACTION_PERMISSIONS.configureRequirements(role);
   });
 
-  protected readonly permitTypes = ALL_PERMIT_TYPES;
+  /** The catalog order, with the Certificate of Occupancy beside the Building Permit (as on the citizen side). */
+  protected readonly permitTypes = ALL_PERMIT_TYPES.flatMap((type) =>
+    type === 'Certificate of Occupancy' ? [] : type === 'Building Permit' ? [type, 'Certificate of Occupancy' as const] : [type]);
   protected readonly departmentOptions = DEPARTMENTS;
 
   protected readonly selectedPermitType = signal<PermitType | null>(null);
