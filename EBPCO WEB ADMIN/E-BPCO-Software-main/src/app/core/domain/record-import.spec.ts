@@ -109,6 +109,20 @@ describe('guessing the columns', () => {
     expect(new Set(used).size).toBe(used.length);
   });
 
+  it('reads a real register: its own row count is not the permit number, the label wins', () => {
+    const headers = ['No.', 'Date Issued', 'Permit No.', 'Type of Permit', 'Name of Owner/Applicant', 'Barangay',
+      'Location of Project', 'Scope of Work', 'O.R. No.', 'Amount Paid', 'Contact No.', 'Remarks'];
+    const m = guessMapping(headers, 'permits');
+    expect(m['permitNumber']).toBe(2);
+    expect(m['dateIssued']).toBe(1);
+    expect(m['permitType']).toBe(3);
+    expect(m[FULL_NAME]).toBe(4);
+    expect(m['location']).toBe(6);
+    expect(m['mobile']).toBe(10);
+    expect(Object.values(m)).not.toContain(0);
+    expect(missingRequired('permits', m)).toEqual([]);
+  });
+
   it('finds a header that contains a field name', () => {
     const m = guessMapping(['Building Permit No.', 'Date Issued to Applicant', 'Barangay / Address'], 'permits');
     expect(m['permitNumber']).toBe(0);

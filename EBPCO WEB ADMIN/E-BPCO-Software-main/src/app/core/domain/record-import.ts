@@ -74,7 +74,8 @@ export const PERMIT_FIELDS: readonly ImportField[] = [
   },
   {
     key: 'permitNumber', label: 'Permit No.', required: true, example: 'BP-2019-0412',
-    aliases: ['Permit Number', 'Permit No', 'Permit #', 'Permit Num', 'No.', 'Numero', 'Numero ng Permit', 'Clearance No.', 'Certificate No.'],
+    // Not a bare "No.": a register's first column is usually its own row count.
+    aliases: ['Permit Number', 'Permit No', 'Permit #', 'Permit Num', 'Numero ng Permit', 'Clearance No.', 'Certificate No.'],
   },
   {
     key: 'dateIssued', label: 'Date Issued (YYYY-MM-DD)', required: true, date: true, example: '2019-03-15',
@@ -342,10 +343,17 @@ export function guessMapping(headers: readonly string[], kind: ImportKind): Colu
   const aliasesOf = (f: ImportField): string[] =>
     [f.label, f.key, ...f.aliases].map(normaliseHeader).filter((a) => a.length > 0);
 
+  // The first of a field's names (its own label first) that a free header carries.
+  const pick = (aliases: readonly string[], matches: (header: string, alias: string) => boolean): number => {
+    for (const alias of aliases) {
+      const index = normalised.findIndex((h, i) => !taken.has(i) && matches(h, alias));
+      if (index !== -1) return index;
+    }
+    return -1;
+  };
   // Exact names first, field by field in the template's order.
   for (const field of fields) {
-    const aliases = aliasesOf(field);
-    const index = normalised.findIndex((h, i) => !taken.has(i) && aliases.includes(h));
+    const index = pick(aliasesOf(field), (h, a) => h === a);
     if (index !== -1) {
       mapping[field.key] = index;
       taken.add(index);
@@ -354,8 +362,7 @@ export function guessMapping(headers: readonly string[], kind: ImportKind): Colu
   // Then a header containing a name of five letters or more ("Name of Permittee's Surname").
   for (const field of fields) {
     if (mapping[field.key] !== -1 || field.key === FULL_NAME) continue;
-    const aliases = aliasesOf(field).filter((a) => a.length >= 5);
-    const index = normalised.findIndex((h, i) => !taken.has(i) && aliases.some((a) => h.includes(a)));
+    const index = pick(aliasesOf(field).filter((a) => a.length >= 5), (h, a) => h.includes(a));
     if (index !== -1) {
       mapping[field.key] = index;
       taken.add(index);
