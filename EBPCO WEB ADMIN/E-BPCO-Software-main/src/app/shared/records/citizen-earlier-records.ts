@@ -12,9 +12,41 @@ import {
 import { StaffApplicationsApi } from '../../core/api/staff-applications.api';
 import { StaffBusinessesApi } from '../../core/api/staff-businesses.api';
 
-type UnlinkTarget =
-  | { readonly kind: 'permit'; readonly record: EarlierPermit }
-  | { readonly kind: 'business'; readonly record: EarlierBusiness };
+/**
+ * The linked records that came with one person of the register (one record
+ * holder) -- unlinked together, in one request. `holderId` is null only from
+ * a server older than backend 174cf81, where each record stands alone.
+ */
+export interface LinkedGroup {
+  readonly key: string;
+  readonly holderId: string | null;
+  readonly permits: readonly EarlierPermit[];
+  readonly businesses: readonly EarlierBusiness[];
+}
+
+/** Groups the linked records by the register person they came with, in the order they are listed. */
+export function groupByHolder(
+  permits: readonly EarlierPermit[], businesses: readonly EarlierBusiness[],
+): LinkedGroup[] {
+  const groups = new Map<string, { holderId: string | null; permits: EarlierPermit[]; businesses: EarlierBusiness[] }>();
+  const groupFor = (key: string, holderId: string | null) => {
+    let group = groups.get(key);
+    if (group === undefined) {
+      group = { holderId, permits: [], businesses: [] };
+      groups.set(key, group);
+    }
+    return group;
+  };
+  for (const p of permits) groupFor(p.holderId ? `holder:${p.holderId}` : `permit:${p.id}`, p.holderId ?? null).permits.push(p);
+  for (const b of businesses) groupFor(b.holderId ? `holder:${b.holderId}` : `business:${b.id}`, b.holderId ?? null).businesses.push(b);
+  return [...groups.entries()].map(([key, g]) => ({ key, ...g }));
+}
+
+interface UnlinkTarget {
+  readonly holderId: string;
+  readonly applicationIds: readonly string[];
+  readonly businessIds: readonly string[];
+}
 
 /**
  * A citizen's "Records before eBPCO" (ebpco-api migration 069), on their
@@ -50,7 +82,7 @@ export class CitizenEarlierRecords {
   protected readonly working = signal(false);
   protected readonly linkTarget = signal<Suggestion | null>(null);
   protected readonly dismissTarget = signal<Suggestion | null>(null);
-  protected readonly unlinkTarget = signal<(UnlinkTarget & { readonly holderId: string }) | null>(null);
+  protected readonly unlinkTarget = signal<UnlinkTarget | null>(null);
 
   constructor() {
     effect(() => {
@@ -63,6 +95,10 @@ export class CitizenEarlierRecords {
 
   protected readonly linkedCount = computed(() =>
     this.records().linked.permits.length + this.records().linked.businesses.length);
+
+  /** The linked records, by the register person they came with: each group is unlinked as one. */
+  protected readonly linkedGroups = computed(() =>
+    groupByHolder(this.records().linked.permits, this.records().linked.businesses));
 
   protected isPicked(holderId: string, id: string): boolean {
     return this.picked().get(holderId)?.has(id) ?? false;
@@ -129,26 +165,36 @@ export class CitizenEarlierRecords {
   }
 
   /**
-   * Unlinking needs the person the register names (the record holder); the
-   * linked lists do not carry them, so the record is read first.
+   * Unlinks one register person's records from this citizen, all in one
+   * request -- named by id, so a record of theirs linked to anyone else stays
+   * as it is. The person comes with each record (backend 174cf81); from an
+   * older server the lone record is read first to learn it.
    */
-  protected async askUnlink(target: UnlinkTarget): Promise<void> {
+  protected async askUnlink(group: LinkedGroup): Promise<void> {
     if (this.working()) return;
-    this.working.set(true);
-    let holderId: string | null = null;
-    if (target.kind === 'permit') {
-      const result = await this.applications.detail(target.record.id);
-      holderId = result.kind === 'ok' ? result.detail.summary?.imported?.holderId ?? null : null;
-    } else {
-      const result = await this.businesses.detail(target.record.id);
-      holderId = result.kind === 'ok' ? result.detail.imported?.holderId ?? null : null;
-    }
-    this.working.set(false);
+    let holderId = group.holderId;
     if (holderId === null) {
-      this.toast.error('This record could not be read just now. Try again.');
-      return;
+      this.working.set(true);
+      const permit = group.permits[0];
+      const business = group.businesses[0];
+      if (permit !== undefined) {
+        const result = await this.applications.detail(permit.id);
+        holderId = result.kind === 'ok' ? result.detail.summary?.imported?.holderId ?? null : null;
+      } else if (business !== undefined) {
+        const result = await this.businesses.detail(business.id);
+        holderId = result.kind === 'ok' ? result.detail.imported?.holderId ?? null : null;
+      }
+      this.working.set(false);
+      if (holderId === null) {
+        this.toast.error('This record could not be read just now. Try again.');
+        return;
+      }
     }
-    this.unlinkTarget.set({ ...target, holderId });
+    this.unlinkTarget.set({
+      holderId,
+      applicationIds: group.permits.map((p) => p.id),
+      businessIds: group.businesses.map((b) => b.id),
+    });
   }
 
   protected async unlink(reason: string): Promise<void> {
@@ -156,12 +202,13 @@ export class CitizenEarlierRecords {
     this.unlinkTarget.set(null);
     if (target === null || this.working()) return;
     this.working.set(true);
-    const result = await this.api.unlink(target.holderId, target.kind === 'permit'
-      ? { reason, applicationIds: [target.record.id], businessIds: [] }
-      : { reason, applicationIds: [], businessIds: [target.record.id] });
+    const result = await this.api.unlink(target.holderId, {
+      reason, applicationIds: target.applicationIds, businessIds: target.businessIds,
+    });
     this.working.set(false);
     if (result.kind === 'done') {
-      this.toast.success('Unlinked. The record is back with the register, linked to no account.');
+      const n = result.value.permits + result.value.businesses;
+      this.toast.success(`Unlinked ${n} record${n === 1 ? '' : 's'}. They are back with the register, linked to no account.`);
       this.changed.emit();
     } else {
       this.toast.error(result.message);
@@ -169,9 +216,12 @@ export class CitizenEarlierRecords {
   }
 
   protected unlinkTitle(target: UnlinkTarget): string {
-    return target.kind === 'permit'
-      ? `Unlink ${target.record.permitType} ${target.record.permitNumber}?`
-      : `Unlink ${target.record.name}?`;
+    const n = target.applicationIds.length + target.businessIds.length;
+    return n === 1 ? 'Unlink this record?' : `Unlink these ${n} records?`;
+  }
+
+  protected groupSize(group: LinkedGroup): number {
+    return group.permits.length + group.businesses.length;
   }
 
   protected claimStatus(status: string): string {

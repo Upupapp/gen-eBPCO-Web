@@ -6,32 +6,39 @@
   @if (linkedCount() === 0) {
     <p class="records-muted">No records from before eBPCO are linked to this account.</p>
   } @else {
-    <ul class="er-list">
-      @for (p of records().linked.permits; track p.id) {
-        <li>
-          <div class="er-main">
-            <a class="er-title" [routerLink]="['/applications', p.id]">{{ p.permitType }} · {{ p.permitNumber }}</a>
-            <span class="er-sub">Issued {{ formatYmd(p.dateIssued) }} · {{ p.referenceNumber }}{{ p.location ? ' · ' + p.location : '' }}</span>
-          </div>
-          <app-imported-badge [reference]="p.registerRef" />
-          @if (canKeep()) {
-            <button type="button" class="btn-outline small danger" [disabled]="working()" (click)="askUnlink({ kind: 'permit', record: p })">Unlink</button>
+    <!-- One block per person of the register (record holder): unlinked together, in one request. -->
+    @for (g of linkedGroups(); track g.key) {
+      <div class="er-group">
+        <ul class="er-list">
+          @for (p of g.permits; track p.id) {
+            <li>
+              <div class="er-main">
+                <a class="er-title" [routerLink]="['/applications', p.id]">{{ p.permitType }} · {{ p.permitNumber }}</a>
+                <span class="er-sub">Issued {{ formatYmd(p.dateIssued) }} · {{ p.referenceNumber }}{{ p.location ? ' · ' + p.location : '' }}</span>
+              </div>
+              <app-imported-badge [reference]="p.registerRef" />
+            </li>
           }
-        </li>
-      }
-      @for (b of records().linked.businesses; track b.id) {
-        <li>
-          <div class="er-main">
-            <span class="er-title">{{ b.name }}</span>
-            <span class="er-sub">{{ b.registrationNumber }} · registered {{ formatYmd(b.dateRegistered) }} · {{ b.barangay }} · {{ b.status }}</span>
-          </div>
-          <app-imported-badge />
-          @if (canKeep()) {
-            <button type="button" class="btn-outline small danger" [disabled]="working()" (click)="askUnlink({ kind: 'business', record: b })">Unlink</button>
+          @for (b of g.businesses; track b.id) {
+            <li>
+              <div class="er-main">
+                <span class="er-title">{{ b.name }}</span>
+                <span class="er-sub">{{ b.registrationNumber }} · registered {{ formatYmd(b.dateRegistered) }} · {{ b.barangay }} · {{ b.status }}</span>
+              </div>
+              <app-imported-badge />
+            </li>
           }
-        </li>
-      }
-    </ul>
+        </ul>
+        @if (canKeep()) {
+          <div class="er-group-foot">
+            <span class="er-sub">{{ groupSize(g) === 1 ? 'From one entry of the register.' : 'From one person of the register: unlinked together.' }}</span>
+            <button type="button" class="btn-outline small danger" [disabled]="working()" (click)="askUnlink(g)">
+              Unlink{{ groupSize(g) > 1 ? ' all ' + groupSize(g) : '' }}
+            </button>
+          </div>
+        }
+      </div>
+    }
   }
 </section>
 
@@ -151,7 +158,7 @@
 @if (unlinkTarget(); as t) {
   <app-confirm-dialog
     [title]="unlinkTitle(t)"
-    message="It goes back to the person the register names, linked to no account, and this citizen no longer sees it. Refused while an application filed in eBPCO rests on it."
+    message="They go back to the person the register names, linked to no account, and this citizen no longer sees them. Refused while an application filed in eBPCO rests on one of them."
     confirmLabel="Unlink"
     tone="danger"
     reasonLabel="Why (kept in the System Logs)"

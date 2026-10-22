@@ -81,21 +81,21 @@
           <h3>Who they may be</h3>
           @if (d.candidates.length === 0) {
             <p class="records-muted">
-              No citizen account looks like this person yet. Once they sign up they are suggested here and on their
-              Citizens page, or they can claim the permit from their own account.
+              No citizen account looks like this person. Search for them below, or they can claim the permit from
+              their own account.
             </p>
           } @else {
-            <ul class="candidate-list" role="radiogroup" aria-label="Citizen accounts">
+            <ul class="candidate-list" role="radiogroup" aria-label="Suggested citizen accounts">
               @for (c of d.candidates; track c.applicantId) {
-                <li [class.picked]="chosen() === c.applicantId">
+                <li [class.picked]="isPickedCandidate(c)">
                   <label>
                     <input
                       type="radio"
                       name="holder-candidate"
                       [value]="c.applicantId"
-                      [checked]="chosen() === c.applicantId"
+                      [checked]="isPickedCandidate(c)"
                       [disabled]="!canKeep()"
-                      (change)="chosen.set(c.applicantId)"
+                      (change)="pickCandidate(c)"
                     />
                     <span class="candidate-body">
                       <span class="candidate-line">
@@ -112,6 +112,75 @@
               }
             </ul>
           }
+
+          @if (canKeep()) {
+            <!-- Backend 174cf81: a citizen the matcher did not suggest, found in the Citizens list, linked by account. -->
+            <h3>Search for another citizen</h3>
+            <form class="citizen-search" (ngSubmit)="search()">
+              <label class="sr-only" for="holder-citizen-search">Name or email of the citizen</label>
+              <input
+                id="holder-citizen-search"
+                name="holderCitizenSearch"
+                type="search"
+                placeholder="Name or email"
+                autocomplete="off"
+                [ngModel]="searchText()"
+                (ngModelChange)="searchText.set($event)"
+              />
+              <button type="submit" class="btn-outline" [disabled]="searching() || searchText().trim().length < 2">
+                <app-icon name="search" [size]="14" />
+                {{ searching() ? 'Searching…' : 'Search' }}
+              </button>
+            </form>
+            @if (searchError(); as message) {
+              <div class="records-notice error" role="alert">
+                <app-icon name="alert-triangle" [size]="16" />
+                <span>{{ message }}</span>
+              </div>
+            }
+            @if (results(); as rows) {
+              @if (rows.length === 0 && !searchError()) {
+                <p class="records-muted">No citizen account matches “{{ searchText() }}”.</p>
+              } @else {
+                <ul class="candidate-list found-list" aria-label="Citizens found">
+                  @for (r of rows; track r.id) {
+                    <li [class.picked]="isPickedAccount(r)">
+                      <div class="found-row">
+                        <span class="candidate-body">
+                          <span class="candidate-line">
+                            <strong>{{ r.firstName }} {{ r.lastName }}</strong>
+                            @if (verificationLabel(r.accountVerification); as v) {
+                              <span class="chip" [class.linked]="r.accountVerification === 'verified'">{{ v }}</span>
+                            }
+                            @if (r.status === 'disabled') {
+                              <span class="chip no">Disabled</span>
+                            }
+                          </span>
+                          <small>{{ visibleEmail(r.email) ?? 'No email' }}</small>
+                        </span>
+                        @if (isPickedAccount(r)) {
+                          <span class="chip linked">Chosen</span>
+                        } @else {
+                          <button
+                            type="button"
+                            class="btn-outline small"
+                            [disabled]="resolving() !== null"
+                            [attr.aria-label]="'Choose ' + r.firstName + ' ' + r.lastName"
+                            (click)="pickFound(r)"
+                          >
+                            {{ resolving() === r.id ? 'Reading…' : 'Choose' }}
+                          </button>
+                        }
+                      </div>
+                    </li>
+                  }
+                </ul>
+                @if (resultsTotal() > rows.length) {
+                  <p class="records-muted">Showing {{ rows.length }} of {{ resultsTotal() }}. Type more of the name to narrow it.</p>
+                }
+              }
+            }
+          }
         } @else if (!d.linkedTo) {
           <p class="records-muted">Nothing of this person's is waiting to be linked.</p>
         }
@@ -119,12 +188,15 @@
     </div>
 
     <div class="records-dialog-foot">
+      @if (choice(); as c) {
+        <span class="choice-line">To: <strong>{{ choiceLabel() }}</strong></span>
+      }
       <button type="button" class="btn-outline" [disabled]="working()" (click)="close()">Close</button>
-      @if (canKeep() && toLink() > 0 && hasCandidates()) {
+      @if (canKeep() && toLink() > 0) {
         <button
           type="button"
           class="btn-primary"
-          [disabled]="working() || !candidate() || selectedCount() === 0"
+          [disabled]="working() || !choice() || selectedCount() === 0"
           (click)="confirmingLink.set(true)"
         >
           <app-icon name="user-check" [size]="14" />
@@ -135,9 +207,9 @@
   </div>
 </div>
 
-@if (confirmingLink() && candidate(); as c) {
+@if (confirmingLink() && choice(); as c) {
   <app-confirm-dialog
-    [title]="'Link to ' + c.name + '?'"
+    [title]="'Link to ' + choiceLabel() + '?'"
     [message]="linkMessage()"
     confirmLabel="Link"
     (confirmed)="link()"

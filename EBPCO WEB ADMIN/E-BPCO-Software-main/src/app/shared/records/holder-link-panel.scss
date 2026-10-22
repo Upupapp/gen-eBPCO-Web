@@ -117,3 +117,68 @@ h3 {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+// Search for another citizen (backend 174cf81).
+.citizen-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+
+  input {
+    flex: 1 1 240px;
+    border: 1px solid $color-border-strong;
+    border-radius: $radius-sm;
+    padding: 0.5rem 0.65rem;
+    font: inherit;
+    font-size: 0.85rem;
+    color: $color-ink-700;
+
+    &:focus-visible {
+      outline: 2px solid $color-brand-focus-ring;
+      border-color: $color-brand-600;
+    }
+  }
+}
+
+.found-list {
+  margin-bottom: 0.5rem;
+}
+
+.found-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.85rem;
+  color: $color-ink-700;
+
+  small {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 0.76rem;
+    color: $color-ink-300;
+  }
+}
+
+.choice-line {
+  margin-right: auto;
+  align-self: center;
+  font-size: 0.82rem;
+  color: $color-ink-500;
+}
+
+.btn-outline.small {
+  padding: 0.35rem 0.6rem;
+  font-size: 0.76rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

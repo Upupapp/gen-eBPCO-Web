@@ -181,3 +181,29 @@ a.er-title:hover {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+// One register person's linked records, unlinked together.
+.er-group {
+  border: 1px solid $color-border;
+  border-radius: $radius-lg;
+  padding: 0.5rem;
+  margin-bottom: 0.6rem;
+
+  .er-list li {
+    border-color: transparent;
+    background: $color-bg-subtle;
+  }
+}
+
+.er-group-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.3rem 0.1rem;
+
+  .er-sub {
+    margin: 0;
+  }
+}

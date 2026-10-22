@@ -70,6 +70,8 @@ export interface EarlierPermit {
   readonly businessName: string | null;
   readonly issuedBy: string | null;
   readonly registerRef: string | null;
+  /** The person the register names, this record came with (staff views; backend 174cf81). Absent from an older server. */
+  readonly holderId?: string;
 }
 
 export interface EarlierBusiness {
@@ -79,6 +81,8 @@ export interface EarlierBusiness {
   readonly dateRegistered: string;
   readonly barangay: string;
   readonly status: string;
+  /** As on `EarlierPermit`. */
+  readonly holderId?: string;
 }
 
 /** The person a register names, as it writes them. `email` is the register's own, never an account's. */
@@ -160,6 +164,9 @@ export interface RecordsSummary {
   readonly claimsPending: number;
   readonly imports: number;
 }
+
+/** Who a holder's records go to: a suggested citizen by applicant id, or one found in the Citizens list by account id. */
+export type LinkTarget = { readonly applicantId: string; readonly accountId?: never } | { readonly accountId: string; readonly applicantId?: never };
 
 /** A read. */
 export type RecordsRead<T> =
@@ -275,8 +282,12 @@ export class StaffRecordsApi {
     return this.read(() => this.api.get<HolderDetail>(`/staff/records/holders/${encodeURIComponent(holderId)}`));
   }
 
-  /** Moves the holder's records to a citizen: all of them (both lists omitted), or the ones named. */
-  link(holderId: string, body: { applicantId: string; applicationIds?: readonly string[]; businessIds?: readonly string[] }):
+  /**
+   * Moves the holder's records to a citizen: all of them (both lists omitted),
+   * or the ones named. The citizen by `applicantId` (a suggestion) or by
+   * `accountId` (found in the Citizens list) -- exactly one (backend 174cf81).
+   */
+  link(holderId: string, body: LinkTarget & { applicationIds?: readonly string[]; businessIds?: readonly string[] }):
     Promise<RecordsWrite<{ permits: number; businesses: number }>> {
     return this.write(() => this.api.post<{ permits: number; businesses: number }>(
       `/staff/records/holders/${encodeURIComponent(holderId)}/link`, body,
