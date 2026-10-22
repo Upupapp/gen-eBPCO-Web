@@ -1,9 +1,10 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { ALL_PERMIT_TYPES, ApplicationAction, PermitType } from './permit.model';
 import {
-  RequirementDocument, departmentForStage, documentsFor, isChecklistStage, requirementsFor, stageOf,
+  ApplicantKind, BOTH_APPLICANT_KINDS, RequirementDocument, applicantKindsOf, departmentForStage, documentsFor,
+  isApplicantKind, isChecklistStage, requirementsFor, stageOf,
 } from './requirements-catalog';
-import { RequirementsApi, RequirementDocumentDto } from '../api/requirements.api';
+import { ApplicantKindsWriteResult, RequirementsApi, RequirementDocumentDto } from '../api/requirements.api';
 
 export type RequirementDocumentPatch = Partial<Omit<RequirementDocument, 'id'>>;
 
@@ -102,6 +103,10 @@ export class RequirementsConfigStore {
         [key]: result.documents.map((d) => fromDto(d, permitType)),
       }));
       this._loadFailed.update((byKey) => ({ ...byKey, [key]: false }));
+      const kinds = result.applicantKinds;
+      if (kinds !== undefined) {
+        this._applicantKinds.update((byType) => ({ ...byType, [permitType]: applicantKindsOf(kinds) }));
+      }
     } else {
       this._loadFailed.update((byKey) => ({ ...byKey, [key]: true }));
     }
@@ -119,6 +124,37 @@ export class RequirementsConfigStore {
         ...byKey,
         [key]: result.documents.map((d) => fromDto(d, permitType)),
       }));
+    }
+    return result;
+  }
+
+  // ---- Who may apply (migration 068) ---------------------------------------
+  // Per permit type, not per action: the server keeps it on the permit type
+  // itself, and sends it with every checklist read.
+
+  private readonly _applicantKinds = signal<Partial<Record<PermitType, readonly ApplicantKind[]>>>({});
+
+  /**
+   * Who may apply for `permitType`, as the server last said. Both until it has
+   * said otherwise — and always both from an older server that does not send
+   * it, which then refuses nobody either.
+   */
+  applicantKindsFor(permitType: PermitType): readonly ApplicantKind[] {
+    return this._applicantKinds()[permitType] ?? BOTH_APPLICANT_KINDS;
+  }
+
+  /** True once a checklist read this session carried who may apply for `permitType` — false before, after a failed read, and from an older server, where there is nothing to change. */
+  applicantKindsKnown(permitType: PermitType): boolean {
+    return this._applicantKinds()[permitType] !== undefined;
+  }
+
+  /** Saves who may apply for `permitType`; on success the store adopts the server's own answer. */
+  async saveApplicantKinds(
+    permitType: PermitType, applicantKinds: readonly ApplicantKind[],
+  ): Promise<ApplicantKindsWriteResult> {
+    const result = await this.api.setApplicantKinds(permitType, applicantKinds);
+    if (result.kind === 'done') {
+      this._applicantKinds.update((byType) => ({ ...byType, [permitType]: applicantKindsOf(result.applicantKinds) }));
     }
     return result;
   }
@@ -190,16 +226,24 @@ export class RequirementsConfigStore {
     }));
   }
 
-  /** Discards every edit for one permit type/action, restoring the static catalog's original checklist. */
+  /**
+   * Discards every edit for one permit type/action, restoring the static
+   * catalog's original checklist. A row asked of one kind of applicant only
+   * (migration 068's business signatory authority) is part of the server's
+   * own default and has no static entry, so it is kept rather than archived
+   * by the next save.
+   */
   resetToDefault(permitType: PermitType, applicationAction?: ApplicationAction): void {
     const key = keyFor(permitType, applicationAction);
     const fallback = applicationAction === undefined
       ? requirementsFor(permitType).documents
       : documentsFor(permitType, applicationAction);
-    this._documentsByKey.update((byKey) => ({
-      ...byKey,
-      [key]: fallback.map((d) => ({ ...d })),
-    }));
+    this._documentsByKey.update((byKey) => {
+      const kinded = (byKey[key] ?? []).filter(
+        (d) => d.applicantKind !== undefined && !fallback.some((f) => f.id === d.id),
+      );
+      return { ...byKey, [key]: [...fallback.map((d) => ({ ...d })), ...kinded] };
+    });
   }
 }
 
@@ -222,11 +266,20 @@ function fromDto(dto: RequirementDocumentDto, permitType: PermitType): Requireme
     description: dto.description,
     reviewingDepartmentId: stage !== undefined ? departmentForStage(stage) : reviewingDepartmentFor(permitType, dto.code),
     ...(stage !== undefined ? { stage } : {}),
+    // Only on a row that has one, so a row for everyone reads exactly as before 068.
+    ...(isApplicantKind(dto.applicantKind) ? { applicantKind: dto.applicantKind } : {}),
   };
 }
 
+/**
+ * `applicantKind` goes back on exactly the rows that came with one: the PUT
+ * replaces the whole list and stores a row without it as for everyone, so
+ * dropping it would quietly ask a residential applicant for a business's
+ * documents. Left off the others, so a save still reaches an older server.
+ */
 function toDto(doc: RequirementDocument): RequirementDocumentDto {
   return {
     code: doc.id, label: doc.label, description: doc.description ?? '', required: doc.required, stage: stageOf(doc),
+    ...(doc.applicantKind !== undefined ? { applicantKind: doc.applicantKind } : {}),
   };
 }

@@ -567,6 +567,41 @@
       </p>
     }
 
+    <!--
+      Server migration 068. Saved on its own as soon as a box changes (a
+      narrower answer is confirmed first); read-only without
+      staff:administer. Hidden from an older server, which sends no answer.
+    -->
+    @if (showWhoMayApply()) {
+      <section class="summary-card who-may-apply" aria-labelledby="who-may-apply-title">
+        <div class="card-head">
+          <h2 id="who-may-apply-title">Who May Apply</h2>
+          <span class="status-pill kinds-pill">{{ applicantKindsLabel(selectedApplicantKinds()) }}</span>
+        </div>
+        <div class="who-may-apply-options">
+          @for (option of applicantKindOptions; track option.kind) {
+            <label class="checkbox-field">
+              <input
+                type="checkbox"
+                [checked]="selectedApplicantKinds().includes(option.kind)"
+                [disabled]="!canConfigureRequirements() || savingApplicantKinds() || isLastOpenKind(option.kind)"
+                [attr.title]="isLastOpenKind(option.kind) ? 'At least one kind of applicant must be able to apply.' : null"
+                (change)="onApplicantKindChange(option.kind, $event)"
+              />
+              {{ option.label }}
+            </label>
+          }
+          @if (savingApplicantKinds()) {
+            <span class="who-may-apply-status">Saving…</span>
+          }
+        </div>
+        <p class="who-may-apply-note">
+          By law (PD 1096) every permit type is open to both. Restrict one only if a Castilla
+          ordinance requires it.
+        </p>
+      </section>
+    }
+
     <div class="detail-grid permit-type-detail-grid">
       <div class="summary-card">
         <div class="card-head">
@@ -684,6 +719,11 @@
                   <tr>
                     <td>
                       {{ doc.label }}
+                      @if (doc.applicantKind) {
+                        <span class="kind-tag">{{
+                          doc.applicantKind === 'business' ? 'Business applications only' : 'Residential applications only'
+                        }}</span>
+                      }
                       @if (doc.description) {
                         <div class="muted">{{ doc.description }}</div>
                       }
@@ -778,5 +818,15 @@
         <p class="release-note">{{ referenceFor(selectedPermitType()!).paymentRequirements }}</p>
       </div>
     </div>
+
+    @if (restrictTarget(); as target) {
+      <app-confirm-dialog
+        [title]="'Restrict ' + target.permitType + ' to ' + (target.kinds[0] === 'business' ? 'businesses' : 'private individuals') + '?'"
+        [message]="restrictMessage(target)"
+        confirmLabel="Restrict"
+        (confirmed)="confirmRestrict()"
+        (cancelled)="restrictTarget.set(null)"
+      />
+    }
   }
 }

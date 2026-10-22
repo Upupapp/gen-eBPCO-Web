@@ -276,38 +276,59 @@
             <legend class="field-label"
               >Applying As&nbsp;<span class="field-label-required" aria-hidden="true">*</span></legend
             >
+            <!--
+              Migration 068: a kind the chosen permit type is not open to (by
+              a Castilla ordinance) cannot be chosen, and says why in place of
+              its description.
+            -->
             <div class="choice-row">
-              <label class="choice" [class.selected]="applyingAs === 'residential'">
+              <label
+                class="choice"
+                [class.selected]="applyingAs === 'residential'"
+                [class.closed]="!!kindClosedReason('residential')"
+              >
                 <input
                   type="radio"
                   name="applyingAs"
                   value="residential"
                   required
                   [(ngModel)]="applyingAs"
-                  [disabled]="!!draftId()"
+                  (ngModelChange)="onApplyingAsChange()"
+                  [disabled]="!!draftId() || !!kindClosedReason('residential')"
                 />
                 <span class="choice-text">
                   <strong>Residential / Private Individual</strong>
-                  <small>The applicant’s own, or a family member’s, house or lot. No business.</small>
+                  <small>{{
+                    kindClosedReason('residential') ?? 'The applicant’s own, or a family member’s, house or lot. No business.'
+                  }}</small>
                 </span>
               </label>
-              <label class="choice" [class.selected]="applyingAs === 'business'">
+              <label
+                class="choice"
+                [class.selected]="applyingAs === 'business'"
+                [class.closed]="!!kindClosedReason('business')"
+              >
                 <input
                   type="radio"
                   name="applyingAs"
                   value="business"
                   required
                   [(ngModel)]="applyingAs"
-                  [disabled]="!!draftId()"
+                  (ngModelChange)="onApplyingAsChange()"
+                  [disabled]="!!draftId() || !!kindClosedReason('business')"
                 />
                 <span class="choice-text">
                   <strong>Business</strong>
-                  <small>For a registered business or commercial establishment.</small>
+                  <small>{{
+                    kindClosedReason('business') ?? 'For a registered business or commercial establishment.'
+                  }}</small>
                 </span>
               </label>
             </div>
             @if (showStepErrors() && !applyingAs) {
               <span class="field-error">Choose Residential / Private Individual or Business.</span>
+            } @else if (chosenKindClosed(); as closed) {
+              <span class="field-error">{{ closed }}</span>
             } @else if (draftId()) {
               <span class="field-hint">Saved with this draft; it cannot be changed here.</span>
             }
@@ -571,6 +592,9 @@
             </select>
             @if (showStepErrors() && !applicationInfo.permitType) {
               <span class="field-error">Permit type is required.</span>
+            } @else if (chosenKindClosed(); as closed) {
+              <!-- Migration 068: shown as soon as the type is chosen, not only on Next. -->
+              <span class="field-error">{{ closed }} {{ kindClosedHint() }}</span>
             }
           </label>
           <label class="field">

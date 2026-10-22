@@ -623,6 +623,67 @@
   gap: 0.5rem;
 }
 
+// Who may apply (server migration 068): two boxes and the law's note, above
+// the checklist and fee cards.
+.who-may-apply {
+  margin-bottom: 1.5rem;
+
+  .kinds-pill {
+    background: $color-info-bg-soft;
+    color: $color-info-700;
+  }
+}
+
+.who-may-apply-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+
+  .checkbox-field {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: $color-ink-700;
+    cursor: pointer;
+
+    input {
+      width: auto;
+      margin: 0;
+    }
+
+    &:has(input:disabled) {
+      cursor: default;
+    }
+  }
+}
+
+.who-may-apply-status {
+  font-size: 0.78rem;
+  color: $color-ink-300;
+}
+
+.who-may-apply-note {
+  margin: 0.75rem 0 0;
+  font-size: 0.8rem;
+  color: $color-ink-300;
+}
+
+// On a checklist row asked of one kind of applicant only.
+.kind-tag {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: $color-warning-bg-soft;
+  color: $color-warning;
+  font-size: 0.7rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
 .inline-doc-form {
   display: flex;
   flex-wrap: wrap;

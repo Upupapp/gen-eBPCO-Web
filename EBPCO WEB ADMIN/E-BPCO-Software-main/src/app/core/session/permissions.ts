@@ -157,7 +157,10 @@ export const NAV_MODULES: NavModule[] = [
     icon: 'file-check',
     path: '/permit-release',
     group: 'operations',
-    scopes: ['staff:release', 'staff:approve', 'audit:read'],
+    // `staff:administer` (2026-10-23): its Permit Types tab is where an
+    // Administrator edits a checklist and who may apply (migration 068), both
+    // the server's staff:administer. Release actions stay behind their own scope.
+    scopes: ['staff:release', 'staff:approve', 'audit:read', 'staff:administer'],
     roles: ['Super Admin', 'Administrator', 'Releasing Officer'],
   },
 

@@ -136,3 +136,87 @@ describe('RequirementsConfigStore — the stage each document is checked at', ()
     expect(stageOf(fence.find((d) => d.id.endsWith('-locational'))!)).toBe('Zoning');
   });
 });
+
+describe('RequirementsConfigStore — who may apply (migration 068)', () => {
+  // The PUT replaces the whole list and stores a row sent without its kind as
+  // asked of everyone: dropping it would ask a residential applicant for a
+  // business's board resolution.
+  const live: RequirementDocumentDto[] = [
+    { code: 'valid-id', label: 'Valid ID', description: '', required: true, stage: 'Initial' },
+    {
+      code: 'business-signatory-authority',
+      label: 'Authority to sign for the business (Board Resolution or Secretary\'s Certificate; SPA for a representative)',
+      description: '', required: false, stage: 'Initial', applicantKind: 'business',
+    },
+  ];
+  let sent: readonly RequirementDocumentDto[] = [];
+  let kindsSent: unknown[] = [];
+  let applicantKinds: unknown;
+  let store: RequirementsConfigStore;
+
+  beforeEach(() => {
+    sent = [];
+    kindsSent = [];
+    applicantKinds = ['business'];
+    TestBed.configureTestingModule({
+      providers: [
+        RequirementsConfigStore,
+        {
+          provide: RequirementsApi,
+          useValue: {
+            get: async () => ({
+              kind: 'ok', documents: live, ...(applicantKinds === undefined ? {} : { applicantKinds }),
+            }),
+            replace: async (_type: string, documents: readonly RequirementDocumentDto[]) => {
+              sent = documents;
+              return { kind: 'done', documents };
+            },
+            setApplicantKinds: async (_type: string, kinds: readonly string[]) => {
+              kindsSent.push(kinds);
+              return { kind: 'done', applicantKinds: kinds };
+            },
+          },
+        },
+      ],
+    });
+    store = TestBed.inject(RequirementsConfigStore);
+  });
+
+  it('keeps a row\'s applicant kind through an unrelated edit and save, and adds none to the others', async () => {
+    await store.ensureLoaded('Sign Permit');
+    store.updateDocument('Sign Permit', 'valid-id', { label: 'Valid government ID' });
+    await store.saveDocuments('Sign Permit');
+    expect(sent.find((d) => d.code === 'business-signatory-authority')?.applicantKind).toBe('business');
+    // Never sent on a row for everyone, so a save still reaches an older server.
+    expect('applicantKind' in sent.find((d) => d.code === 'valid-id')!).toBe(false);
+  });
+
+  it('Reset to Default keeps the row asked of one kind of applicant, which has no static entry', async () => {
+    await store.ensureLoaded('Sign Permit');
+    store.resetToDefault('Sign Permit');
+    const docs = store.documentsFor('Sign Permit');
+    expect(docs.some((d) => d.id === 'business-signatory-authority' && d.applicantKind === 'business')).toBe(true);
+    expect(docs.filter((d) => d.applicantKind === undefined)).toEqual(requirementsFor('Sign Permit').documents);
+  });
+
+  it('records who may apply from the checklist read, and saves a change', async () => {
+    expect(store.applicantKindsFor('Sign Permit')).toEqual(['residential', 'business']);
+    expect(store.applicantKindsKnown('Sign Permit')).toBe(false);
+
+    await store.ensureLoaded('Sign Permit');
+    expect(store.applicantKindsFor('Sign Permit')).toEqual(['business']);
+    expect(store.applicantKindsKnown('Sign Permit')).toBe(true);
+
+    const result = await store.saveApplicantKinds('Sign Permit', ['residential', 'business']);
+    expect(result.kind).toBe('done');
+    expect(kindsSent).toEqual([['residential', 'business']]);
+    expect(store.applicantKindsFor('Sign Permit')).toEqual(['residential', 'business']);
+  });
+
+  it('treats an older server, which sends no answer, as open to both and unknown', async () => {
+    applicantKinds = undefined;
+    await store.ensureLoaded('Fencing Permit');
+    expect(store.applicantKindsFor('Fencing Permit')).toEqual(['residential', 'business']);
+    expect(store.applicantKindsKnown('Fencing Permit')).toBe(false);
+  });
+});

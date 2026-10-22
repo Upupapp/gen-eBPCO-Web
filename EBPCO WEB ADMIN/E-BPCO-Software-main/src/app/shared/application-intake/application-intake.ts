@@ -7,7 +7,9 @@ import { Applicant } from '../../core/domain/applicant.model';
 import { CASTILLA_BARANGAYS } from '../../core/domain/castilla-barangays';
 import { REAL_CATEGORY_OPTIONS } from '../../core/domain/business-categories';
 import { ApplicationAction, FILEABLE_PERMIT_TYPES, PermitType } from '../../core/domain/permit.model';
-import { documentsFor, requirementsFor } from '../../core/domain/requirements-catalog';
+import {
+  BOTH_APPLICANT_KINDS, appliesToApplicant, documentsFor, requirementsFor,
+} from '../../core/domain/requirements-catalog';
 import { RequirementsConfigStore } from '../../core/domain/requirements-config-store';
 import { departmentById, departmentName } from '../../core/domain/department.model';
 import {
@@ -88,6 +90,11 @@ function siteLine(street: string, barangay: string): string {
 
 /** `siteLine` read back, for resuming a residential draft (which keeps its property address nowhere else). */
 const SITE_PATTERN = /^(.*), Barangay (.+), Castilla, Sorsogon$/;
+
+/** "a Sign Permit", "an Interior Design Permit" — the same article the server's own refusal uses. */
+function withArticle(permitType: string): string {
+  return `${/^[aeiou]/i.test(permitType) ? 'an' : 'a'} ${permitType}`;
+}
 
 /**
  * Full walk-in/manually-submitted application intake — replaces the old
@@ -332,6 +339,51 @@ export class ApplicationIntake {
     return this.applyingAs === 'residential';
   }
 
+  // ---- Who may apply (server migration 068) --------------------------------
+  // Every permit type is open to both unless the LGU restricted it by
+  // ordinance; the server refuses the other kind at filing. The answer comes
+  // with the checklist read (`RequirementsConfigStore`), so it is known once a
+  // permit type is chosen — and is both from an older server, which refuses
+  // nobody.
+
+  /** Who may apply for the chosen permit type; both before one is chosen. */
+  protected openKinds(): readonly ApplyingAs[] {
+    const type = this.applicationInfo.permitType;
+    return type ? this.requirementsConfig.applicantKindsFor(type) : BOTH_APPLICANT_KINDS;
+  }
+
+  /** Why `kind` cannot be chosen for the chosen permit type, in the contract's own words, or null. */
+  protected kindClosedReason(kind: ApplyingAs | ''): string | null {
+    const type = this.applicationInfo.permitType;
+    if (!kind || !type || this.openKinds().includes(kind)) return null;
+    return `Not open for ${withArticle(type)}: the Municipality accepts it only `
+      + `${kind === 'residential' ? 'for businesses' : 'from private individuals'}.`;
+  }
+
+  /** `kindClosedReason` for what the officer chose, or null. */
+  protected chosenKindClosed(): string | null {
+    return this.kindClosedReason(this.applyingAs);
+  }
+
+  /** What the officer can do about `chosenKindClosed` — a saved draft's Applying As cannot change here. */
+  protected kindClosedHint(): string {
+    if (this.draftId() !== null) return 'Choose another permit type.';
+    const other = this.applyingAs === 'residential' ? 'Business' : 'Residential / Private Individual';
+    return `Go back to Applying As & Business and choose ${other}, or choose another permit type.`;
+  }
+
+  /** Only one kind open and nothing chosen yet (and no draft fixing it): choose it for the officer. */
+  private preselectOnlyOpenKind(): void {
+    const open = this.openKinds();
+    if (open.length === 1 && !this.applyingAs && this.draftId() === null) this.applyingAs = open[0];
+  }
+
+  /** The checklist differs by who applies (the business signatory's authority, for a business). */
+  protected onApplyingAsChange(): void {
+    const type = this.applicationInfo.permitType;
+    if (type) this.applyDocumentsFor(type, this.applicationInfo.applicationAction);
+  }
+
   /** The property is often where the applicant lives; one click instead of typing it twice. */
   protected useApplicantAddress(): void {
     this.property.addressLine = this.applicant.addressLine;
@@ -556,9 +608,12 @@ export class ApplicationIntake {
     // catalog seed, or an earlier session's live fetch), then refreshes once
     // the live checklist for this type/action has actually loaded — Permit
     // Release > Permit Types is the one place it can be edited server-side.
+    this.preselectOnlyOpenKind();
     this.applyDocumentsFor(type, action);
     await this.requirementsConfig.ensureLoaded(type, action);
     if (this.applicationInfo.permitType === type && this.applicationInfo.applicationAction === action) {
+      // The same read says who may apply (migration 068).
+      this.preselectOnlyOpenKind();
       this.applyDocumentsFor(type, action);
     }
   }
@@ -616,7 +671,12 @@ export class ApplicationIntake {
     // same one the per-application Documents tab already reads directly —
     // keeps the step usable and honestly labelled instead.
     const usingFallback = live.length === 0;
-    const docs = usingFallback ? documentsFor(type, action) : live;
+    // The staff read carries every row, each with the kind of applicant it is
+    // asked of (migration 068); this application sees the rows for everyone
+    // plus those for what it is filed as — what the server snapshots at
+    // filing. With no answer yet, the rows for everyone only.
+    const docs = (usingFallback ? documentsFor(type, action) : live)
+      .filter((d) => appliesToApplicant(d, this.applyingAs));
     this.documentsFallbackActive.set(usingFallback);
     // Keep what the officer already filled in for a requirement that is still
     // on the list — switching Transaction Type and back must not wipe the
@@ -775,8 +835,12 @@ export class ApplicationIntake {
       if (!this.applicant.barangay) errors.push('Barangay is required.');
       if (!this.applicant.addressLine.trim()) errors.push('Address is required.');
     } else if (step === 'business') {
+      const closed = this.chosenKindClosed();
       if (!this.applyingAs) {
         errors.push('Choose what the applicant is applying as: Residential / Private Individual, or Business.');
+      } else if (closed !== null) {
+        // Migration 068: the server refuses this kind for the chosen permit type.
+        errors.push(closed);
       } else if (this.applyingAs === 'residential') {
         // No business at all: the server refuses a residential filing that names one.
         if (!this.property.addressLine.trim()) errors.push('Property / project address is required.');
@@ -797,6 +861,8 @@ export class ApplicationIntake {
       }
     } else if (step === 'application') {
       if (!this.applicationInfo.permitType) errors.push('Permit type is required.');
+      const closed = this.chosenKindClosed();
+      if (closed !== null) errors.push(`${closed} ${this.kindClosedHint()}`);
       if (this.needsRelatedPermit()) {
         const hasNumber = !!this.applicationInfo.relatedPermitNumber.trim();
         const hasClaim = !!this.applicationInfo.priorPermitClaim.trim();

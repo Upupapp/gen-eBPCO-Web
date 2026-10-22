@@ -43,6 +43,41 @@ export interface RequirementDocument {
   description?: string;
   /** The evaluation stage that checks it, as the server stores it (ebpco-api migration 060). Absent on this file's static entries: see `stageOf`. */
   stage?: ChecklistStage;
+  /**
+   * Asked only of an application filed as this kind (ebpco-api migration 068:
+   * the business signatory's authority, for a business). Absent: asked of
+   * every application, as every static entry here is.
+   */
+  applicantKind?: ApplicantKind;
+}
+
+/**
+ * Who an application is filed as (migration 067's "Applying as"), and so who
+ * may apply for a permit type (migration 068). By law (PD 1096) every permit
+ * type is open to both; the LGU may restrict one by ordinance.
+ */
+export type ApplicantKind = 'residential' | 'business';
+export const BOTH_APPLICANT_KINDS: readonly ApplicantKind[] = ['residential', 'business'];
+
+export function isApplicantKind(value: unknown): value is ApplicantKind {
+  return value === 'residential' || value === 'business';
+}
+
+/** Who may apply, as the server sent it — both when it sent nothing usable (an older server). Always in `BOTH_APPLICANT_KINDS` order. */
+export function applicantKindsOf(value: unknown): readonly ApplicantKind[] {
+  const kinds = Array.isArray(value) ? BOTH_APPLICANT_KINDS.filter((kind) => value.includes(kind)) : [];
+  return kinds.length > 0 ? kinds : BOTH_APPLICANT_KINDS;
+}
+
+/** The chip the contract words for who may apply: "Homes & businesses", "Business only", "Residential only". */
+export function applicantKindsLabel(kinds: readonly ApplicantKind[]): string {
+  if (kinds.length === 1) return kinds[0] === 'business' ? 'Business only' : 'Residential only';
+  return 'Homes & businesses';
+}
+
+/** Whether a checklist row is asked of an application filed as `applyingAs` — a row for everyone always is; with no answer yet, only those are (the server's own rule without `applyingAs`). */
+export function appliesToApplicant(document: RequirementDocument, applyingAs: ApplicantKind | '' | null): boolean {
+  return document.applicantKind === undefined || document.applicantKind === applyingAs;
 }
 
 /**

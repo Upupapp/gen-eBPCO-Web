@@ -168,6 +168,10 @@ describe('officer positions — which screens an officer sees', () => {
     ]);
   });
 
+  it('an Administrator reaches Permit Release, whose Permit Types tab holds checklists and who may apply', () => {
+    expect(canAccessPath(officer(SCOPES.administrator, [], 'Administrator'), '/permit-release')).toBe(true);
+  });
+
   it('a Cashier sees Payments, never Evaluations or Permit Release', () => {
     expect(opens(officer(SCOPES.cashier, null, 'Payment Officer'))).toEqual([
       'dashboard', 'applications', 'teams', 'payments', 'archive',

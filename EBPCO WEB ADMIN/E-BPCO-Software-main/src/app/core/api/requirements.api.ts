@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { ApiClient } from './api.client';
 import { ApiError } from './problem';
 import { ApplicationAction } from '../domain/permit.model';
+import { ApplicantKind } from '../domain/requirements-catalog';
 
 /**
  * A permit type's required-document checklist — `requirements.controller.ts`
@@ -11,7 +12,7 @@ import { ApplicationAction } from '../domain/permit.model';
  * `PUT` replaces the *whole list* per permit type; there is no per-document
  * add/update/delete route, so a batched save is the only way to persist an
  * edit. `.strict()` server-side: sending anything beyond
- * `{code, label, description, required, stage}` per document — a
+ * `{code, label, description, required, stage, applicantKind}` per document — a
  * `reviewingDepartmentId`, an `id` — 400s the entire request. There is no
  * "reviewing department" concept anywhere server-side; keep that field
  * client-only, sourced from the static requirements catalog, never sent here.
@@ -29,10 +30,29 @@ export interface RequirementDocumentDto {
    * stages its documents need. Absent from an older server.
    */
   readonly stage?: 'Initial' | 'Zoning' | 'Fire Safety' | 'OBO';
+  /**
+   * Asked only of an application filed as this kind (migration 068); absent or
+   * null: of every one. The GET sends it on the rows that have one, and it is
+   * sent back on exactly those — the PUT replaces the whole list and a row
+   * without it is stored as for everyone. Never sent when absent, so a save
+   * still reaches an older server, whose `.strict()` shape knows no such field.
+   */
+  readonly applicantKind?: ApplicantKind | null;
 }
 
 export type RequirementsReadResult =
-  | { readonly kind: 'ok'; readonly documents: readonly RequirementDocumentDto[] }
+  | {
+      readonly kind: 'ok';
+      readonly documents: readonly RequirementDocumentDto[];
+      /** Who may apply for the permit type (migration 068); absent from an older server. */
+      readonly applicantKinds?: readonly ApplicantKind[];
+    }
+  | { readonly kind: 'unavailable' }
+  | { readonly kind: 'failed'; readonly message: string };
+
+export type ApplicantKindsWriteResult =
+  | { readonly kind: 'done'; readonly applicantKinds: readonly ApplicantKind[] }
+  | { readonly kind: 'refused'; readonly message: string }
   | { readonly kind: 'unavailable' }
   | { readonly kind: 'failed'; readonly message: string };
 
@@ -57,10 +77,16 @@ export class RequirementsApi {
   async get(permitType: string, applicationAction?: ApplicationAction): Promise<RequirementsReadResult> {
     try {
       const query = applicationAction === undefined ? '' : `?applicationAction=${encodeURIComponent(applicationAction)}`;
-      const result = await this.api.get<{ documents: readonly RequirementDocumentDto[] }>(
+      const result = await this.api.get<{
+        documents: readonly RequirementDocumentDto[]; applicantKinds?: readonly ApplicantKind[];
+      }>(
         `/staff/config/requirements/${encodeURIComponent(permitType)}${query}`,
       );
-      return { kind: 'ok', documents: result.documents ?? [] };
+      return {
+        kind: 'ok',
+        documents: result.documents ?? [],
+        ...(Array.isArray(result.applicantKinds) ? { applicantKinds: result.applicantKinds } : {}),
+      };
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.status === 404 || error.status === 501) return { kind: 'unavailable' };
@@ -87,6 +113,33 @@ export class RequirementsApi {
       if (error instanceof ApiError) {
         if (error.status === 501) return { kind: 'unavailable' };
         if (error.status === 404 || error.status === 422) {
+          return { kind: 'refused', message: error.message };
+        }
+        return { kind: 'failed', message: error.message };
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * `PUT staff/config/permit-types/:permitType/applicant-kinds` — scope
+   * `staff:administer` (migration 068). Who may apply for a permit type:
+   * both, or one only when a Castilla ordinance restricts it. Refused: an
+   * empty list (400), an unknown permit type (404).
+   */
+  async setApplicantKinds(
+    permitType: string, applicantKinds: readonly ApplicantKind[],
+  ): Promise<ApplicantKindsWriteResult> {
+    try {
+      const result = await this.api.put<{ permitType: string; applicantKinds?: readonly ApplicantKind[] }>(
+        `/staff/config/permit-types/${encodeURIComponent(permitType)}/applicant-kinds`,
+        { applicantKinds },
+      );
+      return { kind: 'done', applicantKinds: result.applicantKinds ?? applicantKinds };
+    } catch (error) {
+      if (error instanceof ApiError) {
+        if (error.status === 501) return { kind: 'unavailable' };
+        if (error.status === 400 || error.status === 404 || error.status === 422) {
           return { kind: 'refused', message: error.message };
         }
         return { kind: 'failed', message: error.message };

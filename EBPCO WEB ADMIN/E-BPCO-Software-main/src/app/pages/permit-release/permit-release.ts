@@ -13,12 +13,14 @@ import { downloadCsv } from '../../shared/utils/export-csv';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { SessionService } from '../../core/session/session.service';
 import { ACTION_PERMISSIONS } from '../../core/session/permissions';
-import { ALL_PERMIT_TYPES, PermitType, ReleaseMethod } from '../../core/domain/permit.model';
+import { ALL_PERMIT_TYPES, PermitType, RETIRED_PERMIT_TYPES, ReleaseMethod } from '../../core/domain/permit.model';
 import { ApplicationLifecycleStatus } from '../../core/domain/status.model';
 import { DocumentPreview } from '../../shared/document-preview/document-preview';
 import { GeneratedPermitDocumentModal } from '../../shared/generated-document/generated-permit-document-modal';
+import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import {
-  CHECKLIST_STAGES, CHECKLIST_STAGE_LABELS, ChecklistStage, RequirementDocument, departmentForStage, requirementsFor, stageOf,
+  ApplicantKind, BOTH_APPLICANT_KINDS, CHECKLIST_STAGES, CHECKLIST_STAGE_LABELS, ChecklistStage, RequirementDocument,
+  applicantKindsLabel, departmentForStage, requirementsFor, stageOf,
 } from '../../core/domain/requirements-catalog';
 import { RequirementsConfigStore } from '../../core/domain/requirements-config-store';
 import { PaymentConfigStore } from '../../core/domain/payment-config-store';
@@ -119,6 +121,7 @@ interface RingStat {
     DocumentPreview,
     GeneratedPermitDocumentModal,
     CapitalizeNameDirective,
+    ConfirmDialog,
   ],
   templateUrl: './permit-release.html',
   styleUrl: './permit-release.scss',
@@ -190,6 +193,7 @@ export class PermitRelease implements OnInit {
   protected selectPermitType(type: PermitType): void {
     this.selectedPermitType.set(type);
     this.checklistDirty.set(false);
+    this.restrictTarget.set(null);
     this.cancelAddDocument();
     this.cancelEditDocument();
     void this.requirementsConfig.ensureLoaded(type);
@@ -413,6 +417,103 @@ export class PermitRelease implements OnInit {
       }
     } finally {
       this.savingChecklist.set(false);
+    }
+  }
+
+  // ---- Permit Types: who may apply (server migration 068) -----------------
+  // By law (PD 1096) every permit type is open to both a private individual
+  // and a business; the LGU restricts one only if a Castilla ordinance does,
+  // and the server then refuses the other kind at filing. Saved on its own,
+  // straight away — not part of the checklist's batched save — and confirmed
+  // first whenever it narrows who may apply.
+
+  protected readonly applicantKindOptions: readonly { kind: ApplicantKind; label: string }[] = [
+    { kind: 'residential', label: 'Residential / Private Individual' },
+    { kind: 'business', label: 'Business' },
+  ];
+
+  protected readonly savingApplicantKinds = signal(false);
+  /** The narrower answer waiting on the officer's confirmation. */
+  protected readonly restrictTarget = signal<{ permitType: PermitType; kinds: readonly ApplicantKind[] } | null>(null);
+
+  protected readonly selectedApplicantKinds = computed<readonly ApplicantKind[]>(() => {
+    const type = this.selectedPermitType();
+    return type ? this.requirementsConfig.applicantKindsFor(type) : BOTH_APPLICANT_KINDS;
+  });
+
+  /**
+   * Shown once the server has said who may apply for this type — never from
+   * an older server (nothing there to change) — and not for a retired BFP
+   * type, which nobody files any more.
+   */
+  protected readonly showWhoMayApply = computed(() => {
+    const type = this.selectedPermitType();
+    return !!type && !RETIRED_PERMIT_TYPES.has(type) && this.requirementsConfig.applicantKindsKnown(type);
+  });
+
+  protected readonly applicantKindsLabel = applicantKindsLabel;
+
+  /** The last box still checked cannot be cleared: someone must be able to apply. */
+  protected isLastOpenKind(kind: ApplicantKind): boolean {
+    const kinds = this.selectedApplicantKinds();
+    return kinds.length === 1 && kinds[0] === kind;
+  }
+
+  protected onApplicantKindChange(kind: ApplicantKind, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const checked = input.checked;
+    // The box shows what the server holds, never an unsaved click: put it back
+    // now, and let the store's answer move it once a save lands.
+    input.checked = !checked;
+    const type = this.selectedPermitType();
+    if (!type || !this.canConfigureRequirements()) {
+      this.toast.error("You don't have permission to change who may apply.");
+      return;
+    }
+    const current = this.selectedApplicantKinds();
+    const next = BOTH_APPLICANT_KINDS.filter((k) => (k === kind ? checked : current.includes(k)));
+    if (next.length === 0) {
+      this.toast.error('At least one kind of applicant must be able to apply.');
+      return;
+    }
+    if (next.length < current.length) {
+      this.restrictTarget.set({ permitType: type, kinds: next });
+      return;
+    }
+    void this.saveApplicantKinds(type, next);
+  }
+
+  protected restrictMessage(target: { permitType: PermitType; kinds: readonly ApplicantKind[] }): string {
+    const onlyBusiness = target.kinds[0] === 'business';
+    return `${onlyBusiness ? 'Only businesses' : 'Only private individuals'} will be able to apply for a `
+      + `${target.permitType}. The citizen portal, the mobile app and the counter will refuse an application filed as `
+      + `${onlyBusiness ? 'Residential / Private Individual' : 'Business'}. By law (PD 1096) every permit type is open `
+      + 'to both: restrict one only if a Castilla ordinance requires it.';
+  }
+
+  protected confirmRestrict(): void {
+    const target = this.restrictTarget();
+    this.restrictTarget.set(null);
+    if (target) void this.saveApplicantKinds(target.permitType, target.kinds);
+  }
+
+  private async saveApplicantKinds(type: PermitType, kinds: readonly ApplicantKind[]): Promise<void> {
+    if (!this.canConfigureRequirements()) {
+      this.toast.error("You don't have permission to change who may apply.");
+      return;
+    }
+    this.savingApplicantKinds.set(true);
+    try {
+      const result = await this.requirementsConfig.saveApplicantKinds(type, kinds);
+      if (result.kind === 'done') {
+        this.toast.success(`Who may apply for ${type} saved: ${applicantKindsLabel(result.applicantKinds)}.`);
+      } else {
+        this.toast.error(
+          result.kind === 'unavailable' ? 'This deployment cannot change who may apply yet.' : result.message,
+        );
+      }
+    } finally {
+      this.savingApplicantKinds.set(false);
     }
   }
 

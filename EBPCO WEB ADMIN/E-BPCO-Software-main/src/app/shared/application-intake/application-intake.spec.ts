@@ -8,6 +8,7 @@ import {
   DocumentProvenance, FileOnBehalfInput, FileOnBehalfResult, StaffApplicationsApi,
 } from '../../core/api/staff-applications.api';
 import { CASTILLA_BARANGAYS } from '../../core/domain/castilla-barangays';
+import { RequirementsApi } from '../../core/api/requirements.api';
 
 /**
  * Fills Step 1 the way an officer would, INCLUDING the email code: the step
@@ -703,5 +704,123 @@ describe('ApplicationIntake — Applying As', () => {
     await component.submit();
 
     expect(fileOnBehalfCalls[0].form?.['propertyOwner']).toEqual({ isApplicant: true });
+  });
+});
+
+/**
+ * Who may apply (server migration 068): every permit type is open to both
+ * unless the LGU restricted it, and the server refuses the other kind at
+ * filing. The checklist read says which, and carries the business
+ * signatory's authority row, asked of a business application only.
+ */
+describe('ApplicationIntake — who may apply for the chosen permit type', () => {
+  let component: any;
+  let fixture: ReturnType<typeof TestBed.createComponent<ApplicationIntake>>;
+
+  const KINDS: Partial<Record<string, readonly string[]>> = {
+    'Sign Permit': ['business'],
+    'Interior Design Permit': ['residential'],
+    'Building Permit': ['residential', 'business'],
+  };
+
+  function mount(sendKinds = true): void {
+    TestBed.configureTestingModule({
+      imports: [ApplicationIntake],
+      providers: [
+        {
+          provide: RequirementsApi,
+          useValue: {
+            get: async (permitType: string) => ({
+              kind: 'ok',
+              documents: [
+                { code: 'valid-id', label: 'Valid ID', description: '', required: true, stage: 'Initial' },
+                {
+                  code: 'business-signatory-authority',
+                  label: 'Authority to sign for the business (Board Resolution or Secretary\'s Certificate; SPA for a representative)',
+                  description: '', required: false, stage: 'Initial', applicantKind: 'business',
+                },
+              ],
+              ...(sendKinds && KINDS[permitType] ? { applicantKinds: KINDS[permitType] } : {}),
+            }),
+          },
+        },
+      ],
+    });
+    fixture = TestBed.createComponent(ApplicationIntake);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  }
+
+  async function choose(permitType: string): Promise<void> {
+    component.applicationInfo.permitType = permitType;
+    await component.onPermitTypeChange();
+  }
+
+  function codes(): string[] {
+    return component.documents().map((d: { requirementId: string }) => d.requirementId);
+  }
+
+  it('shows the business signatory\'s authority, optional, to a business filing only', async () => {
+    mount();
+    component.applyingAs = 'business';
+    await choose('Building Permit');
+    const row = component.documents().find((d: { requirementId: string }) => d.requirementId === 'business-signatory-authority');
+    expect(row).toBeDefined();
+    expect(row.required).toBe(false);
+
+    // Back to step 2 and switched: the row goes, nothing is refetched.
+    component.applyingAs = 'residential';
+    component.onApplyingAsChange();
+    expect(codes()).toEqual(['valid-id']);
+  });
+
+  it('closes the kind a restricted type is not open to, in the contract\'s words, and will not go on with it', async () => {
+    mount();
+    fillApplicant(component);
+    component.next();
+    component.applyingAs = 'residential';
+    component.property.addressLine = 'Purok 4, Mabini Street';
+    component.property.barangay = CASTILLA_BARANGAYS[1];
+    component.next();
+    expect(component.currentStep()).toBe('application');
+
+    fillApplication(component, 'Sign Permit');
+    await component.onPermitTypeChange();
+    const sentence = 'Not open for a Sign Permit: the Municipality accepts it only for businesses.';
+    expect(component.kindClosedReason('residential')).toBe(sentence);
+    expect(component.kindClosedReason('business')).toBeNull();
+    expect(component.currentStepErrors().some((e: string) => e.startsWith(sentence))).toBe(true);
+    component.next();
+    expect(component.currentStep()).toBe('application');
+
+    // Step 2 shows it on the option itself.
+    component.stepIndex.set(1);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.choice.closed')?.textContent).toContain(sentence);
+  });
+
+  it('uses "an" before a permit type that starts with a vowel', async () => {
+    mount();
+    await choose('Interior Design Permit');
+    expect(component.kindClosedReason('business'))
+      .toBe('Not open for an Interior Design Permit: the Municipality accepts it only from private individuals.');
+  });
+
+  it('chooses the only kind open when nothing is chosen yet', async () => {
+    mount();
+    expect(component.applyingAs).toBe('');
+    await choose('Sign Permit');
+    expect(component.applyingAs).toBe('business');
+    expect(codes()).toContain('business-signatory-authority');
+  });
+
+  it('treats an older server, which does not say who may apply, as open to both', async () => {
+    mount(false);
+    component.applyingAs = 'residential';
+    await choose('Sign Permit');
+    expect(component.kindClosedReason('residential')).toBeNull();
+    expect(component.kindClosedReason('business')).toBeNull();
+    expect(component.applyingAs).toBe('residential');
   });
 });
