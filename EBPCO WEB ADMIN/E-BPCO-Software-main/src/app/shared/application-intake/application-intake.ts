@@ -75,8 +75,8 @@ const SIX_DIGITS = /^\d{6}$/;
 
 /**
  * Who the application is for (server migration 067, owner request
- * 2026-10-21): a private individual's own — or a family member's — property,
- * with no business at all, or a registered business. Asked on every
+ * 2026-10-21): a private individual's own property (only their own, owner
+ * ruling 2026-10-28), with no business at all, or a registered business. Asked on every
  * application; not the same question as Applicant Type, which is the capacity
  * the person filing acts in (Individual / Authorized Representative /
  * Corporate Officer).
@@ -232,14 +232,9 @@ export class ApplicationIntake {
         this.property.addressLine = site[1];
         this.property.barangay = site[2];
       }
-      const owner = form['propertyOwner'];
-      if (typeof owner === 'object' && owner !== null) {
-        const answer = owner as Record<string, unknown>;
-        const text = (key: string): string => (typeof answer[key] === 'string' ? answer[key] as string : '');
-        this.property.ownedByApplicant = answer['isApplicant'] !== false;
-        this.property.ownerName = text('name');
-        this.property.ownerRelationship = text('relationship');
-      }
+      // A draft saved before the 2026-10-28 ruling may still carry
+      // `form.propertyOwner`. It is not read back: the applicant files for
+      // their own property, and the next save sends a form without it.
     }
 
     this.applicationInfo.permitType = summary.permitType as PermitType;
@@ -322,17 +317,15 @@ export class ApplicationIntake {
   };
 
   /**
-   * A residential application's property: where it is (filed as the
-   * application's `location`) and who owns it (`form.propertyOwner`) — the
-   * applicant, or someone they apply for, named.
+   * A residential application's property: where it is, filed as the
+   * application's `location`. Owner ruling 2026-10-28: the applicant applies
+   * only for their own property, so nothing is asked about its owner — the
+   * server refuses a filing for someone else's.
    */
   protected property = {
     addressLine: '',
     // No default, for the same reason as the applicant's own barangay.
     barangay: '',
-    ownedByApplicant: true,
-    ownerName: '',
-    ownerRelationship: '',
   };
 
   protected isResidential(): boolean {
@@ -845,9 +838,6 @@ export class ApplicationIntake {
         // No business at all: the server refuses a residential filing that names one.
         if (!this.property.addressLine.trim()) errors.push('Property / project address is required.');
         if (!this.property.barangay) errors.push('Property barangay is required.');
-        if (!this.property.ownedByApplicant && !this.property.ownerName.trim()) {
-          errors.push('Name the owner of the property.');
-        }
       } else {
         if (!this.business.registeredName.trim())
           errors.push('Registered business name is required.');
@@ -1020,22 +1010,12 @@ export class ApplicationIntake {
       : siteLine(this.business.addressLine, this.business.barangay);
   }
 
-  /** `form.propertyOwner` (migration 067): the applicant, or the owner they apply for, by name. */
-  private propertyOwnerAnswer(): Record<string, unknown> {
-    if (this.property.ownedByApplicant) return { isApplicant: true };
-    const relationship = this.property.ownerRelationship.trim();
-    return {
-      isApplicant: false,
-      name: this.property.ownerName.trim(),
-      ...(relationship ? { relationship } : {}),
-    };
-  }
-
   // The answers that have no column of their own, kept on the application's
   // `form` the same way the citizen wizard keeps its scope of work — so the
   // detail page reads them back from the record. A residential application
-  // carries its property owner instead of the business's trade name and
-  // owner/representative.
+  // has no business trade name or owner/representative, and no
+  // `propertyOwner` either: the applicant files for their own property
+  // (owner ruling 2026-10-28).
   private buildForm(): Record<string, unknown> {
     const residential = this.isResidential();
     return {
@@ -1043,7 +1023,6 @@ export class ApplicationIntake {
       applicantType: this.applicant.applicantType,
       landlineNumber: this.landlineValidation().normalized || null,
       ...(this.applyingAs ? { applyingAs: this.applyingAs } : {}),
-      ...(residential ? { propertyOwner: this.propertyOwnerAnswer() } : {}),
       tradeName: residential ? null : this.business.tradeName.trim() || null,
       ownerOrRepresentative: residential ? null : this.business.ownerOrRepresentative.trim(),
       dateReceived: this.applicationInfo.dateReceived,

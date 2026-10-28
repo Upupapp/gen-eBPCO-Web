@@ -299,7 +299,7 @@
                 <span class="choice-text">
                   <strong>Residential / Private Individual</strong>
                   <small>{{
-                    kindClosedReason('residential') ?? 'The applicant’s own, or a family member’s, house or lot. No business.'
+                    kindClosedReason('residential') ?? 'For the applicant’s own home or private property. No business needed.'
                   }}</small>
                 </span>
               </label>
@@ -375,55 +375,6 @@
                 <span class="field-error">Property barangay is required.</span>
               }
             </label>
-            <fieldset class="field choice-group">
-              <legend class="field-label"
-                >Does the applicant own the property?&nbsp;<span class="field-label-required" aria-hidden="true"
-                  >*</span
-                ></legend
-              >
-              <div class="choice-row compact">
-                <label class="choice" [class.selected]="property.ownedByApplicant">
-                  <input type="radio" name="propertyOwned" [value]="true" [(ngModel)]="property.ownedByApplicant" />
-                  <span class="choice-text"><strong>Yes</strong></span>
-                </label>
-                <label class="choice" [class.selected]="!property.ownedByApplicant">
-                  <input type="radio" name="propertyOwned" [value]="false" [(ngModel)]="property.ownedByApplicant" />
-                  <span class="choice-text"><strong>No</strong></span>
-                </label>
-              </div>
-            </fieldset>
-            @if (!property.ownedByApplicant) {
-              <label class="field">
-                <span class="field-label"
-                  >Property Owner’s Full Name&nbsp;<span class="field-label-required" aria-hidden="true"
-                    >*</span
-                  ></span
-                >
-                <input
-                  type="text"
-                  required
-                  aria-required="true"
-                  [(ngModel)]="property.ownerName"
-                  name="propertyOwnerName"
-                  placeholder="Enter the owner’s name"
-                  appCapitalizeName
-                />
-                @if (showStepErrors() && !property.ownerName.trim()) {
-                  <span class="field-error">Name the owner of the property.</span>
-                }
-              </label>
-              <label class="field">
-                <span class="field-label"
-                  >Relationship to the Applicant&nbsp;<span class="field-meta-inline">(if any)</span></span
-                >
-                <input
-                  type="text"
-                  [(ngModel)]="property.ownerRelationship"
-                  name="propertyOwnerRelationship"
-                  placeholder="e.g. Parent, Spouse, Lessor"
-                />
-              </label>
-            }
           }
 
           @if (applyingAs === 'business') {
@@ -906,16 +857,6 @@
                 <div>
                   <dt>Property</dt>
                   <dd>{{ property.addressLine }}, Barangay {{ property.barangay || '—' }}, Castilla, Sorsogon</dd>
-                </div>
-                <div>
-                  <dt>Owner</dt>
-                  <dd>
-                    @if (property.ownedByApplicant) {
-                      The applicant
-                    } @else {
-                      {{ property.ownerName || '—' }}{{ property.ownerRelationship ? ' (' + property.ownerRelationship + ')' : '' }}
-                    }
-                  </dd>
                 </div>
                 <div>
                   <dt>Business</dt>

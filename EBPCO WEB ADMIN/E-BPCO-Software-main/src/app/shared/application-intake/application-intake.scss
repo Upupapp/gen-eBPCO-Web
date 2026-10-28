@@ -475,11 +475,6 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.6rem;
-
-  &.compact .choice {
-    align-items: center;
-    padding: 0.5rem 0.7rem;
-  }
 }
 
 .choice {
@@ -601,7 +596,7 @@
   .field-grid,
   .doc-row-fields,
   .review-grid,
-  .choice-row:not(.compact) {
+  .choice-row {
     grid-template-columns: 1fr;
   }
 }

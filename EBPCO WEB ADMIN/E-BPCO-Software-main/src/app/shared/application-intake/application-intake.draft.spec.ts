@@ -212,7 +212,10 @@ describe('ApplicationIntake — resuming a staff-authored Draft', () => {
     } satisfies ApplicationDetailResult;
   }
 
+  let editCalls: { applicationId: string; patch: Record<string, unknown> }[];
+
   function setup(detail: ApplicationDetailResult): void {
+    editCalls = [];
     TestBed.configureTestingModule({
       imports: [ApplicationIntake],
       providers: [
@@ -221,6 +224,10 @@ describe('ApplicationIntake — resuming a staff-authored Draft', () => {
           useValue: {
             detail: () => Promise.resolve(detail),
             page: () => Promise.resolve({ rows: [], nextCursor: null }),
+            edit: (applicationId: string, patch: Record<string, unknown>) => {
+              editCalls.push({ applicationId, patch });
+              return Promise.resolve({ kind: 'done', changed: Object.keys(patch) });
+            },
           },
         },
       ],
@@ -251,7 +258,10 @@ describe('ApplicationIntake — resuming a staff-authored Draft', () => {
     expect(component.applicationInfo.scopeDescription).toBe('Replace boundary fence');
   });
 
-  it('resumes a residential draft: Applying As, the property and its owner come back (067)', async () => {
+  it('resumes a residential draft that named another owner: Applying As and the property come back, the owner is not sent again', async () => {
+    // Saved before the owner ruling of 2026-10-28, when the intake still asked
+    // "Does the applicant own the property?". The applicant now files for
+    // their own property only, and the server refuses a "No".
     const base = detailFor().detail;
     setup(detailFor({
       business: null,
@@ -274,9 +284,14 @@ describe('ApplicationIntake — resuming a staff-authored Draft', () => {
     expect(component.applyingAs).toBe('residential');
     expect(component.property.addressLine).toBe('Purok 4, Mabini Street');
     expect(component.property.barangay).toBe(CASTILLA_BARANGAYS[1]);
-    expect(component.property.ownedByApplicant).toBe(false);
-    expect(component.property.ownerName).toBe('Rosario Dela Cruz');
-    expect(component.property.ownerRelationship).toBe('Mother');
+    expect(Object.keys(component.property)).toEqual(['addressLine', 'barangay']);
+
+    await component.saveAsDraft();
+
+    expect(editCalls.length).toBe(1);
+    expect(editCalls[0].applicationId).toBe('APP-1');
+    expect(editCalls[0].patch['form']).toMatchObject({ applyingAs: 'residential', scopeOfWork: 'Perimeter fence' });
+    expect(editCalls[0].patch['form']).not.toHaveProperty('propertyOwner');
   });
 
   it('re-hydrates an already-attached document so it counts as satisfied, not missing', async () => {

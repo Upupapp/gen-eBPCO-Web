@@ -81,12 +81,17 @@ export interface QueueRow {
   readonly lifecycleStatus: string;
   readonly businessName: string | null;
   /**
-   * Migration 067: a private individual's own (or a family member's) property,
-   * or for a business. The server derives it for older rows (a business named
-   * → 'business'). Absent from an older server.
+   * Migration 067: a private individual's own property, or for a business.
+   * The server derives it for older rows (a business named → 'business').
+   * Absent from an older server.
    */
   readonly applyingAs?: 'residential' | 'business';
-  /** The lot owner a residential application names, when the applicant is not the owner; `null` otherwise. Absent from an older server. */
+  /**
+   * The lot owner a residential application filed before the 2026-10-28 owner
+   * ruling named, when the applicant was not the owner; `null` otherwise. Shown
+   * as history only: an applicant now files for their own property. Absent
+   * from an older server.
+   */
   readonly propertyOwner?: string | null;
   readonly applicantName: string;
   /** Whether the applicant's account has a profile photo on file — the flag, never the bytes. Absent from an older server. */

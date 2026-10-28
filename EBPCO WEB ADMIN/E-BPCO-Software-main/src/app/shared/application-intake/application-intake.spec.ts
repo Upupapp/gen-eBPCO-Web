@@ -585,6 +585,7 @@ describe('ApplicationIntake — filing goes through the real backend', () => {
  */
 describe('ApplicationIntake — Applying As', () => {
   let component: any;
+  let fixture: ReturnType<typeof TestBed.createComponent<ApplicationIntake>>;
   let fileOnBehalfCalls: FileOnBehalfInput[];
 
   function mount(): void {
@@ -606,7 +607,7 @@ describe('ApplicationIntake — Applying As', () => {
         },
       ],
     });
-    const fixture = TestBed.createComponent(ApplicationIntake);
+    fixture = TestBed.createComponent(ApplicationIntake);
     component = fixture.componentInstance;
     fixture.detectChanges();
     fillApplicant(component);
@@ -641,15 +642,16 @@ describe('ApplicationIntake — Applying As', () => {
     expect(component.currentStep()).toBe('application');
   });
 
-  it('names the owner when the applicant does not own the property', () => {
+  it('asks nothing about who owns the property: the applicant files for their own (owner ruling 2026-10-28)', () => {
     mount();
     fillResidential();
-    component.property.ownedByApplicant = false;
-    component.next();
-    expect(component.currentStep()).toBe('business');
-    expect(component.currentStepErrors()).toContain('Name the owner of the property.');
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('For the applicant’s own home or private property. No business needed.');
+    expect(text).not.toMatch(/own the property/i);
+    expect(text).not.toMatch(/owner’s full name/i);
+    expect(text).not.toMatch(/relationship to the applicant/i);
 
-    component.property.ownerName = 'Rosario Dela Cruz';
     component.next();
     expect(component.currentStep()).toBe('application');
   });
@@ -662,18 +664,21 @@ describe('ApplicationIntake — Applying As', () => {
     expect(component.property.barangay).toBe(CASTILLA_BARANGAYS[0]);
   });
 
-  it('files a residential walk-in with no business, the property as its location, and the owner on its form', async () => {
+  it('files a residential walk-in with no business, the property as its location, and no property owner', async () => {
     mount();
     fillResidential();
-    component.property.ownedByApplicant = false;
-    component.property.ownerName = 'Rosario Dela Cruz';
-    component.property.ownerRelationship = 'Mother';
     component.next();
     fillApplication(component, 'Building Permit');
     component.next();
     attachAllRequiredDocuments(component);
     component.next();
     expect(component.currentStep()).toBe('review');
+    fixture.detectChanges();
+    // The Review step names the property, and has no owner line.
+    const labels = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('dt'))
+      .map((dt) => dt.textContent?.trim());
+    expect(labels).toContain('Property');
+    expect(labels).not.toContain('Owner');
 
     await component.submit();
 
@@ -684,26 +689,13 @@ describe('ApplicationIntake — Applying As', () => {
     expect(sent.location).toBe(`Purok 4, Mabini Street, Barangay ${CASTILLA_BARANGAYS[1]}, Castilla, Sorsogon`);
     expect(sent.form).toMatchObject({
       applyingAs: 'residential',
-      propertyOwner: { isApplicant: false, name: 'Rosario Dela Cruz', relationship: 'Mother' },
       ownerOrRepresentative: null,
       tradeName: null,
       // Applicant Type is a different question, and stays.
       applicantType: 'Individual',
     });
-  });
-
-  it('an applicant who owns the property is sent as such, with no name', async () => {
-    mount();
-    fillResidential();
-    component.next();
-    fillApplication(component, 'Building Permit');
-    component.next();
-    attachAllRequiredDocuments(component);
-    component.next();
-
-    await component.submit();
-
-    expect(fileOnBehalfCalls[0].form?.['propertyOwner']).toEqual({ isApplicant: true });
+    // The applicant files for their own property; the server refuses a filing for someone else's.
+    expect(sent.form).not.toHaveProperty('propertyOwner');
   });
 });
 
