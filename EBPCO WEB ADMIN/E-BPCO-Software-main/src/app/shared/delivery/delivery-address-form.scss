@@ -1,0 +1,83 @@
+@use '../styles/tokens' as *;
+
+// The walk-in intake's own field look (application-intake.scss), so the
+// address reads as part of whichever form holds it.
+
+:host {
+  display: block;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem 1rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: $color-ink-600;
+  text-align: left;
+
+  input {
+    width: 100%;
+    box-sizing: border-box;
+    font: inherit;
+    font-weight: 400;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid $color-border-strong;
+    border-radius: $radius-sm;
+    color: $color-ink-900;
+    background: #fff;
+
+    &:focus-visible {
+      outline: 2px solid $color-brand-focus-ring;
+      outline-offset: 1px;
+      border-color: $color-brand-500;
+    }
+  }
+}
+
+.span-2 {
+  grid-column: 1 / -1;
+}
+
+.field-label {
+  display: block;
+}
+
+.field-label-required {
+  color: $color-danger;
+  white-space: nowrap;
+  margin-left: 0.15rem;
+}
+
+.field-meta-inline {
+  color: $color-ink-200;
+  font-weight: 400;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.field-hint {
+  color: $color-ink-200;
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
+.field-error {
+  margin: 0;
+  color: $color-danger;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+@media (max-width: 560px) {
+  .field-grid {
+    grid-template-columns: 1fr;
+  }
+}

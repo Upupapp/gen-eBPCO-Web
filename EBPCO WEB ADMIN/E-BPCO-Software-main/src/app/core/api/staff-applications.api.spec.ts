@@ -147,6 +147,27 @@ describe('StaffApplicationsApi', () => {
     }
   });
 
+  it('accepts Out for Delivery (migration 070) with how the permit is received', async () => {
+    // An older portal threw on this status and failed the whole queue load the
+    // first time a permit went to a courier.
+    const delivered = await fetchOne({
+      lifecycleStatus: 'Out for Delivery',
+      receiveBy: 'delivery',
+      delivery: { status: 'out-for-delivery', courier: 'LBC Express', trackingNumber: '123', city: 'Castilla', province: 'Sorsogon' },
+    });
+    expect(delivered.lifecycleStatus).toBe('Out for Delivery');
+    expect(delivered.status).toBe('Approved');
+    expect(delivered.permitReleaseStatus).toBe('Released');
+    expect(delivered.receiveBy).toBe('delivery');
+    expect(delivered.delivery?.courier).toBe('LBC Express');
+  });
+
+  it('reads a row from an older server, which says nothing about delivery, as a pick-up', async () => {
+    const row = await fetchOne({ lifecycleStatus: 'Ready for Release' });
+    expect(row.receiveBy).toBe('pickup');
+    expect(row.delivery).toBeNull();
+  });
+
   it('refuses an application action the union does not contain', async () => {
     expect((await fetchOne({ applicationAction: 'Reissuance' })).applicationAction).toBeNull();
     expect((await fetchOne({ applicationAction: 'Renewal' })).applicationAction).toBe('Renewal');

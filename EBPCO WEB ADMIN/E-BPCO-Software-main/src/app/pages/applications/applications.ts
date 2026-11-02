@@ -66,6 +66,11 @@ import { ImportedRecordsList } from '../../shared/records/imported-records-list'
 import { ImportedRecordDetail } from '../../shared/records/imported-record-detail';
 import { RecordImportDialog } from '../../shared/records/record-import-dialog';
 import { ViewSwitch, ViewSwitchOption } from '../../shared/records/view-switch';
+import { DeliveryCard } from '../../shared/delivery/delivery-card';
+import { DeliveryChoiceDialog } from '../../shared/delivery/delivery-choice-dialog';
+import {
+  DeliveryAddressDraft, DeliveryView, ReceiveBy, addressDraftFrom, canChangeReceiveBy, localMobile, receiveByLabel,
+} from '../../core/domain/delivery.model';
 
 /** One row of the real per-application Documents tab — a required-but-not-yet-uploaded requirement has `doc: null` and renders as "Missing". */
 /**
@@ -164,6 +169,14 @@ function formatDate(ymd: string | null | undefined): string {
 const STATUS_OPTIONS: AppStatus[] = ['Approved', 'Under Review', 'Rejected'];
 
 /**
+ * The Status filter: the three coarse groups, and Out for Delivery (migration
+ * 070) on its own — inside "Approved" it would be one green row among
+ * hundreds, and the release desk needs to find the permits on the road.
+ */
+type StatusFilter = AppStatus | 'Out for Delivery';
+const STATUS_FILTER_OPTIONS: readonly StatusFilter[] = [...STATUS_OPTIONS, 'Out for Delivery'];
+
+/**
  * Real next-step actions for the detail page's "Action" menu, covering the
  * full VALID_TRANSITIONS chain (status.model.ts) rather than the old
  * coarse-status-driven menu, which could only ever target 'Approved',
@@ -237,6 +250,8 @@ const STATUS_ACTIONS: { label: string; target: ApplicationLifecycleStatus }[] = 
     ImportedRecordDetail,
     RecordImportDialog,
     ViewSwitch,
+    DeliveryCard,
+    DeliveryChoiceDialog,
   ],
   templateUrl: './applications.html',
   styleUrl: './applications.scss',
@@ -287,6 +302,16 @@ export class Applications {
    */
   protected pillLabel(row: { status: string; lifecycleStatus: string }): string {
     return row.lifecycleStatus || row.status;
+  }
+
+  /**
+   * The pill's colour: the coarse group's, except Out for Delivery (migration
+   * 070), which has its own — "with the courier" must not read as the same
+   * green as a permit already handed over.
+   */
+  protected pillClass(row: { status: string; lifecycleStatus: string }): string {
+    if (row.lifecycleStatus === 'Out for Delivery') return 'out-for-delivery';
+    return row.status.toLowerCase().replace(/\s+/g, '-');
   }
   /** The list's business line: the business, or "Residential" for a residential application (migration 067). */
   protected readonly businessCellLabel = businessCellLabel;
@@ -712,7 +737,11 @@ export class Applications {
   protected readonly lifecycleStepper = computed<LifecycleStep[]>(() => {
     const row = this.selectedRow();
     if (!row) return [];
-    const idx = LIFECYCLE_SEQUENCE.indexOf(row.lifecycleStatus);
+    // Out for Delivery (migration 070) is off the numbered path, but past
+    // Ready for Release: everything up to it is done, nothing after it yet.
+    const idx = row.lifecycleStatus === 'Out for Delivery'
+      ? LIFECYCLE_SEQUENCE.indexOf('Ready for Release') + 1
+      : LIFECYCLE_SEQUENCE.indexOf(row.lifecycleStatus);
     return LIFECYCLE_SEQUENCE.map((status, i) => ({
       status,
       isPast: idx !== -1 && i < idx,
@@ -792,7 +821,7 @@ export class Applications {
     if (!row) return 0;
     return Math.max(0, Math.floor((Date.now() - row.dateValue.getTime()) / 86_400_000));
   });
-  protected readonly statusOptions = STATUS_OPTIONS;
+  protected readonly statusOptions = STATUS_FILTER_OPTIONS;
   /** Detail page's "Action" menu — only the legal, currently-eligible, and role-authorized next steps from the selected row's real lifecycleStatus, per STATUS_ACTIONS above. */
   protected readonly availableStatusActions = computed(() => {
     const row = this.selectedRow();
@@ -908,7 +937,7 @@ export class Applications {
   protected readonly page = signal(1);
   protected readonly pageSize = 10;
   protected readonly searchTerm = signal('');
-  protected readonly statusFilter = signal<'All' | AppStatus>('All');
+  protected readonly statusFilter = signal<'All' | StatusFilter>('All');
   /**
    * Stores a real `businessName` from the current queue, not a `Business.id`.
    *
@@ -970,7 +999,11 @@ export class Applications {
     const draftsOnly = this.draftsOnly();
     return this.rows().filter((r) => {
       if (draftsOnly && r.lifecycleStatus !== 'Draft') return false;
-      if (status !== 'All' && r.status !== status) return false;
+      if (status === 'Out for Delivery') {
+        if (r.lifecycleStatus !== 'Out for Delivery') return false;
+      } else if (status !== 'All' && r.status !== status) {
+        return false;
+      }
       if (business !== 'All' && r.businessName !== business) return false;
       if (permitType !== 'All' && r.type !== permitType) return false;
       if (!term) return true;
@@ -1096,6 +1129,7 @@ export class Applications {
     if (!row || this.permitResult()) return false;
     return row.lifecycleStatus === 'Permit Generated'
       || row.lifecycleStatus === 'Ready for Release'
+      || row.lifecycleStatus === 'Out for Delivery'
       || row.lifecycleStatus === 'Released'
       || row.lifecycleStatus === 'Completed';
   });
@@ -1104,6 +1138,79 @@ export class Applications {
     const row = this.selectedRow();
     return row ? (this.store.getRelease(row.id) ?? null) : null;
   });
+
+  // ---- How the permit is received (migration 070) ---------------------------
+  // Picked up at the office, or delivered by courier. The record's own answer
+  // once it has loaded; the queue row's until then.
+
+  /** The full delivery record from the detail, or null (a pick-up, or not read yet). */
+  protected readonly selectedDelivery = computed<DeliveryView | null>(() => this.realDetail()?.delivery ?? null);
+
+  protected readonly selectedReceiveBy = computed<ReceiveBy>(() => {
+    const real = this.realDetail();
+    if (real && real.delivery !== undefined) return real.delivery === null ? 'pickup' : 'delivery';
+    return this.selectedRow()?.receiveBy === 'delivery' ? 'delivery' : 'pickup';
+  });
+
+  /** "Pick up", or "Delivery · Castilla". */
+  protected readonly receiveByText = computed(() =>
+    receiveByLabel(this.selectedReceiveBy(), this.selectedDelivery() ?? this.selectedRow()?.delivery ?? null));
+
+  /**
+   * "Change how it is received": the Records Officer or the Releasing Officer,
+   * on the working screen, until the permit is handed to a courier (or after
+   * it came back) — the server's own `canChange`.
+   */
+  protected readonly canChangeReceiveBy = computed(() => {
+    const row = this.selectedRow();
+    const who = this.session.authority();
+    if (!row || row.imported || !who || !this.editing() || !ACTION_PERMISSIONS.chooseDelivery(who)) return false;
+    const status = this.realDetail()?.summary?.lifecycleStatus ?? row.lifecycleStatus;
+    const delivery = this.selectedDelivery() ?? row.delivery ?? null;
+    return canChangeReceiveBy(status, this.selectedReceiveBy() === 'delivery' ? delivery : null);
+  });
+
+  protected readonly changeReceiveByOpen = signal(false);
+
+  /**
+   * A new delivery starts from the applicant's own name, mobile and address on
+   * record. A walk-in's record keeps only the street and barangay, which the
+   * counter takes in Castilla, Sorsogon: those fill the rest when it is blank.
+   */
+  protected readonly receiveByPrefill = computed<DeliveryAddressDraft>(() => {
+    const row = this.selectedRow();
+    const real = this.realDetail();
+    const address = real?.applicantAddress;
+    const castilla = !address?.city && !address?.province && !!(address?.street || address?.barangay);
+    return addressDraftFrom({
+      recipientName: row?.applicant ?? '',
+      recipientMobile: localMobile(real?.applicantMobile),
+      addressLine: address?.street ?? '',
+      barangay: address?.barangay ?? '',
+      city: castilla ? 'Castilla' : address?.city ?? '',
+      province: castilla ? 'Sorsogon' : address?.province ?? '',
+      postalCode: address?.postalCode ?? '',
+    });
+  });
+
+  protected receiveBySubtitle(): string {
+    const row = this.selectedRow();
+    if (!row) return '';
+    return `${row.referenceNumber || row.id} — ${row.applicant}`;
+  }
+
+  protected async onReceiveBySaved(result: { receiveBy: ReceiveBy; delivery: DeliveryView | null }): Promise<void> {
+    const row = this.selectedRow();
+    this.changeReceiveByOpen.set(false);
+    this.toast.success(result.receiveBy === 'delivery'
+      ? `The permit will be delivered by courier to ${result.delivery?.city ?? 'the address given'}. The applicant sees this on their application.`
+      : 'The applicant will pick the permit up at the office.');
+    if (!row) return;
+    await this.refreshRealDetail(row.id);
+    await this.loader.refresh();
+    const fresh = this.store.getById(row.id);
+    if (fresh && this.id() === row.id) this.selectedRow.set(fresh);
+  }
 
   protected readonly finalDocumentName = computed(() => {
     const row = this.selectedRow();

@@ -346,6 +346,13 @@ const MOVE_SCOPE: Readonly<Record<string, string>> = {
   'Permit Generated>Ready for Release': 'staff:release',
   'Ready for Release>Released': 'staff:release',
   'Released>Completed': 'staff:release',
+  // Migration 070: made by the delivery acts on Permit Release, not the
+  // Action menu; listed so no screen offers them to anyone else. Out for
+  // Delivery -> Completed is the applicant's own confirmation, no officer's.
+  'Permit Generated>Out for Delivery': 'staff:release',
+  'Ready for Release>Out for Delivery': 'staff:release',
+  'Out for Delivery>Released': 'staff:release',
+  'Out for Delivery>Ready for Release': 'staff:release',
   'Cancelled>Submitted': 'staff:approve',
   'Rejected>Submitted': 'staff:approve',
   'Expired>Submitted': 'staff:approve',
@@ -414,6 +421,18 @@ export const ACTION_PERMISSIONS = {
   adjustPayment: action(['staff:verify-payment'], ['Super Admin', 'Administrator', 'Payment Officer']),
   generatePermit: action(['staff:approve'], ['Super Admin', 'Administrator', 'Approving Officer']),
   releasePermit: action(['staff:release'], ['Super Admin', 'Administrator', 'Releasing Officer']),
+  /**
+   * Sending a permit by courier, recording it delivered or returned, and
+   * closing a delivery the applicant never confirmed (migration 070): the
+   * releasing officer's, the same `staff:release` as Release Permit.
+   */
+  deliverPermit: action(['staff:release'], ['Super Admin', 'Administrator', 'Releasing Officer']),
+  /**
+   * Setting how a permit is received — picked up, or delivered to an address —
+   * on the applicant's behalf, before it is sent: the Records Officer
+   * (`applications:write`) or the Releasing Officer (`staff:release`).
+   */
+  chooseDelivery: action(['staff:release', 'applications:write'], ['Super Admin', 'Administrator', 'Releasing Officer']),
   /**
    * The fee schedule and payment channels: Super Admin and Administrator
    * (`staff:administer`, the scope the server checks on both). Owner ruling

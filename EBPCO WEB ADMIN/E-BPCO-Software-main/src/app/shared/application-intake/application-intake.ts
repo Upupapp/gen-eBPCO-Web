@@ -26,6 +26,12 @@ import { IdentityApi } from '../../core/api/identity.api';
 import { QueueLoader } from '../../core/domain/queue-loader';
 import { toBase64 } from '../utils/to-base64';
 import { CapitalizeNameDirective } from '../utils/capitalize-name.directive';
+import { DeliveryAddressForm } from '../delivery/delivery-address-form';
+import { PermitDeliveryApi } from '../../core/api/permit-delivery.api';
+import {
+  DELIVERY_FEE_NOTE, DeliveryAddressDraft, ReceiveBy, addressDraftFrom, addressFromDraft, addressLine, addressProblem,
+  emptyAddressDraft, localMobile,
+} from '../../core/domain/delivery.model';
 
 const BUSINESS_CATEGORIES = REAL_CATEGORY_OPTIONS;
 const APPLICANT_TYPES: NonNullable<Applicant['applicantType']>[] = [
@@ -115,7 +121,7 @@ function withArticle(permitType: string): string {
  */
 @Component({
   selector: 'app-application-intake',
-  imports: [FormsModule, Icon, CapitalizeNameDirective],
+  imports: [FormsModule, Icon, CapitalizeNameDirective, DeliveryAddressForm],
   templateUrl: './application-intake.html',
   styleUrl: './application-intake.scss',
 })
@@ -127,6 +133,7 @@ export class ApplicationIntake {
   private readonly citizensApi = inject(StaffCitizensApi);
   private readonly identity = inject(IdentityApi);
   private readonly loader = inject(QueueLoader);
+  private readonly deliveryApi = inject(PermitDeliveryApi);
 
   readonly cancelled = output<void>();
   readonly created = output<ApplicationRecord>();
@@ -244,6 +251,13 @@ export class ApplicationIntake {
     this.applicationInfo.scopeDescription = str('scopeOfWork');
     this.applicationInfo.dateReceived = str('dateReceived') || this.applicationInfo.dateReceived;
 
+    // Migration 070: a delivery asked for when the draft was saved.
+    if (detail.delivery) {
+      this.receiveBy = 'delivery';
+      this.deliveryAddress = addressDraftFrom(detail.delivery);
+      this.deliverySaved = true;
+    }
+
     await this.onPermitTypeChange();
     const byCode = new Map(detail.documents.map((d) => [d.requirementCode, d]));
     this.documents.update((docs) => docs.map((d) => {
@@ -330,6 +344,56 @@ export class ApplicationIntake {
 
   protected isResidential(): boolean {
     return this.applyingAs === 'residential';
+  }
+
+  // ---- How the applicant receives the permit (migration 070) ---------------
+  // Optional, Pick up by default: the counter asks, and a delivery goes to the
+  // address given — the applicant's own unless they say otherwise. Saved with
+  // `PUT /staff/applications/:id/delivery` once the application exists.
+
+  protected receiveBy: ReceiveBy = 'pickup';
+  protected deliveryAddress: DeliveryAddressDraft = emptyAddressDraft();
+  protected readonly deliveryFeeNote = DELIVERY_FEE_NOTE;
+  /** Whether the server holds a delivery for this application (a resumed or saved draft) — switching back to Pick up must clear it. */
+  private deliverySaved = false;
+
+  /** Delivery chosen with nothing typed yet: the applicant's own name, mobile and address, as entered on step 1. */
+  protected onReceiveByChange(): void {
+    if (this.receiveBy !== 'delivery') return;
+    const untouched = Object.values(this.deliveryAddress).every((value) => value.trim() === '');
+    if (!untouched) return;
+    this.deliveryAddress = addressDraftFrom({
+      recipientName: this.fullName(),
+      recipientMobile: localMobile(this.applicant.mobileNumber),
+      addressLine: this.applicant.addressLine,
+      barangay: this.applicant.barangay,
+      city: 'Castilla',
+      province: 'Sorsogon',
+    });
+  }
+
+  protected deliveryAddressLine(): string {
+    return addressLine(addressFromDraft(this.deliveryAddress));
+  }
+
+  /**
+   * Sends the choice once the application exists. Pick up needs nothing sent
+   * unless an earlier save asked for delivery. Null when saved (or nothing to
+   * save), else why not.
+   */
+  private async syncDelivery(applicationId: string): Promise<string | null> {
+    if (this.receiveBy === 'pickup' && !this.deliverySaved) return null;
+    const result = await this.deliveryApi.choose(
+      applicationId,
+      this.receiveBy === 'delivery'
+        ? { receiveBy: 'delivery', address: addressFromDraft(this.deliveryAddress) }
+        : { receiveBy: 'pickup' },
+    );
+    if (result.kind === 'done') {
+      this.deliverySaved = result.receiveBy === 'delivery';
+      return null;
+    }
+    return result.kind === 'unavailable' ? 'this deployment cannot record it yet.' : result.message;
   }
 
   // ---- Who may apply (server migration 068) --------------------------------
@@ -869,6 +933,10 @@ export class ApplicationIntake {
       if (!this.applicationInfo.scopeDescription.trim())
         errors.push('Description or scope of work is required.');
       if (!this.applicationInfo.dateReceived) errors.push('Date received is required.');
+      if (this.receiveBy === 'delivery') {
+        const problem = addressProblem(addressFromDraft(this.deliveryAddress));
+        if (problem !== null) errors.push(`Delivery address: ${problem}`);
+      }
     } else if (step === 'documents') {
       const missing = this.documents().filter((d) => this.isRequired(d) && !d.file && !d.alreadyAttached);
       if (missing.length > 0) {
@@ -1149,6 +1217,10 @@ export class ApplicationIntake {
             + `${failed.join(', ')}. Try attaching ${failed.length === 1 ? 'it' : 'them'} again.`,
         );
       }
+      const deliveryProblem = await this.syncDelivery(this.draftId()!);
+      if (deliveryProblem !== null) {
+        this.toast.error(`Saved, but how the permit is received was not: ${deliveryProblem}`);
+      }
       this.draftSaveStatus.set('saved');
     } finally {
       this.savingDraft.set(false);
@@ -1263,6 +1335,15 @@ export class ApplicationIntake {
           `Application ${referenceNumber} filed, but ${failedAttachments.length} document`
             + `${failedAttachments.length === 1 ? '' : 's'} could not be attached: ${failedAttachments.join(', ')}. `
             + 'Attach them from the application\'s own Documents tab.',
+        );
+      }
+
+      // Migration 070: delivery by courier, asked for at the counter.
+      const deliveryProblem = await this.syncDelivery(record.id);
+      if (deliveryProblem !== null) {
+        this.toast.error(
+          `Application ${referenceNumber} filed, but the delivery address was not saved: ${deliveryProblem} `
+            + 'Set it from the application\'s Permit Result tab (Change how it is received).',
         );
       }
 

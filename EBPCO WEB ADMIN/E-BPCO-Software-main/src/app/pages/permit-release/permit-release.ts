@@ -24,7 +24,7 @@ import {
 } from '../../core/domain/requirements-catalog';
 import { RequirementsConfigStore } from '../../core/domain/requirements-config-store';
 import { PaymentConfigStore } from '../../core/domain/payment-config-store';
-import { DEPARTMENTS, departmentName } from '../../core/domain/department.model';
+import { DEPARTMENTS, departmentById, departmentName } from '../../core/domain/department.model';
 import { FeeApplicability } from '../../core/domain/fee-rule.model';
 import { StaffApplicationsApi } from '../../core/api/staff-applications.api';
 import { QueueLoader } from '../../core/domain/queue-loader';
@@ -32,6 +32,12 @@ import { PermitReleaseApi } from '../../core/api/permit-release.api';
 import { PermitReleaseSessionCache } from '../../core/domain/permit-release-session-cache';
 import { ApplicantPhotoService } from '../../shared/avatar/applicant-photo.service';
 import { CapitalizeNameDirective } from '../../shared/utils/capitalize-name.directive';
+import { DeliveryCard } from '../../shared/delivery/delivery-card';
+import { PermitDeliveryApi } from '../../core/api/permit-delivery.api';
+import {
+  COURIERS, DeliverySummary, DeliveryView, OTHER_COURIER, ReceiveBy, canDispatch, closeState, courierName,
+  formatDay, manilaToday, receiveByLabel,
+} from '../../core/domain/delivery.model';
 
 type PermitReleaseTab = 'release' | 'permit-types';
 
@@ -49,23 +55,29 @@ function formatPHP(centavos: number | null): string {
  * this page (Super Admin, Administrator, Releasing Officer) holds
  * `staff:approve`.
  */
-type PermitStage = 'Permit Generated' | 'Ready for Release' | 'Released' | 'Completed';
+type PermitStage = 'Permit Generated' | 'Ready for Release' | 'Out for Delivery' | 'Released' | 'Completed';
 
 /** The externally-visible bucket a stage collapses to — Released and Completed read as the same outcome from the release desk's point of view, the same way the shared `PermitReleaseStatus` already does. */
-type DisplayStatus = 'Awaiting Preparation' | 'Ready for Release' | 'Released';
+type DisplayStatus = 'Awaiting Preparation' | 'Ready for Release' | 'Out for Delivery' | 'Released';
 
 function displayStatusFor(stage: PermitStage): DisplayStatus {
   if (stage === 'Permit Generated') return 'Awaiting Preparation';
   if (stage === 'Ready for Release') return 'Ready for Release';
+  // Migration 070: with the courier — neither waiting at the desk nor handed over yet.
+  if (stage === 'Out for Delivery') return 'Out for Delivery';
   return 'Released';
 }
 
 const RELEASE_QUEUE_STAGES: ReadonlySet<ApplicationLifecycleStatus> = new Set([
   'Permit Generated',
   'Ready for Release',
+  'Out for Delivery',
   'Released',
   'Completed',
 ]);
+
+/** Where a permit sent by courier is "claimed", on the release record the server writes at dispatch — not a place anyone goes. */
+const COURIER_CLAIM_PLACEHOLDER = 'Delivered by courier';
 
 interface ReleaseRow {
   id: string;
@@ -79,6 +91,13 @@ interface ReleaseRow {
   city: string;
   /** `null` when the portal could not name the permit. */
   type: string | null;
+  /** The same, typed — for the issuing office's directory entry. */
+  permitType: PermitType | null;
+  /** Migration 070: picked up at the office, or delivered by courier (and where the delivery stands). */
+  receiveBy: ReceiveBy;
+  delivery: DeliverySummary | null;
+  /** "Pick up", or "Delivery · Castilla". */
+  receiveByLabel: string;
   approvalStatus: string;
   paymentStatus: string;
   permitStage: PermitStage;
@@ -122,6 +141,7 @@ interface RingStat {
     GeneratedPermitDocumentModal,
     CapitalizeNameDirective,
     ConfirmDialog,
+    DeliveryCard,
   ],
   templateUrl: './permit-release.html',
   styleUrl: './permit-release.scss',
@@ -137,6 +157,7 @@ export class PermitRelease implements OnInit {
   private readonly loader = inject(QueueLoader);
   private readonly permitReleaseApi = inject(PermitReleaseApi);
   private readonly sessionCache = inject(PermitReleaseSessionCache);
+  private readonly deliveryApi = inject(PermitDeliveryApi);
   protected readonly photos = inject(ApplicantPhotoService);
 
   /**
@@ -543,7 +564,9 @@ export class PermitRelease implements OnInit {
       if (permit) {
         this.sessionCache.recordPermit(row.id, { permitNumber: permit.permitNumber, issuedDate: permit.issuedDate });
       }
-      if (release?.claimLocation) {
+      // A permit sent by courier carries the server's own placeholder there
+      // ("Delivered by courier"): not a place to claim it, so not kept as one.
+      if (release?.claimLocation && release.claimLocation !== COURIER_CLAIM_PLACEHOLDER) {
         this.sessionCache.recordPreparation(row.id, {
           claimLocation: release.claimLocation,
           officeHours: release.officeHours ?? '',
@@ -580,6 +603,10 @@ export class PermitRelease implements OnInit {
           businessName: app.businessName,
           city: app.location,
           type: app.permitType,
+          permitType: app.permitType,
+          receiveBy: app.receiveBy === 'delivery' ? 'delivery' : 'pickup',
+          delivery: app.delivery ?? null,
+          receiveByLabel: receiveByLabel(app.receiveBy, app.delivery),
           approvalStatus: 'Approved',
           paymentStatus: app.paymentStatus,
           permitStage: stage,
@@ -598,6 +625,7 @@ export class PermitRelease implements OnInit {
     const total = rows.length || 1;
     const awaiting = rows.filter((r) => r.displayStatus === 'Awaiting Preparation').length;
     const ready = rows.filter((r) => r.displayStatus === 'Ready for Release').length;
+    const outForDelivery = rows.filter((r) => r.displayStatus === 'Out for Delivery').length;
     const released = rows.filter((r) => r.displayStatus === 'Released').length;
     return [
       {
@@ -619,6 +647,16 @@ export class PermitRelease implements OnInit {
         pct: Math.round((ready / total) * 100),
         isTotal: false,
         support: `${Math.round((ready / total) * 100)}% of total release`,
+      },
+      {
+        label: 'Out for Delivery',
+        value: String(outForDelivery),
+        icon: 'truck',
+        tone: 'violet',
+        illustration: 'permit',
+        pct: Math.round((outForDelivery / total) * 100),
+        isTotal: false,
+        support: `${Math.round((outForDelivery / total) * 100)}% of total release`,
       },
       {
         label: 'Released',
@@ -681,6 +719,7 @@ export class PermitRelease implements OnInit {
   protected readonly statusOptions: DisplayStatus[] = [
     'Awaiting Preparation',
     'Ready for Release',
+    'Out for Delivery',
     'Released',
   ];
 
@@ -702,7 +741,8 @@ export class PermitRelease implements OnInit {
         r.applicant.toLowerCase().includes(term) ||
         r.businessName.toLowerCase().includes(term) ||
         r.city.toLowerCase().includes(term) ||
-        (r.type?.toLowerCase().includes(term) ?? false)
+        (r.type?.toLowerCase().includes(term) ?? false) ||
+        (r.delivery?.trackingNumber?.toLowerCase().includes(term) ?? false)
       );
     });
   });
@@ -766,6 +806,7 @@ export class PermitRelease implements OnInit {
       'Business / Project': row.businessName,
       Location: row.city,
       Type: row.type,
+      'Receive By': row.receiveByLabel,
       'Approval Status': row.approvalStatus,
       'Payment Status': row.paymentStatus,
       'Permit Status': row.displayStatus,
@@ -957,6 +998,22 @@ export class PermitRelease implements OnInit {
     this.releaseTarget.set(null);
   }
 
+  /**
+   * An applicant who asked for delivery but came to the counter (migration
+   * 070): the release goes ahead, and the server drops the delivery request.
+   * Said before the officer confirms, not discovered after.
+   */
+  protected releaseDeliveryWarning(row: ReleaseRow): string | null {
+    if (row.receiveBy !== 'delivery' || !row.delivery) return null;
+    if (row.delivery.status === 'requested') {
+      return `The applicant asked for delivery to ${row.delivery.city || 'their address'}. Releasing it here cancels that.`;
+    }
+    if (row.delivery.status === 'returned') {
+      return 'The courier brought this permit back. Releasing it here closes the delivery.';
+    }
+    return null;
+  }
+
   protected async confirmRelease(): Promise<void> {
     const row = this.releaseTarget();
     if (!row) return;
@@ -1041,7 +1098,19 @@ export class PermitRelease implements OnInit {
   }
 
   protected readonly view = signal<'list' | 'detail'>('list');
-  protected readonly selectedRow = signal<ReleaseRow | null>(null);
+  /**
+   * The open row, read from the live queue rather than kept as the copy the
+   * list was showing: after Send by courier, Mark delivered or Prepare
+   * Release, the queue reloads and the panel must show where the application
+   * now stands, with the next act -- not the act just done, offered again.
+   */
+  private readonly selectedId = signal<string | null>(null);
+  private readonly selectedSnapshot = signal<ReleaseRow | null>(null);
+  protected readonly selectedRow = computed<ReleaseRow | null>(() => {
+    const id = this.selectedId();
+    if (id === null) return null;
+    return this.rows().find((row) => row.id === id) ?? this.selectedSnapshot();
+  });
 
   protected readonly previewTarget = signal<ReleaseRow | null>(null);
 
@@ -1068,8 +1137,359 @@ export class PermitRelease implements OnInit {
   }
 
   openDetail(row: ReleaseRow): void {
-    this.selectedRow.set(row);
+    this.selectedSnapshot.set(row);
+    this.selectedId.set(row.id);
     this.view.set('detail');
+    if (row.receiveBy === 'delivery') void this.loadDelivery(row.id);
+  }
+
+  // ---- Delivery by courier (migration 070) ---------------------------------
+  // The applicant chose delivery: the releasing officer sends the permit by
+  // courier (no release preparation needed), records that the courier
+  // delivered it or brought it back, and closes one the applicant never
+  // confirmed, from the courier's proof, seven days after it was delivered.
+  // A pick-up application is untouched by all of this.
+
+  protected readonly canDeliver = computed(() => {
+    const role = this.session.authority();
+    return role ? ACTION_PERMISSIONS.deliverPermit(role) : false;
+  });
+
+  /** The open application's full delivery record (recipient, address, courier, dates), read from its detail. */
+  protected readonly deliveryRecord = signal<{ applicationId: string; delivery: DeliveryView | null } | null>(null);
+  protected readonly deliveryLoadError = signal('');
+
+  protected deliveryFor(row: ReleaseRow): DeliveryView | null {
+    const record = this.deliveryRecord();
+    return record !== null && record.applicationId === row.id ? record.delivery : null;
+  }
+
+  private async loadDelivery(applicationId: string): Promise<void> {
+    this.deliveryLoadError.set('');
+    const result = await this.applicationsApi.detail(applicationId);
+    if (this.selectedId() !== applicationId && this.dispatchTarget()?.id !== applicationId
+      && this.deliveredTarget()?.id !== applicationId) {
+      return;
+    }
+    if (result.kind !== 'ok') {
+      this.deliveryLoadError.set(result.kind === 'failed'
+        ? `The delivery address could not be read: ${result.message}`
+        : 'The delivery address could not be read.');
+      return;
+    }
+    this.deliveryRecord.set({ applicationId, delivery: result.detail.delivery ?? null });
+  }
+
+  /** Whether the permit can go to a courier now: delivery chosen, generated, not already out. */
+  protected canSendByCourier(row: ReleaseRow): boolean {
+    return this.canDeliver() && row.receiveBy === 'delivery' && canDispatch(row.permitStage, row.delivery);
+  }
+
+  protected canMarkDelivered(row: ReleaseRow): boolean {
+    return this.canDeliver() && row.permitStage === 'Out for Delivery' && row.delivery?.status === 'out-for-delivery';
+  }
+
+  protected canMarkReturned(row: ReleaseRow): boolean {
+    return this.canDeliver() && row.permitStage === 'Out for Delivery'
+      && (row.delivery?.status === 'out-for-delivery' || row.delivery?.status === 'delivered');
+  }
+
+  /** Close delivery: offered once delivered; enabled from `closableFrom` (read from the full record). */
+  protected closeDeliveryState(row: ReleaseRow): { applies: boolean; canClose: boolean; message: string | null } {
+    if (!this.canDeliver() || row.permitStage !== 'Out for Delivery' || row.delivery?.status !== 'delivered') {
+      return { applies: false, canClose: false, message: null };
+    }
+    const full = this.deliveryFor(row);
+    // Not read yet: shown, but not offered until the date is known.
+    if (full === null) return { applies: true, canClose: false, message: 'Reading the delivery date…' };
+    return closeState(full, manilaToday());
+  }
+
+  /** The status block's sentence for a delivery, in place of the pick-up one. */
+  protected deliveryNote(row: ReleaseRow): string {
+    const d = row.delivery;
+    if (!d) return '';
+    const full = this.deliveryFor(row);
+    switch (d.status) {
+      case 'requested':
+        return `The applicant asked for delivery to ${d.city}. Send it by courier once it is ready; no release preparation is needed.`;
+      case 'out-for-delivery':
+        return `With ${d.courier ?? 'the courier'}, tracking no. ${d.trackingNumber ?? '—'}`
+          + `${full?.sentOn ? `, sent ${formatDay(full.sentOn)}` : ''}. `
+          + 'Mark it delivered when the courier’s tracking shows it arrived.';
+      case 'delivered':
+        return `The courier delivered it${full?.deliveredOn ? ` on ${formatDay(full.deliveredOn)}` : ''}. `
+          + 'Waiting for the applicant to confirm they received it.';
+      case 'returned':
+        return `The courier brought it back${full?.returnReason ? `: ${full.returnReason}` : ''}. `
+          + 'It can be claimed at the office, or sent again.';
+      case 'received':
+        return 'The applicant confirmed they received it.';
+      case 'closed':
+        return 'Closed by the office from the courier’s proof of delivery.';
+      default:
+        return '';
+    }
+  }
+
+  /** After a delivery act: the queue and the open record, read again. */
+  private async afterDeliveryAct(row: ReleaseRow, notice: string, toast: string): Promise<void> {
+    this.toast.success(toast);
+    this.actionNotice.set({ applicationId: row.id, text: notice });
+    await this.loader.reload();
+    await this.loadDelivery(row.id);
+  }
+
+  // Send by courier -----------------------------------------------------------
+
+  protected readonly couriers = COURIERS;
+  protected readonly otherCourier = OTHER_COURIER;
+  protected readonly dispatchTarget = signal<ReleaseRow | null>(null);
+  protected readonly dispatching = signal(false);
+  protected readonly dispatchError = signal('');
+  protected dispatchCourier = COURIERS[0];
+  protected dispatchOtherCourier = '';
+  protected dispatchTracking = '';
+  protected dispatchSentOn = '';
+  /** Today in Castilla: the latest date a permit can have been sent or delivered. */
+  protected maxDeliveryDate = manilaToday();
+
+  protected requestDispatch(row: ReleaseRow): void {
+    if (!this.canSendByCourier(row)) return;
+    this.maxDeliveryDate = manilaToday();
+    this.dispatchCourier = COURIERS[0];
+    this.dispatchOtherCourier = '';
+    this.dispatchTracking = '';
+    this.dispatchSentOn = this.maxDeliveryDate;
+    this.dispatchError.set('');
+    this.dispatchTarget.set(row);
+    if (this.deliveryFor(row) === null) void this.loadDelivery(row.id);
+  }
+
+  protected cancelDispatch(): void {
+    this.dispatchTarget.set(null);
+  }
+
+  protected async confirmDispatch(): Promise<void> {
+    const row = this.dispatchTarget();
+    if (!row || this.dispatching()) return;
+    const courier = courierName(this.dispatchCourier, this.dispatchOtherCourier);
+    const tracking = this.dispatchTracking.trim();
+    const problem = courier.length < 2
+      ? (this.dispatchCourier === OTHER_COURIER ? 'Name the courier.' : 'Choose the courier.')
+      : tracking.length < 3
+        ? 'Record the tracking number: the applicant follows the parcel with it.'
+        : !this.dispatchSentOn
+          ? 'Give the date it was sent.'
+          : this.dispatchSentOn > manilaToday()
+            ? 'The date sent cannot be in the future.'
+            : null;
+    if (problem !== null) {
+      this.dispatchError.set(problem);
+      return;
+    }
+    this.dispatching.set(true);
+    try {
+      const result = await this.deliveryApi.dispatch(row.id, {
+        courier, trackingNumber: tracking, sentOn: this.dispatchSentOn,
+      });
+      if (result.kind !== 'done') {
+        const message = result.kind === 'unavailable' ? 'This deployment cannot send permits by courier yet.' : result.message;
+        this.dispatchError.set(message);
+        this.toast.error(message);
+        return;
+      }
+      this.dispatchTarget.set(null);
+      await this.afterDeliveryAct(
+        row,
+        `Sent by ${courier}, tracking no. ${tracking}. The applicant has been told, and the application is now Out for Delivery.`,
+        `Sent by courier: ${courier}, tracking no. ${tracking}.`,
+      );
+    } finally {
+      this.dispatching.set(false);
+    }
+  }
+
+  // Mark delivered --------------------------------------------------------------
+
+  protected readonly deliveredTarget = signal<ReleaseRow | null>(null);
+  protected readonly markingDelivered = signal(false);
+  protected readonly deliveredError = signal('');
+  protected deliveredOn = '';
+  protected deliveredProof = '';
+
+  protected requestMarkDelivered(row: ReleaseRow): void {
+    if (!this.canMarkDelivered(row)) return;
+    this.maxDeliveryDate = manilaToday();
+    this.deliveredOn = this.maxDeliveryDate;
+    this.deliveredProof = '';
+    this.deliveredError.set('');
+    this.deliveredTarget.set(row);
+    if (this.deliveryFor(row) === null) void this.loadDelivery(row.id);
+  }
+
+  protected cancelMarkDelivered(): void {
+    this.deliveredTarget.set(null);
+  }
+
+  protected async confirmMarkDelivered(): Promise<void> {
+    const row = this.deliveredTarget();
+    if (!row || this.markingDelivered()) return;
+    const sentOn = this.deliveryFor(row)?.sentOn ?? null;
+    const problem = !this.deliveredOn
+      ? 'Give the date the courier delivered it.'
+      : this.deliveredOn > manilaToday() || (sentOn !== null && this.deliveredOn < sentOn)
+        ? 'The delivery date must be between the date sent and today.'
+        : null;
+    if (problem !== null) {
+      this.deliveredError.set(problem);
+      return;
+    }
+    this.markingDelivered.set(true);
+    try {
+      const proof = this.deliveredProof.trim();
+      const result = await this.deliveryApi.markDelivered(row.id, {
+        deliveredOn: this.deliveredOn, ...(proof ? { proofReference: proof } : {}),
+      });
+      if (result.kind !== 'done') {
+        const message = result.kind === 'unavailable' ? 'This deployment cannot record deliveries yet.' : result.message;
+        this.deliveredError.set(message);
+        this.toast.error(message);
+        return;
+      }
+      this.deliveredTarget.set(null);
+      const until = result.delivery.closableFrom
+        ? ` If they do not, it can be closed from ${formatDay(result.delivery.closableFrom)}.`
+        : '';
+      await this.afterDeliveryAct(
+        row,
+        `Delivered on ${formatDay(this.deliveredOn)}. The applicant has been asked to confirm they received it.${until}`,
+        'Marked delivered.',
+      );
+    } finally {
+      this.markingDelivered.set(false);
+    }
+  }
+
+  // Mark returned ---------------------------------------------------------------
+
+  protected readonly returnedTarget = signal<ReleaseRow | null>(null);
+  protected readonly markingReturned = signal(false);
+  protected readonly returnedError = signal('');
+  protected returnedReason = '';
+  protected returnedClaimLocation = '';
+  protected returnedOfficeHours = '';
+  protected returnedBringText = '';
+
+  /**
+   * Where and when to claim it instead, filled in as the office last said it:
+   * this permit's own release preparation if it had one, else the issuing
+   * office and its hours from the office directory. The officer corrects it.
+   */
+  protected requestMarkReturned(row: ReleaseRow): void {
+    if (!this.canMarkReturned(row)) return;
+    const prepared = this.sessionCache.preparationFor(row.id);
+    const office = departmentById(requirementsFor(row.permitType).responsibleDepartmentId);
+    this.returnedReason = '';
+    this.returnedClaimLocation = prepared?.claimLocation ?? office?.name ?? '';
+    this.returnedOfficeHours = prepared?.officeHours ?? office?.officeHours ?? '';
+    this.returnedBringText = (prepared?.bringWithYou ?? []).join('\n');
+    this.returnedError.set('');
+    this.returnedTarget.set(row);
+  }
+
+  protected cancelMarkReturned(): void {
+    this.returnedTarget.set(null);
+  }
+
+  protected async confirmMarkReturned(): Promise<void> {
+    const row = this.returnedTarget();
+    if (!row || this.markingReturned()) return;
+    const reason = this.returnedReason.trim();
+    const claimLocation = this.returnedClaimLocation.trim();
+    const officeHours = this.returnedOfficeHours.trim();
+    const problem = reason.length < 5
+      ? 'Say why the courier brought it back.'
+      : !claimLocation || !officeHours
+        ? 'Say where and when the applicant can claim it instead.'
+        : null;
+    if (problem !== null) {
+      this.returnedError.set(problem);
+      return;
+    }
+    const bringWithYou = this.returnedBringText
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+    this.markingReturned.set(true);
+    try {
+      const result = await this.deliveryApi.returned(row.id, {
+        reason, claimLocation, officeHours, ...(bringWithYou.length > 0 ? { bringWithYou } : {}),
+      });
+      if (result.kind !== 'done') {
+        const message = result.kind === 'unavailable' ? 'This deployment cannot record a returned permit yet.' : result.message;
+        this.returnedError.set(message);
+        this.toast.error(message);
+        return;
+      }
+      this.sessionCache.recordPreparation(row.id, { claimLocation, officeHours, bringWithYou });
+      this.returnedTarget.set(null);
+      await this.afterDeliveryAct(
+        row,
+        `Returned by the courier. The applicant has been told to claim it at ${claimLocation}, ${officeHours}, `
+          + 'or to ask for delivery again. The permit is Ready for Release.',
+        'Marked returned.',
+      );
+    } finally {
+      this.markingReturned.set(false);
+    }
+  }
+
+  // Close delivery --------------------------------------------------------------
+
+  protected readonly closeTarget = signal<ReleaseRow | null>(null);
+  protected readonly closingDelivery = signal(false);
+  protected readonly closeError = signal('');
+  protected closeNote = '';
+
+  protected requestCloseDelivery(row: ReleaseRow): void {
+    if (!this.closeDeliveryState(row).canClose) return;
+    const proof = this.deliveryFor(row)?.proofReference;
+    this.closeNote = proof ? `Courier’s proof of delivery: ${proof}` : '';
+    this.closeError.set('');
+    this.closeTarget.set(row);
+  }
+
+  protected cancelCloseDelivery(): void {
+    this.closeTarget.set(null);
+  }
+
+  protected async confirmCloseDelivery(): Promise<void> {
+    const row = this.closeTarget();
+    if (!row || this.closingDelivery()) return;
+    const note = this.closeNote.trim();
+    if (note.length < 5) {
+      this.closeError.set('Say what shows it was delivered (the courier’s proof of delivery).');
+      return;
+    }
+    this.closingDelivery.set(true);
+    try {
+      const result = await this.deliveryApi.close(row.id, note);
+      if (result.kind !== 'done') {
+        const message = result.kind === 'unavailable' ? 'This deployment cannot close deliveries yet.' : result.message;
+        this.closeError.set(message);
+        this.toast.error(message);
+        return;
+      }
+      this.closeTarget.set(null);
+      await this.afterDeliveryAct(
+        row,
+        `Delivery closed from the courier’s proof of delivery. The application is now ${result.lifecycleStatus ?? 'Completed'}.`,
+        'Delivery closed.',
+      );
+    } finally {
+      this.closingDelivery.set(false);
+    }
   }
 
   backToList(): void {

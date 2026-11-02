@@ -27,7 +27,7 @@ import { FlowBuilder } from './flow-builder';
  *
  * ── Why a spine and branches rather than a graph ────────────────────────
  *
- * Nineteen statuses and forty-odd edges laid out automatically would be a
+ * Twenty statuses and forty-odd edges laid out automatically would be a
  * thicket, and a diagram nobody can read documents nothing. The lifecycle has a
  * real spine — the fifteen-step happy path — and everything else leaves it
  * sideways: a rejection, a cancellation, an expiry, a loop back for revision.

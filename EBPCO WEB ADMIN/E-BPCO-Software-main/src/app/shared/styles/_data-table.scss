@@ -186,6 +186,13 @@ tbody tr.row-clickable {
     background: $color-info-bg;
     color: $color-info;
   }
+  // Migration 070: with the courier. Its own tone, after "approved" (which
+  // the coarse projection also gives it) so this one wins: an officer must
+  // tell a permit on the road from one already handed over.
+  &.out-for-delivery {
+    background: $color-violet-bg;
+    color: $color-violet;
+  }
   // A draft, or an application the citizen withdrew: nothing is wrong and
   // nothing is happening, so neither red nor amber.
   &.neutral {

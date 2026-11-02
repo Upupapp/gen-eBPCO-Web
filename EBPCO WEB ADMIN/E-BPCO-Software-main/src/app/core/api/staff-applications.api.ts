@@ -6,6 +6,7 @@ import { API_BASE_URL } from './api.config';
 import { ApiError } from './problem';
 import { ApplicationRecord, ImportedMark, withProjectedFields } from '../domain/application.model';
 import { visibleEmail } from '../domain/record-import';
+import { DeliverySummary, DeliveryView, ReceiveBy } from '../domain/delivery.model';
 import { DocumentStatus } from '../domain/document.model';
 import { displayReference } from '../domain/draft-reference';
 import {
@@ -116,6 +117,13 @@ export interface QueueRow {
   readonly responsibility?: Responsibility | null;
   /** Set on a record imported from before eBPCO (migration 069), null otherwise. Absent from an older server. */
   readonly imported?: ImportedMark | null;
+  /**
+   * Migration 070: how the applicant receives the permit — picked up at the
+   * office, or delivered by courier — and, for a delivery, where it stands.
+   * Absent from an older server, which knows only pick-up.
+   */
+  readonly receiveBy?: ReceiveBy;
+  readonly delivery?: DeliverySummary | null;
 }
 
 interface QueuePage {
@@ -246,7 +254,8 @@ export interface ApplicationGeneratedPermit {
  */
 export interface ApplicationReleaseRecord {
   readonly status: string | null;
-  readonly method: 'Physical Claim' | 'Authorized Representative' | null;
+  /** 'Courier Delivery' for a permit delivered by courier (migration 070): the recipient is the claimant. */
+  readonly method: 'Physical Claim' | 'Authorized Representative' | 'Courier Delivery' | null;
   readonly claimantName: string | null;
   /** The ID the claimant presented, and a representative's authorization (QA TC-14, migration 064). */
   readonly idPresented?: string | null;
@@ -311,6 +320,12 @@ export interface ApplicationDetail {
   readonly permit: ApplicationGeneratedPermit | null;
   /** See `ApplicationReleaseRecord`. `null` until a release has been prepared; absent from an older server. */
   readonly release?: ApplicationReleaseRecord | null;
+  /**
+   * Migration 070: the courier delivery in full (recipient, address, courier,
+   * tracking number, dates), or `null` for a pick-up. Absent from an older
+   * server.
+   */
+  readonly delivery?: DeliveryView | null;
   readonly timeline: readonly ApplicationTimelineEvent[];
   readonly documents: readonly ApplicationDocumentRow[];
   /**
@@ -898,7 +913,8 @@ export class StaffApplicationsApi {
  * queue. Mirrors ApplicationStore's own rule so the two paths cannot disagree.
  */
 function releaseStatusFor(status: ApplicationLifecycleStatus): PermitReleaseStatus {
-  if (status === 'Released' || status === 'Completed') return 'Released';
+  // Out for Delivery (migration 070): the permit has left the office, with a courier.
+  if (status === 'Released' || status === 'Completed' || status === 'Out for Delivery') return 'Released';
   if (status === 'Ready for Release') return 'Ready for Release';
   return 'Not Ready';
 }
@@ -942,7 +958,7 @@ function toRecord(row: QueueRow): ApplicationRecord {
   // There the two ends genuinely disagree (internal keys vs published names), so
   // an unnameable permit is a NORMAL state a row can be in, and the record
   // carries `null` for it. Here the vocabularies MATCH: the service's own
-  // `LIFECYCLE_STATUSES` is these same 19 names in this order. An unrecognised
+  // `LIFECYCLE_STATUSES` is these same 20 names in this order. An unrecognised
   // status is therefore not a normal state — it means this portal is older than
   // the service, and every row of that status is affected, not one.
   //
@@ -1013,5 +1029,8 @@ function toRecord(row: QueueRow): ApplicationRecord {
     assessedAmountCentavos: row.assessedAmountCentavos,
     version: row.version,
     imported: row.imported ?? null,
+    // Pick-up unless the server says otherwise: an older server knows no other way.
+    receiveBy: row.receiveBy === 'delivery' ? 'delivery' : 'pickup',
+    delivery: row.delivery ?? null,
   });
 }

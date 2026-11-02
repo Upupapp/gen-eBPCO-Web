@@ -89,6 +89,7 @@ export function lifecyclePillClass(status: string): string {
     case 'Approved':
     case 'Permit Generated':
     case 'Ready for Release':
+    case 'Out for Delivery':
     case 'Released':
     case 'Completed':
       return 'approved';

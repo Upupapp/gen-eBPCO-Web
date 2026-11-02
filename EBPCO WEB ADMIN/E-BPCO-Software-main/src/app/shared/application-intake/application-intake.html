@@ -686,6 +686,51 @@
               <span class="field-error">Description or scope of work is required.</span>
             }
           </label>
+
+          <!-- Migration 070: optional; Pick up unless the applicant asks for delivery. -->
+          <fieldset class="field span-2 choice-group" id="intake-receive-by">
+            <legend class="field-label">How will the applicant receive the permit?</legend>
+            <div class="choice-row">
+              <label class="choice" [class.selected]="receiveBy === 'pickup'">
+                <input
+                  id="intake-receive-pickup"
+                  type="radio"
+                  name="receiveBy"
+                  value="pickup"
+                  [(ngModel)]="receiveBy"
+                  (ngModelChange)="onReceiveByChange()"
+                />
+                <span class="choice-text">
+                  <strong>Pick up at the office</strong>
+                  <small>Claimed at the issuing office when it is ready.</small>
+                </span>
+              </label>
+              <label class="choice" [class.selected]="receiveBy === 'delivery'">
+                <input
+                  id="intake-receive-delivery"
+                  type="radio"
+                  name="receiveBy"
+                  value="delivery"
+                  [(ngModel)]="receiveBy"
+                  (ngModelChange)="onReceiveByChange()"
+                />
+                <span class="choice-text">
+                  <strong>Delivery by courier</strong>
+                  <small>{{ deliveryFeeNote }}</small>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+          @if (receiveBy === 'delivery') {
+            <div class="field span-2">
+              <span class="field-hint">Filled in from the applicant’s details above. Change anything the applicant asks.</span>
+              <app-delivery-address-form
+                [address]="deliveryAddress"
+                idPrefix="intake-delivery"
+                [showErrors]="showStepErrors()"
+              />
+            </div>
+          }
         </div>
       }
 
@@ -935,6 +980,17 @@
               <div class="span-2">
                 <dt>Scope of Work</dt>
                 <dd>{{ applicationInfo.scopeDescription || '—' }}</dd>
+              </div>
+              <div class="span-2">
+                <dt>Receive By</dt>
+                <dd id="intake-review-receive-by">
+                  @if (receiveBy === 'delivery') {
+                    Delivery by courier to {{ deliveryAddress.recipientName || '—' }}
+                    ({{ deliveryAddress.recipientMobile || '—' }}), {{ deliveryAddressLine() }}
+                  } @else {
+                    Pick up at the office
+                  }
+                </dd>
               </div>
             </dl>
           </section>

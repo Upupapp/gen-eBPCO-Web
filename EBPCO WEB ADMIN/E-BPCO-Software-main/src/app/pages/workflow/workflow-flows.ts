@@ -279,15 +279,40 @@ function buildReleasingSection(b: FlowBuilder, includeStart: boolean, entry?: Fl
   } else {
     genPdf = b.process('Generate Permit PDF', 'System');
   }
-  const markReleased = b.process('Mark as Released', 'Web');
-  const receiveNotif = b.process('Receive Notification', 'Mobile');
-  const claimPermit = b.process('Claim Permit', 'External');
-  const end = b.end('END: Application Completed');
+  // Migration 070: the applicant chose, when applying, to pick it up or to
+  // have it delivered by courier at their own expense. Pick-up is the release
+  // as it always was; a delivery is sent with its tracking number and closed
+  // by the applicant's own confirmation.
+  const howReceived = b.decision('Pick Up or Delivery?');
+  b.linkDown(genPdf, howReceived);
 
-  b.linkDown(genPdf, markReleased);
+  const rowY = (): number => b.cursor;
+  const nextRow = (y: number): void => b.setCursor(y + 110 + ROW_GAP);
+
+  let y = rowY();
+  const markReleased = b.process('Mark as Released', 'Web', { cx: LEFT, y });
+  const sendCourier = b.process('Send by Courier', 'Web', { cx: RIGHT, y });
+  b.linkDown(howReceived, markReleased, 'gray', 'PICK UP');
+  b.linkDown(howReceived, sendCourier, 'blue', 'DELIVERY');
+  nextRow(y);
+
+  y = rowY();
+  const receiveNotif = b.process('Receive Notification', 'Mobile', { cx: LEFT, y });
+  const outForDelivery = b.process('Out for Delivery: Tracked', 'Mobile', { cx: RIGHT, y });
   b.linkDown(markReleased, receiveNotif);
+  b.linkDown(sendCourier, outForDelivery, 'blue');
+  nextRow(y);
+
+  y = rowY();
+  const claimPermit = b.process('Claim Permit', 'External', { cx: LEFT, y });
+  const confirmReceipt = b.process('Applicant Confirms Receipt', 'Mobile', { cx: RIGHT, y });
   b.linkDown(receiveNotif, claimPermit);
+  b.linkDown(outForDelivery, confirmReceipt, 'blue');
+  nextRow(y);
+
+  const end = b.end('END: Application Completed');
   b.linkDown(claimPermit, end);
+  b.linkDown(confirmReceipt, end, 'blue');
 
   return { first: start ?? genPdf, last: end };
 }

@@ -10,6 +10,12 @@ import { API_BASE_URL } from '../../core/api/api.config';
 import { StaffRole } from '../../core/session/permissions';
 import { RequirementsApi } from '../../core/api/requirements.api';
 import { RequirementsConfigStore } from '../../core/domain/requirements-config-store';
+import { QueueLoader } from '../../core/domain/queue-loader';
+import { StaffApplicationsApi } from '../../core/api/staff-applications.api';
+import { PermitDeliveryApi } from '../../core/api/permit-delivery.api';
+import { DeliveryView, formatDay, manilaToday } from '../../core/domain/delivery.model';
+import { ApplicationRecord, withProjectedFields } from '../../core/domain/application.model';
+import { ApplicationLifecycleStatus } from '../../core/domain/status.model';
 
 /**
  * Releasing a permit.
@@ -269,5 +275,231 @@ describe('Permit Types — who may apply', () => {
   it('shows nothing to change from an older server that does not say who may apply', async () => {
     const { c } = await open('Administrator');
     expect(c.showWhoMayApply()).toBe(false);
+  });
+});
+
+/**
+ * Delivery by courier (server migration 070). The applicant chose delivery:
+ * the releasing officer sends it by courier with the tracking number the
+ * applicant follows, records that it arrived or came back, and closes one the
+ * applicant never confirmed — only once they have had seven days to.
+ */
+describe('Permit release — delivery by courier', () => {
+  type Call = { act: string; id: string; body: unknown };
+  let calls: Call[];
+  let fullRecords: Record<string, DeliveryView | null>;
+
+  type DeliveryTestable = {
+    rows(): { id: string; receiveBy: string; permitStage: string }[];
+    openDetail(row: unknown): void;
+    canSendByCourier(row: unknown): boolean;
+    requestDispatch(row: unknown): void;
+    dispatchTarget(): unknown;
+    dispatchError(): string;
+    dispatchCourier: string;
+    dispatchOtherCourier: string;
+    dispatchTracking: string;
+    confirmDispatch(): Promise<void>;
+    requestMarkDelivered(row: unknown): void;
+    confirmMarkDelivered(): Promise<void>;
+    deliveredProof: string;
+    requestMarkReturned(row: unknown): void;
+    returnedClaimLocation: string;
+    returnedOfficeHours: string;
+    requestCloseDelivery(row: unknown): void;
+    closeTarget(): unknown;
+    closeNote: string;
+    confirmCloseDelivery(): Promise<void>;
+    requestRelease(row: unknown): void;
+  };
+
+  const summary = (status: string) => ({
+    status,
+    courier: status === 'requested' ? null : 'LBC Express',
+    trackingNumber: status === 'requested' ? null : '1234 5678 90',
+    city: 'Castilla',
+    province: 'Sorsogon',
+  });
+
+  const full = (over: Partial<DeliveryView>): DeliveryView => ({
+    recipientName: 'Juan Dela Cruz', recipientMobile: '09171234567', addressLine: 'Purok 2, Rizal St.',
+    barangay: 'Poblacion', city: 'Castilla', province: 'Sorsogon', postalCode: null, landmark: 'Blue gate',
+    status: 'requested', requestedAt: '2026-11-01T01:00:00.000Z', courier: null, trackingNumber: null, sentOn: null,
+    deliveredOn: null, proofReference: null, receivedAt: null, closedAt: null, closeNote: null, returnedAt: null,
+    returnReason: null, closableFrom: null, ...over,
+  });
+
+  function record(
+    id: string, lifecycleStatus: ApplicationLifecycleStatus, delivery: ReturnType<typeof summary> | null,
+  ): ApplicationRecord {
+    return withProjectedFields({
+      id, referenceNumber: `E-BPCO-2026-${id}`, businessId: '', businessName: 'Dela Cruz Bakery', applicantId: '',
+      applicant: 'Juan Dela Cruz', location: 'Castilla', permitType: 'Sign Permit', applicationAction: 'New',
+      officer: '—', dateSubmitted: '2026-10-01', dateValue: new Date('2026-10-01T00:00:00Z'), lifecycleStatus,
+      evaluationStage: null, evaluationResult: null, paymentStatus: 'Paid',
+      permitReleaseStatus: lifecycleStatus === 'Ready for Release' ? 'Ready for Release' : 'Not Ready',
+      assessedAmountCentavos: 10_000, receiveBy: delivery ? 'delivery' : 'pickup', delivery,
+    });
+  }
+
+  function open() {
+    calls = [];
+    fullRecords = {};
+    const answer = (id: string, act: string, body: unknown, delivery: DeliveryView, lifecycleStatus?: string) => {
+      calls.push({ act, id, body });
+      return { kind: 'done' as const, delivery, lifecycleStatus };
+    };
+    const fixture = mount('Releasing Officer', [
+      { provide: QueueLoader, useValue: { reload: async () => undefined, refresh: async () => undefined, loaded: () => true } },
+      {
+        provide: StaffApplicationsApi,
+        useValue: {
+          detail: async (id: string) => ({ kind: 'ok', detail: { delivery: fullRecords[id] ?? null, permit: null, release: null } }),
+          transition: async () => ({ kind: 'done', status: '', version: 1 }),
+        },
+      },
+      {
+        provide: PermitDeliveryApi,
+        useValue: {
+          dispatch: async (id: string, body: unknown) =>
+            answer(id, 'dispatch', body, full({ status: 'out-for-delivery' }), 'Out for Delivery'),
+          markDelivered: async (id: string, body: unknown) =>
+            answer(id, 'delivered', body, full({ status: 'delivered', closableFrom: '2026-11-10' })),
+          close: async (id: string, note: string) => answer(id, 'close', { note }, full({ status: 'closed' }), 'Completed'),
+          returned: async (id: string, body: unknown) =>
+            answer(id, 'returned', body, full({ status: 'returned' }), 'Ready for Release'),
+        },
+      },
+    ]);
+    TestBed.inject(ApplicationStore).replaceApplications([
+      record('000001', 'Permit Generated', summary('requested')),
+      record('000002', 'Ready for Release', null),
+      record('000003', 'Out for Delivery', summary('out-for-delivery')),
+      record('000004', 'Out for Delivery', summary('delivered')),
+      record('000005', 'Ready for Release', summary('requested')),
+    ]);
+    fixture.detectChanges();
+    const c = fixture.componentInstance as unknown as DeliveryTestable;
+    const row = (id: string) => c.rows().find((r) => r.id === id)!;
+    return { fixture, c, row };
+  }
+
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('shows how each permit is received in the queue: Pick up, or Delivery and the city', () => {
+    const { fixture } = open();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('RECEIVE BY');
+    const cells = [...el.querySelectorAll('.receive-by')].map((cell) => cell.textContent?.trim());
+    expect(cells).toContain('Delivery · Castilla');
+    expect(cells).toContain('Pick up');
+  });
+
+  it('sends a delivery by courier without a release preparation, recording the courier typed after Other', async () => {
+    const { c, row } = open();
+    expect(c.canSendByCourier(row('000001'))).toBe(true);
+    c.requestDispatch(row('000001'));
+    c.dispatchCourier = 'Other';
+    c.dispatchOtherCourier = ' Entrego ';
+    c.dispatchTracking = 'EN-0001';
+    await c.confirmDispatch();
+
+    expect(calls).toEqual([
+      { act: 'dispatch', id: '000001', body: { courier: 'Entrego', trackingNumber: 'EN-0001', sentOn: manilaToday() } },
+    ]);
+    expect(c.dispatchTarget()).toBeNull();
+  });
+
+  it('will not send without a tracking number: the applicant follows the parcel with it', async () => {
+    const { c, row } = open();
+    c.requestDispatch(row('000001'));
+    c.dispatchTracking = '  ';
+    await c.confirmDispatch();
+    expect(calls).toEqual([]);
+    expect(c.dispatchError()).toContain('tracking number');
+  });
+
+  it('changes nothing for a pick-up application', async () => {
+    const { c, row, fixture } = open();
+    expect(c.canSendByCourier(row('000002'))).toBe(false);
+    c.requestDispatch(row('000002'));
+    expect(c.dispatchTarget()).toBeNull();
+    c.openDetail(row('000002'));
+    await settle();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('#delivery-card')).toBeNull();
+    expect(el.querySelector('#send-by-courier-btn')).toBeNull();
+  });
+
+  it('shows the delivery panel with the recipient, address and timeline, and Send by courier', async () => {
+    const { c, row, fixture } = open();
+    fullRecords['000001'] = full({});
+    c.openDetail(row('000001'));
+    await settle();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('#delivery-recipient')?.textContent).toContain('Juan Dela Cruz');
+    expect(el.querySelector('#delivery-mobile')?.textContent).toContain('09171234567');
+    expect(el.querySelector('#delivery-address')?.textContent)
+      .toContain('Purok 2, Rizal St., Barangay Poblacion, Castilla, Sorsogon');
+    expect(el.querySelector('#delivery-landmark')?.textContent).toContain('Blue gate');
+    expect(el.querySelector('#delivery-timeline')?.textContent).toContain('Delivery requested');
+    expect(el.querySelector('#send-by-courier-btn')?.textContent).toContain('Send by courier');
+  });
+
+  it('records the delivery with its optional proof reference', async () => {
+    const { c, row } = open();
+    c.requestMarkDelivered(row('000003'));
+    c.deliveredProof = 'POD 55012';
+    await c.confirmMarkDelivered();
+    expect(calls).toEqual([
+      { act: 'delivered', id: '000003', body: { deliveredOn: manilaToday(), proofReference: 'POD 55012' } },
+    ]);
+  });
+
+  it('keeps Close delivery disabled until the applicant has had their seven days, and says until when', async () => {
+    const { c, row, fixture } = open();
+    fullRecords['000004'] = full({ status: 'delivered', sentOn: '2099-01-01', deliveredOn: '2099-01-02', closableFrom: '2099-01-09' });
+    c.openDetail(row('000004'));
+    await settle();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector<HTMLButtonElement>('#close-delivery-btn')?.disabled).toBe(true);
+    expect(el.querySelector('#close-delivery-hint')?.textContent?.trim())
+      .toBe(`The applicant has until ${formatDay('2099-01-09')} to confirm.`);
+    c.requestCloseDelivery(row('000004'));
+    expect(c.closeTarget()).toBeNull();
+  });
+
+  it('closes it from the courier’s proof once the date has come', async () => {
+    const { c, row, fixture } = open();
+    fullRecords['000004'] = full({
+      status: 'delivered', sentOn: '2026-10-01', deliveredOn: '2026-10-02', closableFrom: '2026-10-09', proofReference: 'POD 7',
+    });
+    c.openDetail(row('000004'));
+    await settle();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('#close-delivery-btn')?.disabled)
+      .toBe(false);
+    c.requestCloseDelivery(row('000004'));
+    expect(c.closeNote).toContain('POD 7');
+    await c.confirmCloseDelivery();
+    expect(calls).toEqual([{ act: 'close', id: '000004', body: { note: 'Courier’s proof of delivery: POD 7' } }]);
+  });
+
+  it('fills in where to claim a returned permit from the issuing office', () => {
+    const { c, row } = open();
+    c.requestMarkReturned(row('000003'));
+    expect(c.returnedClaimLocation).toBe('Office of the Municipal Engineer / Building Official');
+    expect(c.returnedOfficeHours).toBe('Monday–Friday, 8:00 AM–5:00 PM');
+  });
+
+  it('warns at the counter that releasing a permit the applicant asked to have delivered cancels the delivery', () => {
+    const { c, row, fixture } = open();
+    c.requestRelease(row('000005'));
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('#release-delivery-warning')?.textContent?.trim())
+      .toBe('The applicant asked for delivery to Castilla. Releasing it here cancels that.');
   });
 });

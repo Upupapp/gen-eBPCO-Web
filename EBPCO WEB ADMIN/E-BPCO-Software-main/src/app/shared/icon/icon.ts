@@ -232,6 +232,13 @@ const ICONS: Record<string, Shape[]> = {
     { tag: 'path', d: 'M4 12h15.5' },
     { tag: 'path', d: 'm14 6.5 5.5 5.5-5.5 5.5' },
   ],
+  // Permit delivery by courier (migration 070).
+  truck: [
+    { tag: 'path', d: 'M2.5 6.5h11v9.5h-11z' },
+    { tag: 'path', d: 'M13.5 9.5h4l3 3.2v3.3h-7' },
+    { tag: 'circle', cx: 6.5, cy: 17.5, r: 1.8 },
+    { tag: 'circle', cx: 17, cy: 17.5, r: 1.8 },
+  ],
   image: [
     { tag: 'rect', x: 3.5, y: 4.5, width: 17, height: 15, rx: 1.4 },
     { tag: 'circle', cx: 9, cy: 10, r: 1.6 },

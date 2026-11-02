@@ -1,0 +1,123 @@
+<div class="field-grid delivery-address-form" [id]="idPrefix() + '-address-form'">
+  <label class="field">
+    <span class="field-label"
+      >Recipient&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
+    >
+    <input
+      [id]="idPrefix() + '-recipient'"
+      type="text"
+      required
+      aria-required="true"
+      maxlength="160"
+      [(ngModel)]="a.recipientName"
+      placeholder="Who receives it at the door"
+      appCapitalizeName
+    />
+  </label>
+  <label class="field">
+    <span class="field-label"
+      >Mobile Number&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
+    >
+    <input
+      #mobileInput
+      [id]="idPrefix() + '-mobile'"
+      type="text"
+      inputmode="numeric"
+      maxlength="11"
+      required
+      aria-required="true"
+      [ngModel]="a.recipientMobile"
+      (ngModelChange)="onMobileInput($event, mobileInput)"
+      placeholder="09171234567"
+    />
+    <span class="field-hint">The courier calls this number.</span>
+  </label>
+  <label class="field span-2">
+    <span class="field-label"
+      >House No. / Street / Purok&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
+    >
+    <input
+      [id]="idPrefix() + '-address-line'"
+      type="text"
+      required
+      aria-required="true"
+      maxlength="300"
+      [(ngModel)]="a.addressLine"
+      placeholder="Purok 1, Street/Sitio"
+    />
+  </label>
+  <label class="field">
+    <span class="field-label"
+      >Barangay&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
+    >
+    <input
+      [id]="idPrefix() + '-barangay'"
+      type="text"
+      required
+      aria-required="true"
+      maxlength="120"
+      [attr.list]="idPrefix() + '-barangays'"
+      [(ngModel)]="a.barangay"
+      placeholder="Barangay"
+    />
+    <datalist [id]="idPrefix() + '-barangays'">
+      @for (b of barangays; track b) {
+        <option [value]="b"></option>
+      }
+    </datalist>
+  </label>
+  <label class="field">
+    <span class="field-label"
+      >City / Municipality&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
+    >
+    <input
+      [id]="idPrefix() + '-city'"
+      type="text"
+      required
+      aria-required="true"
+      maxlength="120"
+      [(ngModel)]="a.city"
+      placeholder="Castilla"
+    />
+  </label>
+  <label class="field">
+    <span class="field-label"
+      >Province&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
+    >
+    <input
+      [id]="idPrefix() + '-province'"
+      type="text"
+      required
+      aria-required="true"
+      maxlength="120"
+      [(ngModel)]="a.province"
+      placeholder="Sorsogon"
+    />
+  </label>
+  <label class="field">
+    <span class="field-label">ZIP Code&nbsp;<span class="field-meta-inline">(optional)</span></span>
+    <input
+      #postalInput
+      [id]="idPrefix() + '-postal'"
+      type="text"
+      inputmode="numeric"
+      maxlength="4"
+      [ngModel]="a.postalCode"
+      (ngModelChange)="onPostalInput($event, postalInput)"
+      placeholder="4713"
+    />
+  </label>
+  <label class="field span-2">
+    <span class="field-label">Landmark&nbsp;<span class="field-meta-inline">(optional)</span></span>
+    <input
+      [id]="idPrefix() + '-landmark'"
+      type="text"
+      maxlength="300"
+      [(ngModel)]="a.landmark"
+      placeholder="e.g. Across the barangay hall, blue gate"
+    />
+  </label>
+  @if (showErrors() && problem(); as message) {
+    <p class="field-error span-2" role="alert" [id]="idPrefix() + '-error'">{{ message }}</p>
+  }
+</div>

@@ -9,6 +9,7 @@ import {
 } from '../../core/api/staff-applications.api';
 import { CASTILLA_BARANGAYS } from '../../core/domain/castilla-barangays';
 import { RequirementsApi } from '../../core/api/requirements.api';
+import { DeliveryChoice, PermitDeliveryApi } from '../../core/api/permit-delivery.api';
 
 /**
  * Fills Step 1 the way an officer would, INCLUDING the email code: the step
@@ -814,5 +815,121 @@ describe('ApplicationIntake — who may apply for the chosen permit type', () =>
     expect(component.kindClosedReason('residential')).toBeNull();
     expect(component.kindClosedReason('business')).toBeNull();
     expect(component.applyingAs).toBe('residential');
+  });
+});
+
+/**
+ * How the applicant receives the permit (server migration 070): Pick up by
+ * default, or Delivery to an address filled in from the applicant's own
+ * details — sent with `PUT /staff/applications/:id/delivery` once filed.
+ */
+describe('ApplicationIntake — how the applicant receives the permit', () => {
+  let component: any;
+  let fixture: ReturnType<typeof TestBed.createComponent<ApplicationIntake>>;
+  let chosen: { applicationId: string; choice: DeliveryChoice }[];
+
+  function record(): ApplicationRecord {
+    return withProjectedFields({
+      id: 'APP-7', referenceNumber: 'E-BPCO-2026-000107', businessId: '', businessName: 'Dela Cruz Sari-Sari Store',
+      applicantId: 'APL-7', applicant: 'Juan Dela Cruz', location: 'Castilla', permitType: 'Building Permit',
+      applicationAction: 'New', officer: '—', dateSubmitted: '2026-11-03', dateValue: new Date(),
+      lifecycleStatus: 'Submitted', evaluationStage: null, evaluationResult: null, paymentStatus: 'Not Yet Available',
+      permitReleaseStatus: 'Not Ready', assessedAmountCentavos: null,
+    });
+  }
+
+  function mount(): void {
+    chosen = [];
+    TestBed.configureTestingModule({
+      imports: [ApplicationIntake],
+      providers: [
+        {
+          provide: StaffApplicationsApi,
+          useValue: {
+            fileOnBehalf: () => Promise.resolve({
+              kind: 'done', applicationId: 'APP-7', referenceNumber: 'E-BPCO-2026-000107', applicantId: 'APL-7',
+            }),
+            attachDocument: () => Promise.resolve({ kind: 'done', documentId: 'DOC-1' }),
+            page: () => Promise.resolve({ rows: [record()], nextCursor: null }),
+          },
+        },
+        {
+          provide: PermitDeliveryApi,
+          useValue: {
+            choose: (applicationId: string, choice: DeliveryChoice) => {
+              chosen.push({ applicationId, choice });
+              return Promise.resolve({ kind: 'done', receiveBy: choice.receiveBy, delivery: null });
+            },
+          },
+        },
+      ],
+    });
+    fixture = TestBed.createComponent(ApplicationIntake);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    fillApplicant(component);
+    component.next();
+    fillBusiness(component);
+    component.next();
+    fillApplication(component, 'Building Permit');
+  }
+
+  function toReview(): void {
+    component.next();
+    attachAllRequiredDocuments(component);
+    component.next();
+    expect(component.currentStep()).toBe('review');
+  }
+
+  it('asks it on the Application step, Pick up by default, and sends nothing for a pick-up', async () => {
+    mount();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('#intake-receive-by')?.textContent).toContain('How will the applicant receive the permit?');
+    expect(component.receiveBy).toBe('pickup');
+
+    toReview();
+    await component.submit();
+    expect(chosen).toEqual([]);
+  });
+
+  it('fills a delivery in from the applicant’s details, and will not go on with an address the courier cannot use', () => {
+    mount();
+    component.receiveBy = 'delivery';
+    component.onReceiveByChange();
+    expect(component.deliveryAddress).toMatchObject({
+      recipientName: 'Juan Dela Cruz',
+      recipientMobile: '09171234567',
+      addressLine: 'Purok 1, Rizal Street',
+      barangay: CASTILLA_BARANGAYS[0],
+      city: 'Castilla',
+      province: 'Sorsogon',
+    });
+
+    component.deliveryAddress.recipientMobile = '0917';
+    component.next();
+    expect(component.currentStep()).toBe('application');
+    expect(component.currentStepErrors())
+      .toContain('Delivery address: Give a mobile number the courier can call (09XXXXXXXXX).');
+  });
+
+  it('sends the delivery address once the application is filed', async () => {
+    mount();
+    component.receiveBy = 'delivery';
+    component.onReceiveByChange();
+    component.deliveryAddress.landmark = 'Blue gate';
+    toReview();
+    await component.submit();
+
+    expect(chosen).toEqual([{
+      applicationId: 'APP-7',
+      choice: {
+        receiveBy: 'delivery',
+        address: {
+          recipientName: 'Juan Dela Cruz', recipientMobile: '09171234567', addressLine: 'Purok 1, Rizal Street',
+          barangay: CASTILLA_BARANGAYS[0], city: 'Castilla', province: 'Sorsogon', landmark: 'Blue gate',
+        },
+      },
+    }]);
   });
 });

@@ -252,7 +252,7 @@
                 @if (row.lifecycleStatus === 'Draft') {
                   <span class="status-pill info">Draft</span>
                 } @else {
-                  <span class="status-pill" [class]="row.status.toLowerCase().replace(/\s+/g, '-')">{{
+                  <span class="status-pill" [class]="pillClass(row)">{{
                     pillLabel(row)
                   }}</span>
                 }
@@ -539,7 +539,7 @@
         @if (detail.meta.referenceNumber) {
           <p class="applicant-reference">{{ detail.meta.referenceNumber }}</p>
         }
-        <span class="status-pill" [class]="detail.row.status.toLowerCase().replace(/\s+/g, '-')">{{
+        <span class="status-pill" [class]="pillClass(detail.row)">{{
           pillLabel(detail.row)
         }}</span>
 
@@ -575,6 +575,11 @@
           <div>
             <dt>Type :</dt>
             <dd>{{ detail.row.type }}</dd>
+          </div>
+          <!-- Migration 070: picked up at the office, or delivered by courier. -->
+          <div>
+            <dt>Receive by :</dt>
+            <dd id="application-receive-by">{{ receiveByText() }}</dd>
           </div>
           <div>
             <dt>Email :</dt>
@@ -1067,6 +1072,29 @@
 
           @case ('permit') {
             <h2>Permit Result</h2>
+            <!-- Migration 070: how the applicant receives it, and where a delivery stands. -->
+            <div class="receive-by-panel">
+              <app-delivery-card
+                [framed]="true"
+                [receiveBy]="selectedReceiveBy()"
+                [delivery]="selectedDelivery()"
+                [city]="detail.row.delivery?.city ?? null"
+              >
+                @if (canChangeReceiveBy()) {
+                  <div class="receive-by-actions">
+                    <button
+                      type="button"
+                      class="btn-outline"
+                      id="change-receive-by-btn"
+                      (click)="changeReceiveByOpen.set(true)"
+                    >
+                      <app-icon name="edit" [size]="14" />
+                      Change how it is received
+                    </button>
+                  </div>
+                }
+              </app-delivery-card>
+            </div>
             @if (permitResult(); as permit) {
               <div class="permit-result-panel" [class.released]="releaseResult()">
                 <span class="status-pill approved">
@@ -1299,7 +1327,7 @@
     <div class="info-header-text">
       <div class="info-header-title-row">
         <h2>{{ detail.row.applicant }}</h2>
-        <span class="status-pill" [class]="detail.row.status.toLowerCase().replace(/\s+/g, '-')">{{
+        <span class="status-pill" [class]="pillClass(detail.row)">{{
           pillLabel(detail.row)
         }}</span>
       </div>
@@ -1637,6 +1665,23 @@
     [applicationId]="row.id"
     [kind]="docPreviewKind()"
     (closed)="closeDocumentPreviewModal()"
+  />
+}
+
+<!--
+  Migration 070: "Change how it is received". At the top level with the other
+  modals: inside the animated tab card, a fixed backdrop would be placed
+  against the card rather than the window.
+-->
+@if (changeReceiveByOpen() && selectedRow(); as row) {
+  <app-delivery-choice-dialog
+    [applicationId]="row.id"
+    [subtitle]="receiveBySubtitle()"
+    [receiveBy]="selectedReceiveBy()"
+    [delivery]="selectedDelivery()"
+    [prefill]="receiveByPrefill()"
+    (saved)="onReceiveBySaved($event)"
+    (cancelled)="changeReceiveByOpen.set(false)"
   />
 }
 

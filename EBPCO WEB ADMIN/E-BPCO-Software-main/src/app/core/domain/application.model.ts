@@ -9,6 +9,7 @@ import {
   coarseStatus,
 } from './status.model';
 import { ApplicationAction, PermitType } from './permit.model';
+import { DeliverySummary, ReceiveBy } from './delivery.model';
 
 // Re-exported so existing imports of `AppStatus`/`ApplicationRecord` from
 // this file keep working through the migration.
@@ -185,6 +186,14 @@ export interface ApplicationRecord {
   version?: number;
   /** Set on a record imported from before eBPCO (migration 069); null or absent on everything filed in eBPCO. */
   imported?: ImportedMark | null;
+  /**
+   * Migration 070: picked up at the office, or delivered by courier. Absent on
+   * local-demo rows and from an older server, which every screen reads as
+   * pick-up — the only way a permit went out before.
+   */
+  receiveBy?: ReceiveBy;
+  /** For a delivery, where it stands (status, courier, tracking number, city); null for a pick-up. */
+  delivery?: DeliverySummary | null;
 }
 
 /** Builds the two migration-bridge fields from the rest of a record — used by the store on every create/update so `type`/`status` never drift. */

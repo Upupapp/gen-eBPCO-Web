@@ -350,6 +350,9 @@ export class ApplicationStore {
     'Approved',
     'Permit Generated',
     'Ready for Release',
+    // Migration 070: with the courier — the office's work is done, so it
+    // counts with the released side, never as pending work.
+    'Out for Delivery',
     'Released',
     'Completed',
   ];
@@ -645,6 +648,7 @@ export class ApplicationStore {
       'Approved',
       'Permit Generated',
       'Ready for Release',
+      'Out for Delivery',
       'Released',
       'Completed',
       'Expired',

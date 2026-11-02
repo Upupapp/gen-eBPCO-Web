@@ -264,7 +264,7 @@ export class Dashboard {
   // 100 regardless of how many real applications existed) — now a real
   // partition of every non-terminal application's lifecycleStatus:
   // 'Under Evaluation' -> For Evaluation, the coarse "Approved" bucket
-  // (Approved/Permit Generated/Ready for Release/Released/Completed) ->
+  // (Approved/Permit Generated/Ready for Release/Out for Delivery/Released/Completed) ->
   // Approved, 'Revision Required' -> Return, everything else still in
   // the pipeline (Draft/Submitted/Received/Document Verification/
   // Assessed/payment sub-statuses/For Approval) -> Pending. Rejected/
@@ -310,7 +310,7 @@ export class Dashboard {
   // Application: 50", "Approved Application: 500") regardless of how many
   // real applications existed. "New" reads the single, unambiguous
   // just-filed status; "Approved" reuses the same coarse-Approved bucket
-  // (Approved/Permit Generated/Ready for Release/Released/Completed)
+  // (Approved/Permit Generated/Ready for Release/Out for Delivery/Released/Completed)
   // already used for the status donut above, for one consistent
   // definition of "approved" across this page.
   protected readonly newApplicationCount = computed(

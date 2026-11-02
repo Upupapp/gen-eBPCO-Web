@@ -31,6 +31,9 @@ export type ApplicationLifecycleStatus =
   | 'Approved'
   | 'Permit Generated'
   | 'Ready for Release'
+  // Migration 070: handed to a courier, off the numbered happy path (the
+  // citizen asked for delivery instead of picking it up).
+  | 'Out for Delivery'
   | 'Released'
   | 'Completed'
   | 'Rejected'
@@ -45,7 +48,7 @@ const ALL_LIFECYCLE_STATUSES: ReadonlySet<ApplicationLifecycleStatus> = new Set(
   'Draft', 'Submitted', 'Received', 'Document Verification', 'Under Evaluation',
   'Revision Required', 'Assessed', 'Payment Submitted', 'Payment Under Verification',
   'Payment Verified', 'For Approval', 'Approved', 'Permit Generated',
-  'Ready for Release', 'Released', 'Completed', 'Rejected', 'Cancelled', 'Expired',
+  'Ready for Release', 'Out for Delivery', 'Released', 'Completed', 'Rejected', 'Cancelled', 'Expired',
 ]);
 
 /**
@@ -54,8 +57,10 @@ const ALL_LIFECYCLE_STATUSES: ReadonlySet<ApplicationLifecycleStatus> = new Set(
  * a typed field.
  *
  * Unlike the permit vocabulary the two ends agree here — the service's own
- * `LIFECYCLE_STATUSES` is these same 19 names in this same order — so this
- * guards against DRIFT rather than a standing mismatch. An unknown status used
+ * `LIFECYCLE_STATUSES` is these same 20 names in this same order (19 until
+ * migration 070 added Out for Delivery, which an older portal refused, failing
+ * the whole queue load) — so this guards against DRIFT rather than a standing
+ * mismatch. An unknown status used
  * to coerce silently: `coarseStatus` falls through to 'Under Review', so a
  * status this portal had never heard of was displayed as a claim about where
  * the application stands.
@@ -116,8 +121,15 @@ export const VALID_TRANSITIONS: Record<ApplicationLifecycleStatus, ApplicationLi
   'Payment Verified': ['For Approval'],
   'For Approval': ['Approved', 'Revision Required', 'Rejected'],
   Approved: ['Permit Generated'],
-  'Permit Generated': ['Ready for Release'],
-  'Ready for Release': ['Released'],
+  // Migration 070: a permit the applicant asked to have delivered goes to the
+  // courier from either side of the release preparation, and from there is
+  // confirmed by the applicant (Completed), closed by the office from the
+  // courier's proof (Released, then Completed), or comes back (Ready for
+  // Release). Only the delivery actions on Permit Release make these moves;
+  // the Applications Action menu offers none of them.
+  'Permit Generated': ['Ready for Release', 'Out for Delivery'],
+  'Ready for Release': ['Released', 'Out for Delivery'],
+  'Out for Delivery': ['Completed', 'Released', 'Ready for Release'],
   Released: ['Completed'],
   Completed: [],
   // "Unarchive" (the Archive screen's own action, and the Applications
@@ -157,6 +169,7 @@ export const LIFECYCLE_TO_MOBILE_LABEL: Record<ApplicationLifecycleStatus, strin
   Approved: 'Approved',
   'Permit Generated': 'Approved',
   'Ready for Release': 'Ready for Release',
+  'Out for Delivery': 'Ready for Release',
   Released: 'Ready for Release',
   Completed: 'Ready for Release',
   Rejected: 'Rejected',
@@ -175,6 +188,7 @@ export function coarseStatus(status: ApplicationLifecycleStatus): CoarseStatus {
     status === 'Approved' ||
     status === 'Permit Generated' ||
     status === 'Ready for Release' ||
+    status === 'Out for Delivery' ||
     status === 'Released' ||
     status === 'Completed'
   ) {

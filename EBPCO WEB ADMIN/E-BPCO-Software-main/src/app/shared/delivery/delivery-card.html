@@ -1,0 +1,75 @@
+<section class="delivery-card" id="delivery-card" [class.is-framed]="framed()" aria-labelledby="delivery-card-title">
+  <header class="delivery-card-head">
+    <span class="delivery-card-icon" [class.is-delivery]="isDelivery()">
+      <app-icon [name]="isDelivery() ? 'truck' : 'building'" [size]="18" />
+    </span>
+    <div class="delivery-card-heading">
+      <span class="delivery-card-caption">Receive By</span>
+      <h3 id="delivery-card-title">{{ isDelivery() ? 'Delivery by courier' : 'Pick up at the office' }}</h3>
+    </div>
+    @if (delivery(); as d) {
+      <span class="status-pill" [class]="tone(d.status)" id="delivery-status">{{ label(d.status) }}</span>
+    }
+  </header>
+
+  @if (!isDelivery()) {
+    <p class="delivery-note">The applicant claims the permit at the issuing office when it is ready.</p>
+  } @else if (delivery(); as d) {
+    <dl class="delivery-fields">
+      <div>
+        <dt>Recipient</dt>
+        <dd id="delivery-recipient">{{ d.recipientName }}</dd>
+      </div>
+      <div>
+        <dt>Mobile</dt>
+        <dd id="delivery-mobile">{{ d.recipientMobile }}</dd>
+      </div>
+      <div class="wide">
+        <dt>Address</dt>
+        <dd id="delivery-address">{{ addressLine(d) }}</dd>
+      </div>
+      @if (d.landmark) {
+        <div class="wide">
+          <dt>Landmark</dt>
+          <dd id="delivery-landmark">{{ d.landmark }}</dd>
+        </div>
+      }
+      @if (d.courier) {
+        <div>
+          <dt>Courier</dt>
+          <dd id="delivery-courier">{{ d.courier }}</dd>
+        </div>
+        <div>
+          <dt>Tracking No.</dt>
+          <dd id="delivery-tracking">{{ d.trackingNumber }}</dd>
+        </div>
+      }
+    </dl>
+    <p class="delivery-note">
+      At the applicant's expense: they pay the courier when the permit arrives. The Municipality collects
+      nothing for it.
+    </p>
+
+    <h4 class="delivery-timeline-title">Delivery Timeline</h4>
+    <ol class="delivery-timeline" id="delivery-timeline">
+      @for (entry of timeline(); track entry.key) {
+        <li [attr.data-step]="entry.key">
+          <span class="delivery-timeline-dot" aria-hidden="true"></span>
+          <div class="delivery-timeline-text">
+            <strong>{{ entry.label }}</strong>
+            <span class="delivery-timeline-when">{{ entry.when }}</span>
+            @if (entry.detail) {
+              <span class="delivery-timeline-detail">{{ entry.detail }}</span>
+            }
+          </div>
+        </li>
+      }
+    </ol>
+  } @else {
+    <p class="delivery-note">
+      Delivery{{ city() ? ' to ' + city() : '' }} requested. Reading the address…
+    </p>
+  }
+
+  <ng-content />
+</section>

@@ -99,6 +99,7 @@
               <th>APPLICANT NAME</th>
               <th>LOCATION</th>
               <th>TYPE</th>
+              <th>RECEIVE BY</th>
               <th>APPROVAL STATUS</th>
               <th>PAYMENT STATUS</th>
               <th>PERMIT STATUS</th>
@@ -155,6 +156,15 @@
                 </td>
                 <td>{{ row.city }}</td>
                 <td>{{ row.type }}</td>
+                <!-- Migration 070: picked up at the office, or delivered by courier to a city. -->
+                <td>
+                  <span
+                    class="receive-by"
+                    [class.is-delivery]="row.receiveBy === 'delivery'"
+                    [attr.data-receive-by]="row.receiveBy"
+                    >{{ row.receiveByLabel }}</span
+                  >
+                </td>
                 <td>{{ row.approvalStatus }}</td>
                 <td>{{ row.paymentStatus }}</td>
                 <td>
@@ -197,12 +207,34 @@
                         <app-icon name="send" [size]="15" />
                       </button>
                     }
+                    @if (canSendByCourier(row)) {
+                      <button
+                        type="button"
+                        class="icon-btn deliver"
+                        [attr.aria-label]="'Send by courier for ' + row.id"
+                        title="Send by courier"
+                        (click)="requestDispatch(row)"
+                      >
+                        <app-icon name="truck" [size]="15" />
+                      </button>
+                    }
+                    @if (canMarkDelivered(row)) {
+                      <button
+                        type="button"
+                        class="icon-btn deliver"
+                        [attr.aria-label]="'Mark delivered for ' + row.id"
+                        title="Mark delivered"
+                        (click)="requestMarkDelivered(row)"
+                      >
+                        <app-icon name="check-circle" [size]="15" />
+                      </button>
+                    }
                   </div>
                 </td>
               </tr>
             } @empty {
               <tr class="table-empty-row">
-                <td colspan="9">No applications match your search.</td>
+                <td colspan="10">No applications match your search.</td>
               </tr>
             }
           </tbody>
@@ -246,6 +278,10 @@
             <div>
               <dt>Type :</dt>
               <dd>{{ row.type }}</dd>
+            </div>
+            <div>
+              <dt>Receive By :</dt>
+              <dd id="release-receive-by">{{ row.receiveByLabel }}</dd>
             </div>
             <div>
               <dt>Approval Status :</dt>
@@ -306,19 +342,22 @@
           class="release-status"
           [class.is-generated]="row.permitStage === 'Permit Generated'"
           [class.is-ready]="row.permitStage === 'Ready for Release'"
-          [class.is-released]="row.permitStage !== 'Permit Generated' && row.permitStage !== 'Ready for Release'"
+          [class.is-delivery]="row.permitStage === 'Out for Delivery'"
+          [class.is-released]="row.permitStage === 'Released' || row.permitStage === 'Completed'"
         >
           <span class="release-status-icon">
             <app-icon
-              [name]="row.permitStage === 'Permit Generated' ? 'clock' : row.permitStage === 'Ready for Release' ? 'file-check' : 'check-circle'"
+              [name]="row.permitStage === 'Permit Generated' ? 'clock' : row.permitStage === 'Ready for Release' ? 'file-check' : row.permitStage === 'Out for Delivery' ? 'truck' : 'check-circle'"
               [size]="18"
             />
           </span>
           <div class="release-status-text">
             <span class="release-status-label">Permit Status</span>
             <strong class="release-status-value">{{ row.permitStage }}</strong>
-            <p class="release-note">
-              @if (row.permitStage === 'Permit Generated') {
+            <p class="release-note" id="release-status-note">
+              @if (row.receiveBy === 'delivery' && deliveryNote(row)) {
+                {{ deliveryNote(row) }}
+              } @else if (row.permitStage === 'Permit Generated') {
                 Generated, and waiting for a release preparation (claim location and office hours)
                 before it can be released.
               } @else if (row.permitStage === 'Ready for Release') {
@@ -348,13 +387,32 @@
           <div class="release-action-group">
             <span class="release-action-caption">Next step</span>
             <div class="release-action-row">
+              <!--
+                Migration 070: a permit the applicant asked to have delivered
+                goes to the courier straight away, prepared or not. The
+                counter acts stay for an applicant who comes in after all.
+              -->
+              @if (canSendByCourier(row)) {
+                <button type="button" class="btn-primary" id="send-by-courier-btn" (click)="requestDispatch(row)">
+                  <app-icon name="truck" [size]="15" />
+                  Send by courier
+                </button>
+              }
               @if (row.permitStage === 'Permit Generated') {
-                <button type="button" class="btn-primary" (click)="requestPrepareRelease(row)">
+                <button
+                  type="button"
+                  [class]="canSendByCourier(row) ? 'btn-outline' : 'btn-primary'"
+                  (click)="requestPrepareRelease(row)"
+                >
                   <app-icon name="edit" [size]="15" />
                   Prepare Release
                 </button>
               } @else {
-                <button type="button" class="btn-primary" (click)="requestRelease(row)">
+                <button
+                  type="button"
+                  [class]="canSendByCourier(row) ? 'btn-outline' : 'btn-primary'"
+                  (click)="requestRelease(row)"
+                >
                   <app-icon name="send" [size]="15" />
                   Mark as Released
                 </button>
@@ -362,8 +420,56 @@
             </div>
           </div>
         }
+
+        @if (row.permitStage === 'Out for Delivery' && canDeliver()) {
+          <div class="release-action-group">
+            <span class="release-action-caption">Delivery</span>
+            <div class="release-action-row">
+              @if (canMarkDelivered(row)) {
+                <button type="button" class="btn-primary" id="mark-delivered-btn" (click)="requestMarkDelivered(row)">
+                  <app-icon name="check-circle" [size]="15" />
+                  Mark delivered
+                </button>
+              }
+              @if (closeDeliveryState(row); as close) {
+                @if (close.applies) {
+                  <button
+                    type="button"
+                    class="btn-primary"
+                    id="close-delivery-btn"
+                    [disabled]="!close.canClose"
+                    [attr.aria-describedby]="close.message ? 'close-delivery-hint' : null"
+                    (click)="requestCloseDelivery(row)"
+                  >
+                    <app-icon name="check-circle" [size]="15" />
+                    Close delivery
+                  </button>
+                }
+              }
+              @if (canMarkReturned(row)) {
+                <button type="button" class="btn-outline" id="mark-returned-btn" (click)="requestMarkReturned(row)">
+                  <app-icon name="refresh" [size]="15" />
+                  Mark returned
+                </button>
+              }
+            </div>
+            @if (closeDeliveryState(row).message; as hint) {
+              <p class="release-note delivery-close-hint" id="close-delivery-hint">{{ hint }}</p>
+            }
+          </div>
+        }
       </div>
     </div>
+
+    <!-- Migration 070: who receives it, where, by which courier, and what has happened so far. Deliveries only. -->
+    @if (row.receiveBy === 'delivery') {
+      <div class="card delivery-panel">
+        <app-delivery-card receiveBy="delivery" [delivery]="deliveryFor(row)" [city]="row.delivery?.city ?? null" />
+        @if (deliveryLoadError()) {
+          <p class="form-error delivery-load-error">{{ deliveryLoadError() }}</p>
+        }
+      </div>
+    }
   }
 
   @if (prepareReleaseTarget(); as target) {
@@ -421,6 +527,12 @@
         <p class="modal-hint">
           {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ target.businessName || 'Not provided' }}
         </p>
+        @if (releaseDeliveryWarning(target); as warning) {
+          <p class="form-warning" role="note" id="release-delivery-warning">
+            <app-icon name="alert-triangle" [size]="15" />
+            <span>{{ warning }}</span>
+          </p>
+        }
         <form class="create-form" (ngSubmit)="confirmRelease()">
           <label>
             Claimant Name
@@ -461,6 +573,284 @@
     </div>
   }
 
+  <!-- Migration 070: the four delivery acts. Same shape as Prepare Release / Release Permit above. -->
+  @if (dispatchTarget(); as target) {
+    <div class="modal-backdrop" (click)="cancelDispatch()">
+      <div
+        class="modal-box create-box"
+        id="dispatch-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="dispatch-modal-title"
+        (click)="$event.stopPropagation()"
+      >
+        <button type="button" class="modal-close" aria-label="Close" (click)="cancelDispatch()">
+          &#10005;
+        </button>
+        <h2 id="dispatch-modal-title">Send by Courier — {{ target.permitNumber }}</h2>
+        <p class="modal-hint">
+          {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ target.receiveByLabel }}
+        </p>
+        @if (deliveryFor(target); as d) {
+          <p class="modal-address" id="dispatch-address">
+            To <strong>{{ d.recipientName }}</strong> ({{ d.recipientMobile }}),
+            {{ d.addressLine }}, Barangay {{ d.barangay }}, {{ d.city }}, {{ d.province }}{{ d.postalCode ? ' ' + d.postalCode : '' }}
+            @if (d.landmark) {
+              · {{ d.landmark }}
+            }
+          </p>
+        }
+        <form class="create-form" (ngSubmit)="confirmDispatch()">
+          <label>
+            Courier
+            <select id="dispatch-courier" [(ngModel)]="dispatchCourier" name="dispatchCourier">
+              @for (c of couriers; track c) {
+                <option [value]="c">{{ c }}</option>
+              }
+            </select>
+          </label>
+          @if (dispatchCourier === otherCourier) {
+            <label>
+              Courier name
+              <input
+                id="dispatch-courier-other"
+                type="text"
+                maxlength="80"
+                required
+                [(ngModel)]="dispatchOtherCourier"
+                name="dispatchOtherCourier"
+                placeholder="e.g. Entrego"
+              />
+            </label>
+          }
+          <label>
+            Tracking Number
+            <input
+              id="dispatch-tracking"
+              type="text"
+              maxlength="80"
+              required
+              [(ngModel)]="dispatchTracking"
+              name="dispatchTracking"
+              placeholder="As printed on the waybill"
+            />
+          </label>
+          <label>
+            Date Sent
+            <input
+              id="dispatch-sent-on"
+              type="date"
+              required
+              [max]="maxDeliveryDate"
+              [(ngModel)]="dispatchSentOn"
+              name="dispatchSentOn"
+            />
+          </label>
+          <p class="modal-note">
+            The applicant is told the courier and the tracking number. They pay the courier when it arrives;
+            the Municipality collects nothing for it.
+          </p>
+          @if (dispatchError()) {
+            <p class="form-error" role="alert" id="dispatch-error">{{ dispatchError() }}</p>
+          }
+          <div class="modal-actions">
+            <button type="button" class="modal-btn neutral" (click)="cancelDispatch()">Cancel</button>
+            <button type="submit" class="modal-btn confirm" id="dispatch-confirm" [disabled]="dispatching()">
+              {{ dispatching() ? 'Sending…' : 'Confirm Sending' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  @if (deliveredTarget(); as target) {
+    <div class="modal-backdrop" (click)="cancelMarkDelivered()">
+      <div
+        class="modal-box create-box"
+        id="delivered-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delivered-modal-title"
+        (click)="$event.stopPropagation()"
+      >
+        <button type="button" class="modal-close" aria-label="Close" (click)="cancelMarkDelivered()">
+          &#10005;
+        </button>
+        <h2 id="delivered-modal-title">Mark Delivered — {{ target.permitNumber }}</h2>
+        <p class="modal-hint">
+          {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ target.delivery?.courier }},
+          tracking no. {{ target.delivery?.trackingNumber }}
+        </p>
+        <form class="create-form" (ngSubmit)="confirmMarkDelivered()">
+          <label>
+            Date Delivered
+            <input
+              id="delivered-on"
+              type="date"
+              required
+              [min]="deliveryFor(target)?.sentOn ?? null"
+              [max]="maxDeliveryDate"
+              [(ngModel)]="deliveredOn"
+              name="deliveredOn"
+            />
+          </label>
+          <label>
+            Proof-of-Delivery Reference <span class="optional">(optional)</span>
+            <input
+              id="delivered-proof"
+              type="text"
+              maxlength="200"
+              [(ngModel)]="deliveredProof"
+              name="deliveredProof"
+              placeholder="e.g. POD 55012, signed by the recipient"
+            />
+          </label>
+          <p class="modal-note">
+            The applicant is asked to confirm they received it. If they do not, it can be closed here seven days
+            after the date delivered.
+          </p>
+          @if (deliveredError()) {
+            <p class="form-error" role="alert" id="delivered-error">{{ deliveredError() }}</p>
+          }
+          <div class="modal-actions">
+            <button type="button" class="modal-btn neutral" (click)="cancelMarkDelivered()">Cancel</button>
+            <button type="submit" class="modal-btn confirm" id="delivered-confirm" [disabled]="markingDelivered()">
+              {{ markingDelivered() ? 'Saving…' : 'Confirm Delivered' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  @if (returnedTarget(); as target) {
+    <div class="modal-backdrop" (click)="cancelMarkReturned()">
+      <div
+        class="modal-box create-box"
+        id="returned-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="returned-modal-title"
+        (click)="$event.stopPropagation()"
+      >
+        <button type="button" class="modal-close" aria-label="Close" (click)="cancelMarkReturned()">
+          &#10005;
+        </button>
+        <h2 id="returned-modal-title">Mark Returned — {{ target.permitNumber }}</h2>
+        <p class="modal-hint">
+          {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ target.delivery?.courier }}
+        </p>
+        <form class="create-form" (ngSubmit)="confirmMarkReturned()">
+          <label>
+            Reason
+            <textarea
+              id="returned-reason"
+              rows="2"
+              maxlength="500"
+              required
+              [(ngModel)]="returnedReason"
+              name="returnedReason"
+              placeholder="e.g. Nobody at the address after three attempts"
+            ></textarea>
+          </label>
+          <label>
+            Claim Location
+            <input
+              id="returned-claim-location"
+              type="text"
+              maxlength="400"
+              required
+              [(ngModel)]="returnedClaimLocation"
+              name="returnedClaimLocation"
+            />
+          </label>
+          <label>
+            Office Hours
+            <input
+              id="returned-office-hours"
+              type="text"
+              maxlength="200"
+              required
+              [(ngModel)]="returnedOfficeHours"
+              name="returnedOfficeHours"
+              placeholder="e.g. Mon–Fri, 8:00 AM – 5:00 PM"
+            />
+          </label>
+          <label>
+            Bring With You <span class="optional">(optional, one per line)</span>
+            <textarea
+              id="returned-bring"
+              aria-label="Items the claimant should bring, one per line"
+              rows="2"
+              [(ngModel)]="returnedBringText"
+              name="returnedBring"
+              placeholder="One item per line…"
+            ></textarea>
+          </label>
+          <p class="modal-note">
+            The permit becomes Ready for Release again. The applicant is told where and when to claim it, and may
+            ask for delivery again.
+          </p>
+          @if (returnedError()) {
+            <p class="form-error" role="alert" id="returned-error">{{ returnedError() }}</p>
+          }
+          <div class="modal-actions">
+            <button type="button" class="modal-btn neutral" (click)="cancelMarkReturned()">Cancel</button>
+            <button type="submit" class="modal-btn confirm" id="returned-confirm" [disabled]="markingReturned()">
+              {{ markingReturned() ? 'Saving…' : 'Confirm Return' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  @if (closeTarget(); as target) {
+    <div class="modal-backdrop" (click)="cancelCloseDelivery()">
+      <div
+        class="modal-box create-box"
+        id="close-delivery-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="close-delivery-modal-title"
+        (click)="$event.stopPropagation()"
+      >
+        <button type="button" class="modal-close" aria-label="Close" (click)="cancelCloseDelivery()">
+          &#10005;
+        </button>
+        <h2 id="close-delivery-modal-title">Close Delivery — {{ target.permitNumber }}</h2>
+        <p class="modal-hint">
+          {{ target.referenceNumber || target.id }} — {{ target.applicant }} · the applicant did not confirm receipt
+        </p>
+        <form class="create-form" (ngSubmit)="confirmCloseDelivery()">
+          <label>
+            Courier's Proof of Delivery
+            <textarea
+              id="close-delivery-note"
+              rows="3"
+              maxlength="500"
+              required
+              [(ngModel)]="closeNote"
+              name="closeNote"
+              placeholder="e.g. LBC proof of delivery 55012, received and signed by Juan Dela Cruz on Nov 4"
+            ></textarea>
+          </label>
+          <p class="modal-note">The permit is recorded as released by courier, and the application is Completed.</p>
+          @if (closeError()) {
+            <p class="form-error" role="alert" id="close-delivery-error">{{ closeError() }}</p>
+          }
+          <div class="modal-actions">
+            <button type="button" class="modal-btn neutral" (click)="cancelCloseDelivery()">Cancel</button>
+            <button type="submit" class="modal-btn confirm" id="close-delivery-confirm" [disabled]="closingDelivery()">
+              {{ closingDelivery() ? 'Closing…' : 'Close Delivery' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
   @if (showPrintModal()) {
     <div class="modal-backdrop" (click)="closeModal()">
       <div class="modal-box" (click)="$event.stopPropagation()">
@@ -490,6 +880,7 @@
           <th>Business / Project</th>
           <th>Location</th>
           <th>Type</th>
+          <th>Receive By</th>
           <th>Approval Status</th>
           <th>Payment Status</th>
           <th>Permit Status</th>
@@ -503,6 +894,7 @@
             <td>{{ row.businessName || 'Not provided' }}</td>
             <td>{{ row.city }}</td>
             <td>{{ row.type }}</td>
+            <td>{{ row.receiveByLabel }}</td>
             <td>{{ row.approvalStatus }}</td>
             <td>{{ row.paymentStatus }}</td>
             <td>{{ row.displayStatus }}</td>

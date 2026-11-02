@@ -32,7 +32,8 @@ export interface CachedPreparation {
 
 export interface CachedRelease {
   readonly claimantName: string;
-  readonly method: ReleaseMethod;
+  /** 'Courier Delivery' once a delivered permit is confirmed or closed (migration 070). */
+  readonly method: ReleaseMethod | 'Courier Delivery';
   readonly releasedAt: string;
 }
 

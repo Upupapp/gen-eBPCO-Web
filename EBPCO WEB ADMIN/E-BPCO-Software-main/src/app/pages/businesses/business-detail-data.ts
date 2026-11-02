@@ -127,7 +127,7 @@ export function buildBusinessDetail(
  * The same detail shape, built from a REAL `GET /staff/businesses/:id`
  * response instead of the local seed store. Kept separate from
  * `buildBusinessDetail` rather than coerced through it — the real route's
- * `applications[]` carries `lifecycleStatus` (the full 19-value vocabulary)
+ * `applications[]` carries `lifecycleStatus` (the full 20-value vocabulary)
  * and a `referenceNumber`, not a full `ApplicationRecord`, and has no
  * generated-permit-number column at all (the controller's own doc comment
  * says so), so `permitNumber` stays `null` here the same way it already

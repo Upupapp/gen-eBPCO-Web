@@ -203,6 +203,14 @@
     border-color: #a6e3bd;
     background: #f0fdf4;
   }
+
+  // Migration 070: with the courier.
+  &.is-delivery {
+    --release-accent: #7c3aed;
+    --release-accent-soft: #ede9fe;
+    border-color: #ddd6fe;
+    background: #f5f3ff;
+  }
 }
 
 .release-status-icon {
@@ -408,6 +416,11 @@
 .icon-btn.generate {
   background: #e8f1ff;
   color: #2563eb;
+}
+
+.icon-btn.deliver {
+  background: #ede9fe;
+  color: #7c3aed;
 }
 
 .icon-btn.release {
@@ -756,4 +769,78 @@
   &.archive-link {
     color: $color-warning;
   }
+}
+
+// ---- Permit delivery (migration 070) ----------------------------------------
+
+// The Receive by column: plain for a pick-up, the delivery tone for a courier.
+.receive-by {
+  font-size: 0.82rem;
+  white-space: nowrap;
+
+  &.is-delivery {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background: #f5f3ff;
+    color: #6d28d9;
+    font-weight: 700;
+  }
+}
+
+.delivery-panel {
+  margin-top: 1.5rem;
+}
+
+.delivery-load-error {
+  margin: 0.75rem 0 0;
+}
+
+.delivery-close-hint {
+  margin: 0;
+  color: #6b7080;
+}
+
+// Inside the modals: what the officer is told before confirming.
+.modal-box .form-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: -0.25rem 0 0.5rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  background: #fffaeb;
+  border: 1px solid #fedf89;
+  color: #b54708;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.45;
+
+  app-icon { flex-shrink: 0; margin-top: 0.1rem; }
+}
+
+.modal-box .modal-address {
+  margin: -0.25rem 0 0;
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  background: #f5f7fb;
+  border: 1px solid #e3e6ee;
+  font-size: 0.82rem;
+  color: #4a5061;
+  line-height: 1.5;
+
+  strong { color: #1f2430; }
+}
+
+.modal-box .modal-note {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #6b7080;
+  line-height: 1.45;
+}
+
+// `.modal-box p` (the shared modal look) outranks `.form-error`, which left a
+// refusal in these forms in the same grey as the hints around it.
+.modal-box .form-error {
+  color: $color-danger;
 }

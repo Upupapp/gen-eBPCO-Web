@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 
 import { ApiClient } from './api.client';
 import { ApiError } from './problem';
+import { DELIVERY_AUDIT_LABELS } from '../domain/delivery.model';
 
 /**
  * The server's audit trail.
@@ -160,6 +161,8 @@ export function describeAuditAction(action: string): string {
     'records.unlinked': 'Earlier records unlinked',
     'records.claimed': 'Earlier permit claimed',
     'records.claim-declined': 'Claim declined',
+    // Permit delivery (migration 070).
+    ...DELIVERY_AUDIT_LABELS,
   };
   const said = known[action];
   if (said !== undefined) return said;

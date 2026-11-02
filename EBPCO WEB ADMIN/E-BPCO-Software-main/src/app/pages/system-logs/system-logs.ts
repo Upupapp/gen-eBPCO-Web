@@ -371,6 +371,8 @@ const REAL_ACTION_MODULE_BY_PREFIX: Record<string, string> = {
   account: 'User Management',
   // Records before eBPCO (migration 069): imports, links and claims.
   records: 'Records',
+  // Permit delivery (migration 070): sent by courier, delivered, returned, closed.
+  delivery: 'Workflow',
 };
 
 /** The server's raw ISO timestamp, in the same `en-PH` display shape the rest of this portal already uses for a real timestamp (see user-roles.ts's `formatLastActive`). */
@@ -392,9 +394,9 @@ function classifyRealAuditAction(
 ): { eventType: string; module: string; severity: 'Critical' | 'Warning' | 'Info' } {
   const prefix = action.split('.')[0] ?? '';
   const module = REAL_ACTION_MODULE_BY_PREFIX[prefix] ?? 'Applications';
-  // The Records-before-eBPCO actions read as an office says them ("Import
-  // undone", "Earlier records linked"), not as their codes.
-  const eventType = prefix === 'records'
+  // The Records-before-eBPCO and permit delivery actions read as an office
+  // says them ("Import undone", "Sent by courier"), not as their codes.
+  const eventType = prefix === 'records' || prefix === 'delivery'
     ? describeAuditAction(action)
     : action
       .split(/[.-]/)

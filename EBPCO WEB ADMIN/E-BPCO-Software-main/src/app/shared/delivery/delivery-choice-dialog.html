@@ -1,0 +1,65 @@
+<div class="modal-backdrop" (click)="cancelled.emit()">
+  <div
+    class="modal-box choice-box"
+    id="receive-by-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="receive-by-dialog-title"
+    (click)="$event.stopPropagation()"
+  >
+    <button type="button" class="modal-close" aria-label="Close" (click)="cancelled.emit()">&#10005;</button>
+    <h2 id="receive-by-dialog-title">How will the applicant receive the permit?</h2>
+    @if (subtitle()) {
+      <p class="modal-hint">{{ subtitle() }}</p>
+    }
+
+    <fieldset class="choice-group" id="receive-by-choice">
+      <legend class="sr-only">Receive by</legend>
+      <div class="choice-row">
+        <label class="choice" [class.selected]="choice() === 'pickup'">
+          <input
+            id="receive-by-pickup"
+            type="radio"
+            name="receiveByChoice"
+            value="pickup"
+            [checked]="choice() === 'pickup'"
+            (change)="choose('pickup')"
+          />
+          <span class="choice-text">
+            <strong>Pick up at the office</strong>
+            <small>Claimed at the issuing office when it is ready.</small>
+          </span>
+        </label>
+        <label class="choice" [class.selected]="choice() === 'delivery'">
+          <input
+            id="receive-by-delivery"
+            type="radio"
+            name="receiveByChoice"
+            value="delivery"
+            [checked]="choice() === 'delivery'"
+            (change)="choose('delivery')"
+          />
+          <span class="choice-text">
+            <strong>Delivery by courier</strong>
+            <small>{{ feeNote }}</small>
+          </span>
+        </label>
+      </div>
+    </fieldset>
+
+    @if (choice() === 'delivery') {
+      <app-delivery-address-form [address]="address" idPrefix="change-delivery" [showErrors]="false" />
+    }
+
+    @if (error()) {
+      <p class="form-error" role="alert" id="receive-by-error">{{ error() }}</p>
+    }
+
+    <div class="modal-actions">
+      <button type="button" class="modal-btn neutral" (click)="cancelled.emit()">Cancel</button>
+      <button type="button" class="modal-btn confirm" id="receive-by-save" [disabled]="saving()" (click)="save()">
+        {{ saving() ? 'Saving…' : 'Save' }}
+      </button>
+    </div>
+  </div>
+</div>

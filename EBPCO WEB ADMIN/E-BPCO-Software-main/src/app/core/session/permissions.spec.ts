@@ -275,6 +275,17 @@ describe('officer positions — actions follow the server scope, not the portal 
     expect(ACTION_PERMISSIONS.verifyPayment(cashier)).toBe(true);
   });
 
+  it('permit delivery: the releasing officer sends and closes; Records or Releasing sets how it is received (migration 070)', () => {
+    const releasing = officer([...SIGHT, 'staff:release', 'staff:annotate'], null, 'Releasing Officer');
+    const records = officer([...SIGHT, 'applications:write', 'documents:write'], null, 'Administrator');
+    const cashier = officer(SCOPES.cashier, null, 'Payment Officer');
+    expect(ACTION_PERMISSIONS.deliverPermit(releasing)).toBe(true);
+    expect(ACTION_PERMISSIONS.deliverPermit(records)).toBe(false);
+    expect(ACTION_PERMISSIONS.chooseDelivery(releasing)).toBe(true);
+    expect(ACTION_PERMISSIONS.chooseDelivery(records)).toBe(true);
+    expect(ACTION_PERMISSIONS.chooseDelivery(cashier)).toBe(false);
+  });
+
   it('an Auditor reads everything and acts on nothing', () => {
     const auditor = officer(SCOPES.auditor, null, 'Auditor');
     for (const [name, allowed] of Object.entries(ACTION_PERMISSIONS)) {
