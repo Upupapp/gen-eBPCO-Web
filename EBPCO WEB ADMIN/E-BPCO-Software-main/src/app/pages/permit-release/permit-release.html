@@ -268,7 +268,7 @@
 
           <dl class="info-list">
             <div>
-              <dt>Business / Project</dt>
+              <dt>Business / project</dt>
               <dd>{{ row.businessName || 'Not provided' }}</dd>
             </div>
             <div>
@@ -528,11 +528,11 @@
         }
         <form class="create-form" (ngSubmit)="confirmRelease()">
           <label>
-            Claimant Name
+            Claimant name
             <input type="text" [(ngModel)]="claimantName" name="claimantName" required appCapitalizeName />
           </label>
           <label>
-            Release Method
+            Release method
             <select [(ngModel)]="releaseMethod" name="releaseMethod">
               <option value="Physical Claim">Physical Claim</option>
               <option value="Authorized Representative">Authorized Representative</option>
@@ -1026,7 +1026,7 @@
         @if (addDocumentOpen()) {
           <form class="inline-doc-form" (ngSubmit)="confirmAddDocument()">
             <label>
-              Document Label
+              Document label
               <input type="text" [(ngModel)]="newDocument.label" name="newDocLabel" required />
             </label>
             <p class="modal-hint">Code: {{ previewNewDocumentCode() || '—' }}</p>
@@ -1035,7 +1035,7 @@
               <textarea aria-label="Description" rows="2" [(ngModel)]="newDocument.description" name="newDocDescription"></textarea>
             </label>
             <label>
-              Checked At
+              Checked at
               <select [(ngModel)]="newDocument.stage" name="newDocStage">
                 @for (stage of checklistStages; track stage) {
                   <option [value]="stage">{{ checklistStageLabels[stage] }}</option>

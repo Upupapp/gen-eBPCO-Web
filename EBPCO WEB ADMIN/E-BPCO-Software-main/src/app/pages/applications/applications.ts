@@ -965,7 +965,7 @@ export class Applications {
         support: `${Math.round((rejected / total) * 100)}% of all applications`,
       },
       {
-        label: 'Total Applications',
+        label: 'Total applications',
         value: String(rows.length),
         icon: 'logs',
         tone: 'info',

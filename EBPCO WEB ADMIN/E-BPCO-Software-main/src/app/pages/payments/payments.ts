@@ -212,8 +212,8 @@ export class Payments {
   // ---- Tabs ------------------------------------------------------------
 
   protected readonly tabs: { key: PaymentsTab; label: string; icon: string }[] = [
-    { key: 'transactions', label: 'Payment Queue', icon: 'wallet' },
-    { key: 'fee-schedule', label: 'Fee Schedule', icon: 'grid' },
+    { key: 'transactions', label: 'Payment queue', icon: 'wallet' },
+    { key: 'fee-schedule', label: 'Fee schedule', icon: 'grid' },
     { key: 'configuration', label: 'Configuration', icon: 'settings' },
   ];
 
@@ -1002,8 +1002,8 @@ export class Payments {
   // ============================================================
 
   protected readonly configSubTabs: { key: ConfigSubTab; label: string }[] = [
-    { key: 'payment-methods', label: 'Payment Methods' },
-    { key: 'bank-information', label: 'Bank Information' },
+    { key: 'payment-methods', label: 'Payment methods' },
+    { key: 'bank-information', label: 'Bank information' },
     { key: 'payroll', label: 'Payroll' },
   ];
   protected readonly configSubTab = signal<ConfigSubTab>('payment-methods');

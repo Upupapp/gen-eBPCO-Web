@@ -194,7 +194,7 @@ export class Businesses {
       const pctOfTotal = (n: number) => (total ? Math.round((n / total) * 100) : 0);
       return [
         {
-          label: 'Total Users',
+          label: 'Total users',
           value: totalUsers.toLocaleString(),
           icon: 'users',
           tone: 'info',
@@ -204,7 +204,7 @@ export class Businesses {
           support: 'Distinct business owners in the real business directory',
         },
         {
-          label: 'Active Businesses',
+          label: 'Active businesses',
           value: active.toLocaleString(),
           icon: 'check-circle',
           tone: 'success',
@@ -214,7 +214,7 @@ export class Businesses {
           support: `${pctOfTotal(active)}% of total businesses`,
         },
         {
-          label: 'Inactive Businesses',
+          label: 'Inactive businesses',
           value: inactive.toLocaleString(),
           icon: 'building',
           tone: 'danger',
@@ -224,7 +224,7 @@ export class Businesses {
           support: `${pctOfTotal(inactive)}% of total businesses`,
         },
         {
-          label: 'Total Businesses',
+          label: 'Total businesses',
           value: total.toLocaleString(),
           icon: 'building',
           tone: 'violet',
@@ -244,7 +244,7 @@ export class Businesses {
     const total = businesses.length;
     return [
       {
-        label: 'Total Users',
+        label: 'Total users',
         value: totalUsers.toLocaleString(),
         icon: 'users',
         tone: 'info',
@@ -254,7 +254,7 @@ export class Businesses {
         support: 'Across all registered businesses',
       },
       {
-        label: 'Active Businesses',
+        label: 'Active businesses',
         value: active.toLocaleString(),
         icon: 'check-circle',
         tone: 'success',
@@ -264,7 +264,7 @@ export class Businesses {
         support: `${Math.round((active / totalUsers) * 100)}% of total users`,
       },
       {
-        label: 'Inactive Businesses',
+        label: 'Inactive businesses',
         value: inactive.toLocaleString(),
         icon: 'building',
         tone: 'danger',
@@ -274,7 +274,7 @@ export class Businesses {
         support: `${Math.round((inactive / totalUsers) * 100)}% of total users`,
       },
       {
-        label: 'Total Businesses',
+        label: 'Total businesses',
         value: total.toLocaleString(),
         icon: 'building',
         tone: 'violet',

@@ -182,7 +182,7 @@ export class UserRoles implements OnInit {
   private readonly router = inject(Router);
 
   protected readonly tabs: { key: Tab; label: string; icon: string }[] = [
-    { key: 'users', label: 'Staff Accounts', icon: 'user' },
+    { key: 'users', label: 'Staff accounts', icon: 'user' },
     { key: 'positions', label: 'Positions', icon: 'shield' },
     { key: 'teams', label: 'Teams', icon: 'users' },
   ];
@@ -233,7 +233,7 @@ export class UserRoles implements OnInit {
     return [
       {
         icon: 'users', tone: 'info', illustration: 'users',
-        label: 'Staff Accounts', value: String(all.length), footnote: 'Every account on the server',
+        label: 'Staff accounts', value: String(all.length), footnote: 'Every account on the server',
       },
       {
         icon: 'check-circle', tone: 'success', illustration: 'active',
@@ -242,11 +242,11 @@ export class UserRoles implements OnInit {
       },
       {
         icon: 'alert-triangle', tone: 'warning', illustration: 'pending',
-        label: 'Not Yet Signed In', value: String(pending), footnote: 'Password not set yet',
+        label: 'Not yet signed in', value: String(pending), footnote: 'Password not set yet',
       },
       {
         icon: 'user-check', tone: 'neutral', illustration: 'roles',
-        label: 'Positions Filled', value: `${filled} / ${officerPositions.length}`,
+        label: 'Positions filled', value: `${filled} / ${officerPositions.length}`,
         footnote: 'Officer positions with an account',
       },
     ];

@@ -68,13 +68,13 @@ interface DocumentDraft {
 
 type Step = 'applicant' | 'business' | 'application' | 'documents' | 'review';
 const STEPS: { key: Step; label: string }[] = [
-  { key: 'applicant', label: 'Applicant Information' },
+  { key: 'applicant', label: 'Applicant information' },
   // Migration 067: the step opens with "Applying as", and only a Business
   // application goes on to the business's own details.
-  { key: 'business', label: 'Applying As & Business' },
-  { key: 'application', label: 'Application Information' },
-  { key: 'documents', label: 'Document Attachments' },
-  { key: 'review', label: 'Review & Confirm' },
+  { key: 'business', label: 'Applying as & business' },
+  { key: 'application', label: 'Application information' },
+  { key: 'documents', label: 'Document attachments' },
+  { key: 'review', label: 'Review & confirm' },
 ];
 
 const SIX_DIGITS = /^\d{6}$/;

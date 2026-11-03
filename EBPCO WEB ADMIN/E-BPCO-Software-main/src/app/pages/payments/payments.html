@@ -40,9 +40,9 @@
             <h2>Order of Payment {{ order.number }}</h2>
           </div>
           <dl class="detail-fields">
-            <div><dt>Fee Schedule Version</dt><dd>{{ order.feeScheduleVersion }}</dd></div>
+            <div><dt>Fee schedule version</dt><dd>{{ order.feeScheduleVersion }}</dd></div>
             <div><dt>Assessed</dt><dd>{{ formatDateTime(order.assessedAt) }}</dd></div>
-            <div><dt>Due Date</dt><dd>{{ order.dueDate ?? 'Not set' }}</dd></div>
+            <div><dt>Due date</dt><dd>{{ order.dueDate ?? 'Not set' }}</dd></div>
           </dl>
           <div class="table-wrap">
             <table class="detail-table">
@@ -375,7 +375,7 @@
               <div><dt>Application</dt><dd>{{ p.applicationReference }}</dd></div>
               <div><dt>Reference</dt><dd>{{ p.referenceNumber }}</dd></div>
               <div><dt>Method</dt><dd>{{ p.method }}</dd></div>
-              <div><dt>OR No.</dt><dd>{{ p.officialReceiptNumber ?? 'Not yet verified' }}</dd></div>
+              <div><dt>OR no.</dt><dd>{{ p.officialReceiptNumber ?? 'Not yet verified' }}</dd></div>
             </dl>
 
             <div class="assessment-actions">
@@ -579,9 +579,9 @@
           @if (!editingBankInfo()) {
             @if (bankInfo().accountNumber) {
               <dl class="info-grid with-dividers">
-                <div><dt>Bank Name</dt><dd>{{ bankInfo().bankName }}</dd></div>
-                <div><dt>Account Name</dt><dd>{{ bankInfo().accountName }}</dd></div>
-                <div><dt>Account Number</dt><dd>{{ bankInfo().accountNumber }}</dd></div>
+                <div><dt>Bank name</dt><dd>{{ bankInfo().bankName }}</dd></div>
+                <div><dt>Account name</dt><dd>{{ bankInfo().accountName }}</dd></div>
+                <div><dt>Account number</dt><dd>{{ bankInfo().accountNumber }}</dd></div>
                 <div><dt>Branch</dt><dd>{{ bankInfo().branch || 'Not provided' }}</dd></div>
               </dl>
               <p class="muted-sub">
@@ -596,15 +596,15 @@
           } @else {
             <form class="create-form" (ngSubmit)="saveBankInfo()">
               <label>
-                Bank Name
+                Bank name
                 <input type="text" [(ngModel)]="bankInfoForm.bankName" name="bankName" required />
               </label>
               <label>
-                Account Name
+                Account name
                 <input type="text" [(ngModel)]="bankInfoForm.accountName" name="accountName" required />
               </label>
               <label>
-                Account Number
+                Account number
                 <input type="text" [(ngModel)]="bankInfoForm.accountNumber" name="accountNumber" required />
               </label>
               <label>
@@ -670,7 +670,7 @@
                   <label>Name <input type="text" [(ngModel)]="payrollForm.name" name="name" required /></label>
                   <label>Position <input type="text" [(ngModel)]="payrollForm.position" name="position" required /></label>
                   <label>Monthly Salary (₱) <input type="number" min="0" step="0.01" [(ngModel)]="payrollForm.monthlySalary" name="monthlySalary" /></label>
-                  <label>Date Hired <input type="date" [(ngModel)]="payrollForm.dateHired" name="dateHired" /></label>
+                  <label>Date hired <input type="date" [(ngModel)]="payrollForm.dateHired" name="dateHired" /></label>
                   <div class="modal-actions">
                     <button type="button" class="modal-btn neutral" (click)="cancelEditPayroll()">Cancel</button>
                     <button type="submit" class="modal-btn confirm">Save</button>
@@ -701,7 +701,7 @@
       }
       <form class="create-form" (ngSubmit)="submitPaymentForm()">
         <label>
-          Official Receipt Number
+          Official receipt number
           <input type="text" [(ngModel)]="paymentForm.officialReceiptNumber" name="orNumber" required />
         </label>
         <div class="modal-actions">
@@ -804,7 +804,7 @@
       <p class="muted-sub">For {{ t.applicationReference }} — currently "{{ t.officialReceiptNumber }}".</p>
       <form class="create-form" (ngSubmit)="confirmCorrectReceipt()">
         <label>
-          Corrected OR Number
+          Corrected OR number
           <input type="text" [(ngModel)]="correctReceiptForm.officialReceiptNumber" name="orNumber" required />
         </label>
         <label>

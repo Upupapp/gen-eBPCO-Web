@@ -182,8 +182,8 @@ export class PermitRelease implements OnInit {
   // ---- Tabs -----------------------------------------------------------------
 
   protected readonly tabs: { key: PermitReleaseTab; label: string; icon: string }[] = [
-    { key: 'release', label: 'Release Queue', icon: 'file-check' },
-    { key: 'permit-types', label: 'Permit Types', icon: 'gear' },
+    { key: 'release', label: 'Release queue', icon: 'file-check' },
+    { key: 'permit-types', label: 'Permit types', icon: 'gear' },
   ];
 
   protected readonly activeTab = signal<PermitReleaseTab>('release');
@@ -719,7 +719,7 @@ export class PermitRelease implements OnInit {
       : null;
 
     return {
-      label: 'Avg. Processing Time',
+      label: 'Avg. processing time',
       value: average === null ? '—' : average.toFixed(1),
       unit: average === null ? '' : 'days',
       icon: 'clock',

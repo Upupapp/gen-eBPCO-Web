@@ -1136,7 +1136,7 @@
                 <h3>{{ finalDocumentName() }}</h3>
                 <dl class="permit-fields">
                   <div>
-                    <dt>Permit Number</dt>
+                    <dt>Permit number</dt>
                     <dd>{{ permit.permitNumber }}</dd>
                   </div>
                   <div>
@@ -1144,30 +1144,30 @@
                     <dd>{{ formatDocDate(permit.issuedDate) }}</dd>
                   </div>
                   <div>
-                    <dt>Validity / Expiry</dt>
+                    <dt>Validity / expiry</dt>
                     <dd>{{ permit.expiryDate ? formatDocDate(permit.expiryDate) : 'Not recorded by the office' }}</dd>
                   </div>
                   <div>
-                    <dt>Approving Official</dt>
+                    <dt>Approving official</dt>
                     <dd>{{ permit.approvingOfficial ?? 'Not recorded by the office' }}</dd>
                   </div>
                   <div>
-                    <dt>Approving Office</dt>
+                    <dt>Approving office</dt>
                     <dd>{{ permit.approvingOffice ?? 'Not recorded by the office' }}</dd>
                   </div>
                 </dl>
                 @if (releaseResult(); as release) {
                   <dl class="permit-fields">
                     <div>
-                      <dt>Released To</dt>
+                      <dt>Released to</dt>
                       <dd>{{ release.claimantName }}</dd>
                     </div>
                     <div>
-                      <dt>Release Method</dt>
+                      <dt>Release method</dt>
                       <dd>{{ release.releaseMethod }}</dd>
                     </div>
                     <div>
-                      <dt>Released On</dt>
+                      <dt>Released on</dt>
                       <dd>{{ release.releasedAt }}</dd>
                     </div>
                   </dl>
@@ -1385,7 +1385,7 @@
       @if (editingProfile()) {
         <div class="profile-edit-row">
           <label>
-            Project Location
+            Project location
             <input type="text" [(ngModel)]="profileEditLocation" name="profileLocation" [disabled]="savingProfile()" />
             <small>Saved on the application record — the applicant sees the same value.</small>
           </label>
@@ -1430,28 +1430,28 @@
         </button>
         @if (openSection() === 'meta') {
           <div class="accordion-body">
-            <label for="reference-number">Reference Number</label>
+            <label for="reference-number">Reference number</label>
             <input id="reference-number" type="text" disabled [value]="detail.meta.referenceNumber" />
             <label for="application-id">Application ID</label>
             <input id="application-id" type="text" disabled [value]="detail.meta.applicationId" />
-            <label for="date-submitted">Date Submitted</label>
+            <label for="date-submitted">Date submitted</label>
             <input id="date-submitted" type="text" disabled [value]="detail.meta.dateSubmitted" />
-            <label for="permit-type">Permit Type</label>
+            <label for="permit-type">Permit type</label>
             <input id="permit-type" type="text" disabled [value]="detail.meta.permitType ?? 'Not on file'" />
-            <label for="transaction-type">Transaction Type</label>
+            <label for="transaction-type">Transaction type</label>
             <input id="transaction-type" type="text" disabled [value]="detail.meta.applicationAction" />
             @if (detail.meta.applicationAction !== 'New' && detail.meta.renewsPermitNumber) {
-              <label for="renews-permit">Renews Permit</label>
+              <label for="renews-permit">Renews permit</label>
               <input id="renews-permit" type="text" disabled [value]="detail.meta.renewsPermitNumber" />
             }
             @if (detail.meta.applicationAction !== 'New' && detail.meta.priorPermitClaim) {
               <label for="prior-permit-claim" class="prior-permit-claim-label">
-                Claimed Prior Permit
+                Claimed prior permit
                 <span class="not-published">not on file in eBPCO — unverified</span>
               </label>
               <input id="prior-permit-claim" type="text" disabled [value]="detail.meta.priorPermitClaim" />
             }
-            <label for="current-status">Current Status</label>
+            <label for="current-status">Current status</label>
             <input id="current-status" type="text" disabled [value]="detail.meta.lifecycleStatus" />
           </div>
         }
@@ -1467,13 +1467,13 @@
         </button>
         @if (openSection() === 'project') {
           <div class="accordion-body">
-            <label for="project-location">Project Location</label>
+            <label for="project-location">Project location</label>
             <textarea id="project-location" disabled rows="2">{{ detail.project.location }}</textarea>
-            <label for="scope-of-work">Scope of Work</label>
+            <label for="scope-of-work">Scope of work</label>
             <textarea id="scope-of-work" disabled rows="3" [class.not-on-file]="!detail.project.scopeOfWork">{{ detail.project.scopeOfWork ?? 'Not on file' }}</textarea>
-            <label for="professional-in-charge">Professional in Charge</label>
+            <label for="professional-in-charge">Professional in charge</label>
             <input id="professional-in-charge" type="text" disabled [class.not-on-file]="!detail.project.professionalName" [value]="detail.project.professionalName ?? 'Not on file'" />
-            <label for="prc-number">PRC License No.</label>
+            <label for="prc-number">PRC license no.</label>
             <input id="prc-number" type="text" disabled [class.not-on-file]="!detail.project.prcNumber" [value]="detail.project.prcNumber ?? 'Not on file'" />
             @if (detail.project.dateReceived) {
               <label for="date-received">Date Received at Counter</label>
@@ -1504,16 +1504,16 @@
               "
             />
             @if (detail.applyingAs) {
-              <label for="applying-as">Applying As</label>
+              <label for="applying-as">Applying as</label>
               <input id="applying-as" type="text" disabled [value]="detail.applyingAs" />
             }
             @if (detail.propertyOwner) {
-              <label for="property-owner">Property Owner</label>
+              <label for="property-owner">Property owner</label>
               <input id="property-owner" type="text" disabled [value]="detail.propertyOwner" />
             }
-            <label for="applicant-type">Applicant Type</label>
+            <label for="applicant-type">Applicant type</label>
             <input id="applicant-type" type="text" disabled [class.not-on-file]="!detail.filing.applicantType" [value]="detail.filing.applicantType ?? 'Not on file'" />
-            <label for="owner-representative">Owner / Authorized Representative</label>
+            <label for="owner-representative">Owner / authorized representative</label>
             <input id="owner-representative" type="text" disabled [class.not-on-file]="!detail.filing.ownerOrRepresentative" [value]="detail.filing.ownerOrRepresentative ?? 'Not on file'" />
             <label for="landline-number">Landline</label>
             <input id="landline-number" type="text" disabled [class.not-on-file]="!detail.filing.landlineNumber" [value]="detail.filing.landlineNumber ?? 'Not on file'" />
@@ -1546,7 +1546,7 @@
             </div>
             <label for="applicant-mobile">Mobile</label>
             <input id="applicant-mobile" type="text" disabled [value]="detail.phone" />
-            <label for="applicant-street">House No. / Street</label>
+            <label for="applicant-street">House no. / street</label>
             <input id="applicant-street" type="text" disabled [class.not-on-file]="!detail.applicantAddress.street" [value]="detail.applicantAddress.street ?? 'Not on file'" />
             <label for="applicant-barangay">Barangay</label>
             <input id="applicant-barangay" type="text" disabled [class.not-on-file]="!detail.applicantAddress.barangay" [value]="detail.applicantAddress.barangay ?? 'Not on file'" />
@@ -1558,7 +1558,7 @@
               [class.not-on-file]="!detail.applicantAddress.city && !detail.applicantAddress.province"
               [value]="applicantCityProvince(detail)"
             />
-            <label for="applicant-postal">Postal Code</label>
+            <label for="applicant-postal">Postal code</label>
             <input id="applicant-postal" type="text" disabled [class.not-on-file]="!detail.applicantAddress.postalCode" [value]="detail.applicantAddress.postalCode ?? 'Not on file'" />
           </div>
         }
@@ -1575,17 +1575,17 @@
         @if (openSection() === 'business') {
           <div class="accordion-body">
             @if (detail.business; as biz) {
-              <label for="business-name">Registered Name</label>
+              <label for="business-name">Registered name</label>
               <input id="business-name" type="text" disabled [value]="biz.name" />
-              <label for="business-trade-name">Trade Name</label>
+              <label for="business-trade-name">Trade name</label>
               <input id="business-trade-name" type="text" disabled [class.not-on-file]="!biz.tradeName" [value]="biz.tradeName ?? 'Not on file'" />
               <label for="business-category">Category</label>
               <input id="business-category" type="text" disabled [value]="biz.category" />
-              <label for="business-address">Business Address</label>
+              <label for="business-address">Business address</label>
               <textarea id="business-address" disabled rows="2">{{ biz.street }}, Barangay {{ biz.barangay }}, {{ biz.city }}, {{ biz.province }}</textarea>
-              <label for="business-registration">Registration / Reference No.</label>
+              <label for="business-registration">Registration / reference no.</label>
               <input id="business-registration" type="text" disabled [value]="biz.registrationNumber" />
-              <label for="business-date-registered">Date Registered</label>
+              <label for="business-date-registered">Date registered</label>
               <input id="business-date-registered" type="text" disabled [value]="biz.dateRegistered" />
               <label for="business-status">Status</label>
               <input id="business-status" type="text" disabled [value]="biz.status" />

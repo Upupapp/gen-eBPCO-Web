@@ -285,7 +285,7 @@ export class Citizens {
     const pctOfTotal = (n: number) => (m.total ? Math.round((n / m.total) * 100) : 0);
     return [
       {
-        label: 'Total Citizens', value: m.total.toLocaleString(), icon: 'users',
+        label: 'Total citizens', value: m.total.toLocaleString(), icon: 'users',
         tone: 'brand', illustration: 'users', pct: 100,
         support: 'Registered in the citizen register',
       },
@@ -300,12 +300,12 @@ export class Citizens {
         support: `${pctOfTotal(m.disabled)}% of total citizens`,
       },
       {
-        label: 'Verified Email', value: m.emailVerified.toLocaleString(), icon: 'check',
+        label: 'Verified email', value: m.emailVerified.toLocaleString(), icon: 'check',
         tone: 'info', illustration: 'success', pct: pctOfTotal(m.emailVerified),
         support: `${pctOfTotal(m.emailVerified)}% of total citizens`,
       },
       {
-        label: 'New This Month', value: m.newLast30Days.toLocaleString(), icon: 'user-check',
+        label: 'New this month', value: m.newLast30Days.toLocaleString(), icon: 'user-check',
         tone: 'violet', illustration: 'pending', pct: pctOfTotal(m.newLast30Days),
         support: `${pctOfTotal(m.newLast30Days)}% of total citizens`,
       },

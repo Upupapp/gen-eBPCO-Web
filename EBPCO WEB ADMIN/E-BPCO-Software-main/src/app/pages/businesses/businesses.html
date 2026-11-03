@@ -546,17 +546,17 @@
             <h3>Edit Business</h3>
             <div class="edit-business-form">
               <div class="field">
-                <label for="edit-biz-name">Business Name<span class="required">*</span></label>
+                <label for="edit-biz-name">Business name<span class="required">*</span></label>
                 <input id="edit-biz-name" class="input" [(ngModel)]="form.name" />
               </div>
               <div class="field">
-                <label for="edit-biz-category">Business Category<span class="required">*</span></label>
+                <label for="edit-biz-category">Business category<span class="required">*</span></label>
                 <select id="edit-biz-category" class="input" [(ngModel)]="form.category">
                   @for (c of REAL_CATEGORY_OPTIONS; track c) { <option [value]="c">{{ c }}</option> }
                 </select>
               </div>
               <div class="field">
-                <label for="edit-biz-street">House Number / Street<span class="required">*</span></label>
+                <label for="edit-biz-street">House number / street<span class="required">*</span></label>
                 <input id="edit-biz-street" class="input" [(ngModel)]="form.street" />
               </div>
               <div class="form-row">
@@ -567,7 +567,7 @@
                   </select>
                 </div>
                 <div class="field">
-                  <label for="edit-biz-city">City / Municipality<span class="required">*</span></label>
+                  <label for="edit-biz-city">City / municipality<span class="required">*</span></label>
                   <select id="edit-biz-city" class="input" [(ngModel)]="form.city">
                     <option value="Castilla">Castilla</option>
                   </select>
@@ -597,7 +597,7 @@
                 <dd>{{ row.id }}</dd>
               </div>
               <div>
-                <dt>Business Name</dt>
+                <dt>Business name</dt>
                 <dd>{{ row.code }}</dd>
               </div>
               <div>
@@ -619,7 +619,7 @@
               <div>
               </div>
               <div>
-                <dt>Account Status</dt>
+                <dt>Account status</dt>
                 <dd>{{ row.status }}</dd>
               </div>
             </dl>
@@ -827,7 +827,7 @@
     <div class="create-col">
       <div class="card">
         <h2>Basic Information</h2>
-        <label for="business-name" class="field-label">Business Name</label>
+        <label for="business-name" class="field-label">Business name</label>
         <input id="business-name"
           class="text-input"
           type="text"
@@ -835,13 +835,13 @@
           [(ngModel)]="newBusiness.businessName"
         />
 
-        <label for="business-category" class="field-label">Business Category</label>
+        <label for="business-category" class="field-label">Business category</label>
         <select id="business-category" class="select-input" [(ngModel)]="newBusiness.type">
           <option value="">Select Business Category</option>
           @for (c of REAL_CATEGORY_OPTIONS; track c) { <option [value]="c">{{ c }}</option> }
         </select>
 
-        <label for="business-street" class="field-label">Business Address</label>
+        <label for="business-street" class="field-label">Business address</label>
         <input id="business-street"
           class="text-input"
           type="text"
@@ -849,7 +849,7 @@
           [(ngModel)]="newBusiness.street"
         />
 
-        <label for="business-reg-number" class="field-label">Registration Number</label>
+        <label for="business-reg-number" class="field-label">Registration number</label>
         <input id="business-reg-number"
           class="text-input"
           type="text"
@@ -857,7 +857,7 @@
           [(ngModel)]="newBusiness.registrationNumber"
         />
 
-        <label for="business-date-registered" class="field-label">Date Registered</label>
+        <label for="business-date-registered" class="field-label">Date registered</label>
         <input id="business-date-registered"
           class="text-input"
           type="date"
@@ -867,7 +867,7 @@
 
       <div class="card">
         <h2>Business Owner</h2>
-        <label for="full-name" class="field-label">Full Name</label>
+        <label for="full-name" class="field-label">Full name</label>
         <input id="full-name"
           class="text-input"
           type="text"
@@ -876,7 +876,7 @@
           appCapitalizeName
         />
 
-        <label for="contact-email" class="field-label">Email Address</label>
+        <label for="contact-email" class="field-label">Email address</label>
         <input id="contact-email"
           class="text-input"
           type="email"
@@ -884,7 +884,7 @@
           [(ngModel)]="newBusiness.contactEmail"
         />
 
-        <label for="contact-number" class="field-label">Contact Number</label>
+        <label for="contact-number" class="field-label">Contact number</label>
         <input id="contact-number"
           class="text-input"
           type="text"
