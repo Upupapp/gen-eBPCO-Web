@@ -50,7 +50,7 @@
   background: $color-bg-muted;
   border-radius: $radius-md;
   padding: 0.65rem 0.9rem;
-  color: $color-ink-200;
+  color: $color-ink-400;
 
   input {
     border: none;
@@ -144,7 +144,7 @@
 
   &:disabled {
     background: $color-bg-muted;
-    color: $color-ink-200;
+    color: $color-ink-400;
     cursor: not-allowed;
   }
 }
@@ -306,14 +306,14 @@
 }
 
 .muted {
-  color: $color-ink-300;
+  color: $color-ink-400;
   font-size: 0.85rem;
 }
 
 .timeline-feed-text {
   margin: 0.15rem 0 0;
   font-size: 0.8rem;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 // ---- Businesses & Applications tab -----------------------------------------
@@ -503,7 +503,7 @@
 
 .cell-sub {
   font-size: 0.74rem;
-  color: $color-ink-200;
+  color: $color-ink-400;
 }
 
 .verify-panel {

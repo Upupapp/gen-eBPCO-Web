@@ -1,3 +1,4 @@
+import { ListDatePipe } from '../../shared/utils/list-date.pipe';
 import { TeamsApi } from '../../core/api/teams.api';
 import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -93,7 +94,7 @@ const REASON_MIN_LENGTH = 5;
 
 @Component({
   selector: 'app-citizens',
-  imports: [
+  imports: [ListDatePipe, 
     FormsModule, RouterLink, Topbar, Icon, Avatar, KpiCard, Pagination, FilterPanel, ConfirmDialog, ViewOnlyNotice,
     CitizenEarlierRecords, RecordClaimsList, ViewSwitch,
   ],

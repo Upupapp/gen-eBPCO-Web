@@ -264,6 +264,30 @@ export class PermitRelease implements OnInit {
     return this.requirementsConfig.documentsFor(type).length;
   }
 
+  /**
+   * The permit types as cards, grouped by the office that issues them (round
+   * 2: fifteen identical rows told an officer nothing at a glance).
+   */
+  protected readonly permitTypeGroups: ReadonlyArray<{ office: string; types: PermitType[] }> = (() => {
+    const groups = new Map<string, PermitType[]>();
+    for (const type of this.permitTypes) {
+      const office = departmentName(requirementsFor(type).responsibleDepartmentId);
+      groups.set(office, [...(groups.get(office) ?? []), type]);
+    }
+    return [...groups].map(([office, types]) => ({ office, types }));
+  })();
+
+  /** A card's fee line: how many fee rules apply, and the fixed amounts' sum when every one is fixed. */
+  protected feeSummaryFor(type: PermitType): string {
+    const rules = this.paymentConfig.feeRulesForPermitType(type).map((e) => e.rule);
+    if (rules.length === 0) return 'No fees set yet';
+    const fixed = rules.map((r) => r.flatAmountCentavos).filter((c): c is number => c !== null);
+    const count = `${rules.length} fee${rules.length === 1 ? '' : 's'}`;
+    return fixed.length === rules.length && !rules.some((r) => r.requiresAssessorInput)
+      ? `${count} · ${formatPHP(fixed.reduce((a, b) => a + b, 0))} in all`
+      : `${count} · assessed per application`;
+  }
+
   protected readonly selectedFeeRules = computed(() => {
     const type = this.selectedPermitType();
     return type ? this.paymentConfig.feeRulesForPermitType(type) : [];

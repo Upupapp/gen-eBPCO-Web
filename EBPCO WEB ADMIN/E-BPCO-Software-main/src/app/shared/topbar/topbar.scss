@@ -17,6 +17,25 @@
   color: $color-ink-900;
 }
 
+// A record's detail view: the section as a breadcrumb, the record's own H1
+// below is the heading.
+.page-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: $color-ink-400;
+
+  .crumb-sep {
+    color: $color-ink-100;
+  }
+
+  .crumb-here {
+    color: $color-ink-700;
+  }
+}
+
 .topbar-right {
   display: flex;
   align-items: center;
@@ -30,8 +49,8 @@
   background: #eeeef1;
   border-radius: $radius-md;
   padding: 0.6rem 0.9rem;
-  color: $color-ink-200;
-  width: 260px;
+  color: $color-ink-400;
+  width: 300px;
   transition: box-shadow $ease-base;
 
   &:focus-within {
@@ -43,11 +62,13 @@
     outline: none;
     background: transparent;
     flex: 1;
-    font-size: 0.88rem;
+    min-width: 0;
+    font-size: 0.875rem;
     color: $color-ink-700;
+    text-overflow: ellipsis;
 
     &::placeholder {
-      color: $color-ink-100;
+      color: $color-ink-400;
     }
   }
 
@@ -395,7 +416,7 @@
 
 .user-role {
   font-size: 0.76rem;
-  color: $color-ink-200;
+  color: $color-ink-400;
   font-weight: 500;
 }
 

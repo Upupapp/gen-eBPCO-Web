@@ -136,7 +136,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 // The dimensional illustration — a reusable concept from the shared SVG
@@ -221,7 +221,7 @@
   margin-left: 0.2em;
   font-size: 0.4em;
   font-weight: 600;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 // A short one-line explainer of the metric itself, distinct from the
@@ -232,7 +232,7 @@
   font-size: clamp(0.64rem, 3.8cqi, 0.75rem); // ~12px at full width
   font-weight: 500;
   line-height: 1.35;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 // The trend chip when `trendPlacement` is `'main'` — a bolder, more
@@ -279,7 +279,7 @@
   margin: 0;
   font-size: clamp(0.64rem, 3.6cqi, 0.76rem);
   font-weight: 600;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 // A compact tinted chip — same tint/accent pairing the icon badge and
@@ -359,7 +359,7 @@
 .kpi-record-meta {
   font-size: 0.74rem;
   font-weight: 600;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 .kpi-avatars {

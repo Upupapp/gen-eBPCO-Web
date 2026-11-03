@@ -291,7 +291,7 @@ function buildReleasingSection(b: FlowBuilder, includeStart: boolean, entry?: Fl
 
   let y = rowY();
   const markReleased = b.process('Mark as Released', 'Web', { cx: LEFT, y });
-  const sendCourier = b.process('Send by Courier', 'Web', { cx: RIGHT, y });
+  const sendCourier = b.process('Send by courier', 'Web', { cx: RIGHT, y });
   b.linkDown(howReceived, markReleased, 'gray', 'PICK UP');
   b.linkDown(howReceived, sendCourier, 'blue', 'DELIVERY');
   nextRow(y);

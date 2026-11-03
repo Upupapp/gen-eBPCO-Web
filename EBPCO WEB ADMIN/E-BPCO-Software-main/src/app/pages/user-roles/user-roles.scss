@@ -41,28 +41,22 @@
   animation: section-in 0.4s ease both;
 }
 
+// One 38px toolbar row (house style): a search that takes the room left,
+// the filters and the buttons at their normal size. It wraps on a narrow
+// screen rather than squashing the placeholder and the buttons.
 .filter-bar {
   display: flex;
   align-items: center;
-  gap: 0.3rem;
-  flex-wrap: nowrap;
-  overflow-x: auto;
+  gap: 8px;
+  flex-wrap: wrap;
   margin-bottom: 1.25rem;
 
   .filter-select,
   .btn-outline,
   .btn-primary {
     flex-shrink: 0;
-    padding: 0.42rem 0.5rem;
-    font-size: 0.76rem;
   }
 
-  .filter-select {
-    padding: 0.35rem 0.4rem;
-    font-size: 0.74rem;
-  }
-
-  // One 38px toolbar row (house style): the buttons are 38px already.
   .filter-select,
   .search-box {
     min-height: 38px;
@@ -70,15 +64,15 @@
 }
 
 .search-box {
+  flex: 1 1 260px;
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 8px;
+  min-width: 220px;
+  padding: 0 12px;
   background: $color-bg-muted;
-  border-radius: $radius-md;
-  padding: 0.42rem 0.5rem;
-  color: $color-ink-200;
-  min-width: 90px;
-  flex-shrink: 1;
+  border-radius: 8px;
+  color: $color-ink-400;
   transition: box-shadow $ease-base;
 
   &:focus-within {
@@ -91,11 +85,11 @@
     background: transparent;
     flex: 1;
     min-width: 0;
-    font-size: 0.82rem;
+    font-size: 0.875rem;
     color: $color-ink-700;
 
     &::placeholder {
-      color: $color-ink-100;
+      color: $color-ink-400;
     }
   }
 }
@@ -118,7 +112,7 @@
 
 .user-email {
   font-size: 0.78rem;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 // The position, and the office behind it, stacked in one cell.
@@ -147,7 +141,7 @@
 
 .position-office {
   font-size: 0.75rem;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 .pagination-row {
@@ -230,7 +224,7 @@
 .role-count {
   font-size: 0.78rem;
   font-weight: 600;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 .role-desc {

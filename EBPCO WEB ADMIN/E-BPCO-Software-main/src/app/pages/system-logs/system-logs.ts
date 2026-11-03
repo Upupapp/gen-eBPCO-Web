@@ -394,15 +394,10 @@ function classifyRealAuditAction(
 ): { eventType: string; module: string; severity: 'Critical' | 'Warning' | 'Info' } {
   const prefix = action.split('.')[0] ?? '';
   const module = REAL_ACTION_MODULE_BY_PREFIX[prefix] ?? 'Applications';
-  // The Records-before-eBPCO and permit delivery actions read as an office
-  // says them ("Import undone", "Sent by courier"), not as their codes.
-  const eventType = prefix === 'records' || prefix === 'delivery'
-    ? describeAuditAction(action)
-    : action
-      .split(/[.-]/)
-      .filter((word) => word.length > 0)
-      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-      .join(' ');
+  // Every action reads as an office says it ("Import started", "Signed in",
+  // "Authenticator set up"), not as its code: describeAuditAction is the one
+  // label map, and an action it does not know is said in sentence case.
+  const eventType = describeAuditAction(action);
   const severity: 'Critical' | 'Warning' | 'Info' =
     outcome === 'denied' || /rejected|failed|erased/.test(action) ? 'Warning' : 'Info';
   return { eventType, module, severity };
@@ -859,7 +854,7 @@ export class SystemLogs {
             id: String(e.sequence),
             timestamp: formatLogTimestamp(e.occurredAt),
             eventType,
-            description: e.outcome === 'denied' ? `${e.action} — denied` : e.action,
+            description: e.outcome === 'denied' ? `${eventType} — denied` : eventType,
             user: auditActorLabel(e),
             tenant: context?.businessLabel ?? 'System',
             module,
@@ -909,7 +904,7 @@ export class SystemLogs {
           timestamp: formatLogTimestamp(e.occurredAt),
           user: auditActorLabel(e),
           tenant: 'System',
-          event: e.outcome === 'denied' ? `${e.action} — denied` : e.action,
+          event: e.outcome === 'denied' ? `${describeAuditAction(e.action)} — denied` : describeAuditAction(e.action),
           status: e.outcome === 'denied' ? 'Inactive' : 'Active',
           ip: e.sourceAddress ?? '—',
           device: '—',
@@ -971,7 +966,7 @@ export class SystemLogs {
             eventType,
             user: auditActorLabel(e),
             tenant: context?.businessLabel ?? 'System',
-            message: e.outcome === 'denied' ? `${e.action} — denied` : e.action,
+            message: e.outcome === 'denied' ? `${eventType} — denied` : eventType,
             ip: e.sourceAddress ?? '—',
             environment: '—',
             severity,

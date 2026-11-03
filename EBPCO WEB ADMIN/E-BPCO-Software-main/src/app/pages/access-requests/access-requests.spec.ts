@@ -104,7 +104,7 @@ describe('Access Requests', () => {
       http.expectOne('/staff/access-requests').flush({ data: [] }),
     );
 
-    expect(fixture.nativeElement.textContent).toContain('The server was asked and answered');
+    expect(fixture.nativeElement.textContent).toContain('Nobody is waiting for access right now');
   });
 
   it('does not call an absent capability an empty queue', async () => {

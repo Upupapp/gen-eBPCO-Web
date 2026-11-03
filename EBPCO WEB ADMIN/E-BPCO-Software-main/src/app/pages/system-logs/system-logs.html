@@ -20,20 +20,21 @@
     }
   </section>
 
+  <!-- The tabs sit above the card, as on every page (round 2). -->
+  <nav class="tab-nav">
+    @for (t of tabs; track t.key) {
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === t.key"
+        (click)="selectTab(t.key)"
+      >
+        <app-icon [name]="t.icon" [size]="15" />
+        {{ t.label }}
+      </button>
+    }
+  </nav>
   <section class="card logs-card">
-    <nav class="tab-nav">
-      @for (t of tabs; track t.key) {
-        <button
-          type="button"
-          class="tab-btn"
-          [class.active]="activeTab() === t.key"
-          (click)="selectTab(t.key)"
-        >
-          <app-icon [name]="t.icon" [size]="15" />
-          {{ t.label }}
-        </button>
-      }
-    </nav>
 
     @if (activeTab() === 'activity' && activityLoading()) {
       <div class="prototype-disclaimer" role="status">
@@ -202,15 +203,12 @@
           <table>
             <thead>
               <tr>
-                <th>Time Stamp</th>
-                <th>Event type</th>
-                <th>Description</th>
-                <th>User/Action</th>
-                <th>Tenant</th>
+                <th>Time</th>
+                <th>Event</th>
+                <th>User</th>
                 <th>Module</th>
-                <th>IP Address</th>
+                <th>IP address</th>
                 <th>Status</th>
-                <th>Severity</th>
                 <th>ACTION</th>
               </tr>
             </thead>
@@ -221,21 +219,24 @@
                   (click)="openActivityDetail(row)"
                 >
                   <td class="date">{{ row.timestamp }}</td>
-                  <td>{{ row.eventType }}</td>
-                  <td>{{ row.description }}</td>
-                  <td>{{ row.user }}</td>
-                  <td>{{ row.tenant }}</td>
-                  <td>{{ row.module }}</td>
-                  <td>{{ row.ip }}</td>
                   <td>
-                    <span class="status-pill" [class]="row.status.toLowerCase()">{{
-                      row.status
+                    <span class="log-event">{{ row.eventType }}</span>
+                    <span class="cell-sub" [title]="row.description !== row.eventType ? row.description : row.tenant">{{
+                      row.description !== row.eventType ? row.description : row.tenant
                     }}</span>
                   </td>
+                  <td>{{ row.user }}</td>
+                  <td>{{ row.module }}</td>
+                  <td class="nowrap">{{ row.ip }}</td>
                   <td>
-                    <span class="status-pill" [class]="row.severity.toLowerCase()">{{
+                    <div class="chip-pair">
+                      <span class="status-pill" [class]="row.status.toLowerCase()">{{
+                      row.status
+                    }}</span>
+                      <span class="status-pill" [class]="row.severity.toLowerCase()">{{
                       row.severity
                     }}</span>
+                    </div>
                   </td>
                   <td (click)="$event.stopPropagation()">
                     <div class="actions-cell">
@@ -253,7 +254,7 @@
                 </tr>
               } @empty {
                 <tr class="table-empty-row">
-                  <td colspan="10">No activity logs match your search.</td>
+                  <td colspan="7">No activity logs match your search.</td>
                 </tr>
               }
             </tbody>
@@ -264,15 +265,12 @@
           <table>
             <thead>
               <tr>
-                <th>Time Stamp</th>
-                <th>Users</th>
-                <th>Tenant</th>
+                <th>Time</th>
+                <th>User</th>
                 <th>Event</th>
                 <th>Status</th>
-                <th>IP Address</th>
-                <th>Device/Browser</th>
-                <th>Location</th>
-                <th>Session Duration</th>
+                <th>From</th>
+                <th>Session</th>
                 <th>ACTION</th>
               </tr>
             </thead>
@@ -283,20 +281,24 @@
                   (click)="openAccessDetail(row)"
                 >
                   <td class="date">{{ row.timestamp }}</td>
-                  <td>{{ row.user }}</td>
-                  <td>{{ row.tenant }}</td>
+                  <td>
+                    {{ row.user }}
+                    <span class="cell-sub">{{ row.tenant }}</span>
+                  </td>
                   <td>{{ row.event }}</td>
                   <td>
                     <span class="status-pill" [class]="row.status.toLowerCase()">{{
                       row.status
                     }}</span>
                   </td>
-                  <td>{{ row.ip }}</td>
-                  <td>{{ row.device }}</td>
-                  <td><span class="cell-truncate" [attr.title]="row.location || null">{{ row.location }}</span></td>
-                  <td>
-                    <span class="status-pill active">{{ row.sessionDuration }}</span>
+                  <!-- Where from: the address, with the device and place under it. -->
+                  <td class="nowrap">
+                    {{ row.ip }}
+                    @if (row.device !== '—' || row.location !== '—') {
+                      <span class="cell-sub" [title]="row.device + ' · ' + row.location">{{ row.device }} · {{ row.location }}</span>
+                    }
                   </td>
+                  <td class="nowrap">{{ row.sessionDuration }}</td>
                   <td (click)="$event.stopPropagation()">
                     <div class="actions-cell">
                       <button
@@ -312,7 +314,7 @@
                 </tr>
               } @empty {
                 <tr class="table-empty-row">
-                  <td colspan="10">No access logs match your search.</td>
+                  <td colspan="7">No access logs match your search.</td>
                 </tr>
               }
             </tbody>
@@ -323,14 +325,11 @@
           <table>
             <thead>
               <tr>
-                <th>Time Stamp</th>
-                <th>Error Type</th>
+                <th>Time</th>
+                <th>Error</th>
                 <th>Message</th>
-                <th>Module</th>
-                <th>Tenant</th>
                 <th>Environment</th>
                 <th>Status</th>
-                <th>Severity</th>
                 <th>Request ID</th>
                 <th>ACTION</th>
               </tr>
@@ -342,24 +341,28 @@
                   (click)="openErrorDetail(row)"
                 >
                   <td class="date">{{ row.timestamp }}</td>
-                  <td>{{ row.errorType }}</td>
+                  <td>
+                    <span class="log-event">{{ row.errorType }}</span>
+                    <span class="cell-sub">{{ row.module }}</span>
+                  </td>
                   <td>
                     <div class="wrap-cell">{{ row.message }}</div>
                   </td>
-                  <td>{{ row.module }}</td>
-                  <td>{{ row.tenant }}</td>
-                  <td>{{ row.environment }}</td>
                   <td>
-                    <span class="status-pill" [class]="row.status.toLowerCase()">{{
+                    {{ row.environment }}
+                    <span class="cell-sub">{{ row.tenant }}</span>
+                  </td>
+                  <td>
+                    <div class="chip-pair">
+                      <span class="status-pill" [class]="row.status.toLowerCase()">{{
                       row.status
                     }}</span>
-                  </td>
-                  <td>
-                    <span class="status-pill" [class]="row.severity.toLowerCase()">{{
+                      <span class="status-pill" [class]="row.severity.toLowerCase()">{{
                       row.severity
                     }}</span>
+                    </div>
                   </td>
-                  <td>{{ row.requestId }}</td>
+                  <td class="nowrap">{{ row.requestId }}</td>
                   <td (click)="$event.stopPropagation()">
                     <div class="actions-cell">
                       <button
@@ -375,7 +378,7 @@
                 </tr>
               } @empty {
                 <tr class="table-empty-row">
-                  <td colspan="10">No error logs match your search.</td>
+                  <td colspan="7">No error logs match your search.</td>
                 </tr>
               }
             </tbody>
@@ -386,14 +389,11 @@
           <table>
             <thead>
               <tr>
-                <th>Time Stamp</th>
-                <th>Event Type</th>
+                <th>Time</th>
+                <th>Event</th>
                 <th>User</th>
-                <th>Tenant</th>
                 <th>Message</th>
-                <th>IP Address</th>
-                <th>Environment</th>
-                <th>Severity</th>
+                <th>IP address</th>
                 <th>Status</th>
                 <th>ACTION</th>
               </tr>
@@ -405,23 +405,27 @@
                   (click)="openSecurityDetail(row)"
                 >
                   <td class="date">{{ row.timestamp }}</td>
-                  <td>{{ row.eventType }}</td>
-                  <td>{{ row.user }}</td>
-                  <td>{{ row.tenant }}</td>
+                  <td><span class="log-event">{{ row.eventType }}</span></td>
+                  <td>
+                    {{ row.user }}
+                    <span class="cell-sub">{{ row.tenant }}</span>
+                  </td>
                   <td>
                     <div class="wrap-cell">{{ row.message }}</div>
                   </td>
-                  <td>{{ row.ip }}</td>
-                  <td>{{ row.environment }}</td>
-                  <td>
-                    <span class="status-pill" [class]="row.severity.toLowerCase()">{{
-                      row.severity
-                    }}</span>
+                  <td class="nowrap">
+                    {{ row.ip }}
+                    <span class="cell-sub">{{ row.environment }}</span>
                   </td>
                   <td>
-                    <span class="status-pill" [class]="row.status.toLowerCase()">{{
+                    <div class="chip-pair">
+                      <span class="status-pill" [class]="row.status.toLowerCase()">{{
                       row.status
                     }}</span>
+                      <span class="status-pill" [class]="row.severity.toLowerCase()">{{
+                      row.severity
+                    }}</span>
+                    </div>
                   </td>
                   <td (click)="$event.stopPropagation()">
                     <div class="actions-cell">
@@ -438,7 +442,7 @@
                 </tr>
               } @empty {
                 <tr class="table-empty-row">
-                  <td colspan="10">No security activity matches your search.</td>
+                  <td colspan="7">No security activity matches your search.</td>
                 </tr>
               }
             </tbody>
@@ -449,13 +453,10 @@
           <table>
             <thead>
               <tr>
-                <th>Time Stamp</th>
-                <th>Event Type</th>
+                <th>Time</th>
                 <th>Event</th>
                 <th>Module</th>
-                <th>Tenant</th>
                 <th>Environment</th>
-                <th>Severity</th>
                 <th>Status</th>
                 <th>ACTION</th>
               </tr>
@@ -467,20 +468,24 @@
                   (click)="openEventDetail(row)"
                 >
                   <td class="date">{{ row.timestamp }}</td>
-                  <td>{{ row.eventType }}</td>
-                  <td>{{ row.event }}</td>
-                  <td>{{ row.module }}</td>
-                  <td>{{ row.tenant }}</td>
-                  <td>{{ row.environment }}</td>
                   <td>
-                    <span class="status-pill" [class]="row.severity.toLowerCase()">{{
-                      row.severity
-                    }}</span>
+                    <span class="log-event">{{ row.eventType }}</span>
+                    <span class="cell-sub" [title]="row.event">{{ row.event }}</span>
                   </td>
                   <td>
-                    <span class="status-pill" [class]="row.status.toLowerCase()">{{
+                    {{ row.module }}
+                    <span class="cell-sub">{{ row.tenant }}</span>
+                  </td>
+                  <td>{{ row.environment }}</td>
+                  <td>
+                    <div class="chip-pair">
+                      <span class="status-pill" [class]="row.status.toLowerCase()">{{
                       row.status
                     }}</span>
+                      <span class="status-pill" [class]="row.severity.toLowerCase()">{{
+                      row.severity
+                    }}</span>
+                    </div>
                   </td>
                   <td (click)="$event.stopPropagation()">
                     <div class="actions-cell">
@@ -497,7 +502,7 @@
                 </tr>
               } @empty {
                 <tr class="table-empty-row">
-                  <td colspan="9">No system events match your search.</td>
+                  <td colspan="6">No system events match your search.</td>
                 </tr>
               }
             </tbody>

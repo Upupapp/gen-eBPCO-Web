@@ -30,23 +30,24 @@ export interface ViewSwitchOption {
     </div>
   `,
   styles: `
-    :host { display: block; margin: 0 0 1.1rem; }
+    /* The one tab look (_tabs.scss .tab-nav): an underline bar, outside any card. */
+    :host { display: block; margin: 0 0 1.25rem; }
     .switch {
-      display: inline-flex; gap: 0.25rem; padding: 0.25rem; border-radius: 0.6rem;
-      background: #f4f4f7; border: 1px solid #eeeef2; flex-wrap: wrap;
+      display: flex; flex-wrap: nowrap; gap: 1.25rem; overflow-x: auto;
+      border-bottom: 1px solid #eeeef2;
     }
     button {
-      display: inline-flex; align-items: center; gap: 0.4rem;
-      border: none; background: transparent; border-radius: 0.45rem; padding: 0.5rem 0.95rem;
-      font: inherit; font-size: 0.84rem; font-weight: 600; color: #6b7080; cursor: pointer;
-      transition: background 0.2s ease, color 0.2s ease;
+      flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.4rem;
+      border: none; border-bottom: 2px solid transparent; background: none; padding: 0.3rem 0.15rem 0.7rem;
+      font: inherit; font-size: 0.86rem; font-weight: 600; color: #6b7080; cursor: pointer; white-space: nowrap;
+      transition: color 0.2s ease, border-color 0.2s ease;
     }
     button:hover { color: #c81e2c; }
-    button.active { background: #fff; color: #c81e2c; font-weight: 700; box-shadow: 0 1px 2px rgba(20, 20, 40, 0.08); }
-    button:focus-visible { outline: 2px solid rgba(200, 30, 44, 0.25); }
+    button.active { color: #c81e2c; border-bottom-color: #c81e2c; font-weight: 700; }
+    button:focus-visible { outline: 2px solid rgba(200, 30, 44, 0.25); outline-offset: 2px; }
     .count {
       min-width: 1.3rem; padding: 0.05rem 0.4rem; border-radius: 1rem; font-size: 0.72rem;
-      background: #e6e6ec; color: #565c6b; text-align: center;
+      background: #f4f4f7; color: #565c6b; text-align: center;
     }
     .count.has { background: #fef3c7; color: #b45309; }
   `,

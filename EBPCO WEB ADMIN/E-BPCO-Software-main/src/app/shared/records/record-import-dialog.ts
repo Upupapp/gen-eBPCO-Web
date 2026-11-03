@@ -1,3 +1,4 @@
+import { ListDatePipe } from '../utils/list-date.pipe';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -83,7 +84,7 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
  */
 @Component({
   selector: 'app-record-import-dialog',
-  imports: [DecimalPipe, FormsModule, Icon, ConfirmDialog],
+  imports: [ListDatePipe, DecimalPipe, FormsModule, Icon, ConfirmDialog],
   templateUrl: './record-import-dialog.html',
   styleUrl: './record-import-dialog.scss',
 })

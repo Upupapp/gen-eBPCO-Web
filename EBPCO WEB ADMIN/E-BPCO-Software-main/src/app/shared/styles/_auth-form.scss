@@ -226,6 +226,9 @@
 // officer with a correct address was told the address was wrong. It sits with
 // the submit button because that is the action that failed.
 .form-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
   margin: -0.4rem 0 1rem;
   padding: 0.55rem 0.7rem;
   border-radius: 8px;
@@ -281,6 +284,30 @@
   &:disabled {
     @include ui.btn-disabled;
   }
+}
+
+// A screen with no form (a reset link that is incomplete or used): a 48px
+// tone circle above the title. Danger by default, `.success` when done.
+.state-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 0 12px;
+  border-radius: 50%;
+  background: #fee2e2;
+  color: #b91c1c;
+
+  &.success {
+    background: #dcfce7;
+    color: #15803d;
+  }
+}
+
+// The way out of such a screen is a real button, not a small link.
+a.btn-primary {
+  margin-top: 8px;
+  text-decoration: none;
 }
 
 .switch-auth {

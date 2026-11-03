@@ -61,6 +61,7 @@ import { PermitReleaseApi } from '../../core/api/permit-release.api';
 import { PermitReleaseSessionCache } from '../../core/domain/permit-release-session-cache';
 import { ApplicantPhotoService } from '../../shared/avatar/applicant-photo.service';
 import { formatDocDate } from '../../shared/generated-document/doc-format';
+import { ListDatePipe, formatListDate } from '../../shared/utils/list-date.pipe';
 import { onTick } from '../../core/session/live-refresh';
 import { ImportedRecordsList } from '../../shared/records/imported-records-list';
 import { ImportedRecordDetail } from '../../shared/records/imported-record-detail';
@@ -140,6 +141,24 @@ interface LifecycleStep {
   status: ApplicationLifecycleStatus;
   isPast: boolean;
   isCurrent: boolean;
+}
+
+/**
+ * The fifteen lifecycle steps in five phases an officer can read at a glance
+ * (round 2): the stepper shows these, the current step is named in a chip,
+ * and the full list stays one click away. `last` is the phase's last step.
+ */
+const LIFECYCLE_PHASES: ReadonlyArray<{ label: string; last: ApplicationLifecycleStatus }> = [
+  { label: 'Filing', last: 'Received' },
+  { label: 'Review', last: 'Under Evaluation' },
+  { label: 'Payment', last: 'Payment Verified' },
+  { label: 'Approval', last: 'Permit Generated' },
+  { label: 'Release', last: 'Completed' },
+];
+
+interface LifecyclePhase {
+  label: string;
+  state: 'done' | 'current' | 'upcoming';
 }
 
 // The server sends raw ISO timestamps (e.g. "2026-09-17T11:24:32.301Z"). The
@@ -252,6 +271,7 @@ const STATUS_ACTIONS: { label: string; target: ApplicationLifecycleStatus }[] = 
     ViewSwitch,
     DeliveryCard,
     DeliveryChoiceDialog,
+    ListDatePipe,
   ],
   templateUrl: './applications.html',
   styleUrl: './applications.scss',
@@ -748,6 +768,29 @@ export class Applications {
       isCurrent: status === row.lifecycleStatus,
     }));
   });
+  /** The five phases, each done, current or upcoming, from the row's real lifecycleStatus. */
+  protected readonly lifecyclePhases = computed<LifecyclePhase[]>(() => {
+    const row = this.selectedRow();
+    if (!row) return [];
+    const status = row.lifecycleStatus;
+    // Off the numbered path: Out for Delivery is inside Release, Revision
+    // Required inside Review, Completed is the end of everything.
+    let idx = LIFECYCLE_SEQUENCE.indexOf(status);
+    if (status === 'Out for Delivery') idx = LIFECYCLE_SEQUENCE.indexOf('Ready for Release');
+    if (status === 'Revision Required') idx = LIFECYCLE_SEQUENCE.indexOf('Document Verification');
+    if (status === 'Completed') idx = LIFECYCLE_SEQUENCE.length;
+    let start = 0;
+    return LIFECYCLE_PHASES.map((phase): LifecyclePhase => {
+      const end = LIFECYCLE_SEQUENCE.indexOf(phase.last);
+      const state = idx < 0 ? 'upcoming' : idx > end ? 'done' : idx >= start ? 'current' : 'upcoming';
+      start = end + 1;
+      return { label: phase.label, state };
+    });
+  });
+  /** A status as the shared tone map's class ("Under Evaluation" → under-evaluation). */
+  protected statusSlug(status: string | null | undefined): string {
+    return (status ?? '').toLowerCase().replace(/\s+/g, '-');
+  }
   protected readonly offSequenceStatus = computed<ApplicationLifecycleStatus | null>(() => {
     const row = this.selectedRow();
     if (!row) return null;
@@ -776,13 +819,17 @@ export class Applications {
           return {
             num: String(i + 1).padStart(2, '0'),
             event: e.toStatus,
-            date: validDate ? occurred.toLocaleDateString() : e.occurredAt,
-            time: validDate ? occurred.toLocaleTimeString() : '',
+            // One date format (round 2): "Nov 3, 2026", and the time beside it.
+            date: validDate ? formatListDate(occurred) : e.occurredAt,
+            time: validDate ? occurred.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '',
+            from: e.fromStatus ?? null,
+            to: e.toStatus,
             // Who moved it, and as what (QA TC-02): an auditor reading the
             // timeline must be able to say who received, evaluated, assessed,
-            // verified or approved it without opening the System Logs.
+            // verified or approved it without opening the System Logs. The
+            // from → to chips say the move itself.
             detail: [
-              e.remarks ?? (e.fromStatus ? `From ${e.fromStatus}` : 'Application filed'),
+              e.remarks ?? (e.fromStatus ? null : 'Application filed'),
               e.actorName ? `by ${e.actorName}${e.actorPosition ? ` (${e.actorPosition})` : ''}` : null,
               e.office,
             ].filter((part): part is string => !!part).join(' — '),

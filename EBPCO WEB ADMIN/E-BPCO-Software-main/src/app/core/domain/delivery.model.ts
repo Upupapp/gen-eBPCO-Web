@@ -110,7 +110,8 @@ export function deliveryStatusLabel(status: string | null | undefined): string {
 /** The `.status-pill` tone for a delivery status. */
 export function deliveryStatusTone(status: string | null | undefined): string {
   switch (status) {
-    case 'requested': return 'info';
+    // Violet, as the list's "Delivery · <city>" chip (house tone map, round 2).
+    case 'requested': return 'violet';
     case 'out-for-delivery': return 'out-for-delivery';
     case 'delivered': return 'pending';
     case 'received':

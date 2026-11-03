@@ -51,7 +51,7 @@
   display: block;
   margin-top: 0.15rem;
   font-size: 0.74rem;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 // Preview and Accept side by side in the record's documents table.
@@ -110,13 +110,13 @@
 .doc-preview-filename {
   margin: 0 0 1.25rem;
   font-size: 0.82rem;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 .doc-preview-loading {
   padding: 2.5rem 1rem;
   text-align: center;
-  color: $color-ink-300;
+  color: $color-ink-400;
   font-size: 0.85rem;
 }
 
@@ -195,7 +195,7 @@
 
   span {
     font-size: 0.74rem;
-    color: $color-ink-300;
+    color: $color-ink-400;
   }
 }
 
@@ -207,7 +207,7 @@
   font-size: 0.78rem;
 
   span {
-    color: $color-ink-300;
+    color: $color-ink-400;
   }
 
   strong {
@@ -402,7 +402,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 .eval-step-illustration {
@@ -472,7 +472,7 @@
   margin: 0.35rem 0 0;
   font-size: 0.78rem;
   line-height: 1.4;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 // Tone → number badge, dot, and value color. Same tint/accent pairing
@@ -562,74 +562,43 @@
   gap: 0.7rem;
 }
 
-.icon-btn.more {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 1px solid #e2e2e6;
-  background: #fff;
-  color: #6b7080;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition:
-    background 0.2s ease,
-    transform 0.15s ease;
-
-  &:hover {
-    background: #f4f4f7;
-  }
-
-  &:active {
-    transform: scale(0.92);
-  }
-
-  &.small {
-    width: 30px;
-    height: 30px;
-  }
-}
-
 /* Stage tabs */
+// The stages are tabs: the one underline tab look (_tabs.scss), outside the card.
 .stage-tabs {
   display: flex;
-  border: 1px solid $color-border;
-  border-radius: $radius-md;
-  overflow: hidden;
-  margin-bottom: 1.35rem;
-  background: $color-surface;
+  flex-wrap: nowrap;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid $color-border;
+  overflow-x: auto;
 }
 
 .stage-tab {
-  flex: 1;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 0.4rem;
   border: none;
-  border-left: 1px solid $color-border;
-  background: $color-surface;
-  padding: 0.75rem 0.6rem;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: $color-ink-600;
+  border-bottom: 2px solid transparent;
+  background: none;
+  padding: 0.3rem 0.15rem 0.7rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: $color-ink-400;
   cursor: pointer;
+  white-space: nowrap;
   transition:
-    background $ease-fast,
-    color $ease-fast;
-
-  &:first-child {
-    border-left: none;
-  }
+    color $ease-fast,
+    border-color $ease-fast;
 
   &:hover {
     color: $color-brand-600;
   }
 
   &.active {
-    background: $color-brand-tint-a;
     color: $color-brand-600;
+    border-bottom-color: $color-brand-600;
+    font-weight: 700;
   }
 }
 
@@ -666,7 +635,7 @@
   background: #f4f4f7;
   border-radius: 0.5rem;
   padding: 0.65rem 0.9rem;
-  color: #8b8f9b;
+  color: #6b7080;
 
   input {
     border: none;
@@ -723,7 +692,7 @@
 .identity-business {
   font-size: 0.76rem;
   font-weight: 500;
-  color: $color-ink-300;
+  color: $color-ink-400;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -743,15 +712,6 @@
   @include ui.btn-secondary;
 }
 
-@media (max-width: 900px) {
-  .stage-tabs {
-    flex-wrap: wrap;
-  }
-
-  .stage-tab {
-    flex: 1 1 50%;
-  }
-}
 
 // "Your stage" on the evaluation-type cards (officer positions): an officer
 // sees at a glance which of the five queues is theirs to decide.

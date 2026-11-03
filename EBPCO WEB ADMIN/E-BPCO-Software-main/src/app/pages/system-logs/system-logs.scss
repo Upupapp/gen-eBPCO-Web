@@ -123,9 +123,24 @@
 
 .wrap-cell {
   display: block;
-  width: 240px;
+  max-width: 260px;
   white-space: normal;
   line-height: 1.35;
+}
+
+// The event, in words, with a line under it (_data-table.scss .cell-sub).
+.log-event {
+  display: block;
+  font-weight: 600;
+  color: $color-ink-900;
+}
+
+// Status and severity, side by side in one Status column.
+.chip-pair {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
 }
 
 .pagination-row {
@@ -173,7 +188,7 @@
   gap: 0.5rem;
   font-size: 0.82rem;
   font-weight: 600;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 .log-category {
@@ -188,7 +203,7 @@
   font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
   font-size: 0.78rem;
   font-weight: 700;
-  color: $color-ink-300;
+  color: $color-ink-400;
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -198,7 +213,7 @@
   height: 22px;
   border: none;
   background: $color-bg-subtle;
-  color: $color-ink-300;
+  color: $color-ink-400;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
@@ -268,7 +283,7 @@
 
   app-icon {
     flex-shrink: 0;
-    color: $color-ink-200;
+    color: $color-ink-400;
   }
 }
 
@@ -299,7 +314,7 @@
   margin: -0.4rem 0 1rem;
   font-size: 0.82rem;
   font-weight: 600;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 .related-list {
@@ -356,7 +371,7 @@
   align-items: center;
   justify-content: center;
   background: $color-bg-subtle;
-  color: $color-ink-300;
+  color: $color-ink-400;
   transition: color $ease-fast;
 }
 
@@ -377,7 +392,7 @@
 .related-time {
   flex-shrink: 0;
   font-size: 0.78rem;
-  color: $color-ink-200;
+  color: $color-ink-400;
   white-space: nowrap;
 }
 

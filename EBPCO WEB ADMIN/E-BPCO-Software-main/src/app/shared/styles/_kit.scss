@@ -8,7 +8,10 @@
 @use 'mixins' as ui;
 
 // ── Stepper: numbered steps joined by a line; done steps turn green ─────────
+// `flex: none`: in a flex-column window the stepper keeps its height (it has
+// overflow-x, so it would otherwise shrink and squash its circles).
 .stepper {
+  flex: none;
   display: flex;
   align-items: center;
   list-style: none;
@@ -186,7 +189,7 @@
   small {
     display: block;
     font-size: 0.74rem;
-    color: $color-ink-300;
+    color: $color-ink-400;
   }
 
   &:hover {
@@ -267,7 +270,7 @@
 
   .dropzone-note {
     font-size: 0.74rem;
-    color: $color-ink-300;
+    color: $color-ink-400;
   }
 }
 

@@ -75,7 +75,7 @@ a.er-title:hover {
   display: block;
   margin-top: 0.15rem;
   font-size: 0.76rem;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 .er-card {
@@ -110,15 +110,16 @@ a.er-title:hover {
   margin: 0 0 0.6rem;
 
   dt {
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: $color-ink-300;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: $color-ink-400;
   }
 
   dd {
+    font-weight: 600;
     margin: 0;
-    font-size: 0.84rem;
-    color: $color-ink-700;
+    font-size: 0.875rem;
+    color: $color-ink-900;
   }
 }
 
@@ -138,7 +139,7 @@ a.er-title:hover {
   }
 
   small {
-    color: $color-ink-300;
+    color: $color-ink-400;
   }
 }
 

@@ -121,7 +121,7 @@
               (dragleave)="dragging.set(false)"
               (drop)="onDrop($event)"
             >
-              <span class="dropzone-icon"><app-icon name="upload" [size]="fileName() ? 18 : 26" /></span>
+              <span class="dropzone-icon"><app-icon name="imports" [size]="fileName() ? 18 : 26" /></span>
               <span class="dropzone-title">
                 {{ reading() ? 'Reading the file…' : fileName() ? 'Replace the file' : 'Choose a file' }}
               </span>
@@ -604,7 +604,7 @@
                     <td class="ref">{{ i.ref }}<span class="kind">{{ i.kind === 'permits' ? 'Permits' : 'Businesses' }}</span></td>
                     <td class="file" [title]="i.fileName">{{ i.fileName }}</td>
                     <td>{{ i.createdBy }}</td>
-                    <td>{{ formatWhen(i.createdAt) }}</td>
+                    <td class="date">{{ i.createdAt | listDate }}</td>
                     <td class="counts">
                       <span><b>{{ i.counts.imported.toLocaleString() }}</b> imported</span>
                       <span><b>{{ i.counts.skipped.toLocaleString() }}</b> skipped</span>
@@ -682,6 +682,7 @@
     [title]="'Import ' + counts().ready.toLocaleString() + ' records?'"
     [message]="confirmMessage()"
     confirmLabel="Import"
+    iconName="imports"
     (confirmed)="startImport()"
     (cancelled)="confirming.set(false)"
   />

@@ -239,7 +239,7 @@ describe('Permit Types — who may apply', () => {
   it('shows both boxes and the law\'s note, and tags a row asked of businesses only', async () => {
     const { fixture } = await open('Administrator', ['residential', 'business']);
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Who May Apply');
+    expect(text).toContain('Who may apply');
     expect(text).toContain('Residential / Private Individual');
     expect(text).toContain('By law (PD 1096) every permit type is open to both.');
     expect(text).toContain('Business applications only');

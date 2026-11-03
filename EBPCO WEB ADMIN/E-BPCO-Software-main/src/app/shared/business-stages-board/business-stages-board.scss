@@ -393,11 +393,11 @@ h2 {
 
 .list-identity-business {
   font-size: 0.76rem;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 .muted {
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 // The house chip and its one status → tone map (_mixins.scss).
@@ -406,28 +406,30 @@ h2 {
   @include ui.chip-tones;
 }
 
+// The one row-action look (_data-table.scss): a 32px ghost square.
 .icon-btn {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   border: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  background: $color-info-bg-soft;
-  color: $color-info;
-  transition: transform $ease-fast;
+  background: transparent;
+  color: $color-ink-600;
+  transition: background $ease-fast;
 
-  &:active {
-    transform: scale(0.9);
+  &:hover {
+    background: $color-bg-muted;
+    color: $color-ink-900;
   }
 }
 
 .list-empty-row td {
   text-align: center;
   padding: 2.5rem 0.75rem;
-  color: $color-ink-300;
+  color: $color-ink-400;
   font-size: 0.88rem;
   font-weight: 600;
   white-space: normal;
@@ -651,7 +653,7 @@ $stage-colors: (
   justify-content: center;
   gap: 0.5rem;
   text-align: center;
-  color: $color-ink-300;
+  color: $color-ink-400;
 
   p {
     margin: 0;
@@ -818,23 +820,24 @@ $stage-colors: (
 // combinations. Cheap, and removes any remaining doubt on top of the
 // grid-track fix above.
 
+// One line for the name, so every note is the same height (a two-line name
+// made one note 205px beside its 130px neighbours).
 .note-name {
   min-width: 0;
   font-size: 0.82rem;
-  font-weight: 800;
+  font-weight: 700;
   color: $color-ink-900;
   line-height: 1.25;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .note-business {
   min-width: 0;
   font-size: 0.72rem;
   font-weight: 600;
-  color: rgba($color-ink-900, 0.68);
+  color: $color-ink-600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -844,7 +847,7 @@ $stage-colors: (
   min-width: 0;
   font-size: 0.68rem;
   font-weight: 700;
-  color: rgba($color-ink-900, 0.52);
+  color: $color-ink-500;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -854,7 +857,7 @@ $stage-colors: (
   min-width: 0;
   font-size: 0.68rem;
   font-weight: 600;
-  color: rgba($color-ink-900, 0.42);
+  color: $color-ink-500;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -911,7 +914,7 @@ $stage-colors: (
   gap: 0.65rem;
   padding: 2.75rem 1rem;
   text-align: center;
-  color: $color-ink-050;
+  color: $color-ink-400;
 
   p {
     margin: 0;
@@ -1111,7 +1114,7 @@ $stage-colors: (
   .optional {
     font-weight: 500;
     text-transform: none;
-    color: $color-ink-300;
+    color: $color-ink-400;
   }
 
   textarea {

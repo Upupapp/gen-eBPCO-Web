@@ -1,5 +1,6 @@
 <app-topbar
   title="Permit Release"
+  [crumb]="activeTab() === 'release' && view() === 'detail' ? (selectedRow()?.referenceNumber || selectedRow()?.id || null) : null"
   [searchTerm]="searchTerm()"
   (searchChange)="searchTerm.set($event); onSearchChange()"
 />
@@ -43,9 +44,9 @@
       <div class="table-toolbar">
         <div class="search-input">
           <app-icon name="search" [size]="16" />
-          <input aria-label="Search Here By Application ID, Applicant Name, Business/Project, or Location"
+          <input aria-label="Search by reference, applicant, business, location or tracking no."
             type="text"
-            placeholder="Search Here By Application ID, Applicant Name, Business/Project, or Location"
+            placeholder="Search by reference, applicant, business, location or tracking no."
             [(ngModel)]="searchTerm"
             (ngModelChange)="onSearchChange()"
           />
@@ -53,9 +54,9 @@
         <div class="toolbar-actions">
           <app-filter-panel [activeCount]="activeFilterCount()" (clear)="clearFilters()">
             <div class="filter-field">
-              <label for="release-status-filter">Permit Status</label>
+              <label for="release-status-filter">Permit status</label>
               <select id="release-status-filter" [(ngModel)]="statusFilter">
-                <option value="All">All Statuses</option>
+                <option value="All">All statuses</option>
                 @for (opt of statusOptions; track opt) {
                   <option [value]="opt">{{ opt }}</option>
                 }
@@ -68,7 +69,7 @@
           </button>
           <button type="button" class="btn-primary" (click)="printPermit()">
             <app-icon name="printer" [size]="15" />
-            Print Permits
+            Print permits
           </button>
         </div>
       </div>
@@ -78,7 +79,7 @@
           <span>{{ selectedIds().size }} selected</span>
           <button type="button" class="btn-outline" (click)="exportSelected()">
             <app-icon name="download" [size]="14" />
-            Export Selected
+            Export selected
           </button>
         </div>
       }
@@ -95,15 +96,12 @@
                   (change)="toggleSelectAll()"
                 />
               </th>
-              <th>APPLICATION ID</th>
-              <th>APPLICANT NAME</th>
-              <th>LOCATION</th>
-              <th>TYPE</th>
+              <th>Application</th>
+              <th>Applicant</th>
+              <th>Location</th>
               <th>RECEIVE BY</th>
-              <th>APPROVAL STATUS</th>
-              <th>PAYMENT STATUS</th>
-              <th>PERMIT STATUS</th>
-              <th>ACTION</th>
+              <th>Status</th>
+              <th>Action</th>
             </tr>
           </thead>
           <tbody>
@@ -140,6 +138,7 @@
                 @if (row.referenceNumber) {
                   <span class="id-reference">{{ row.id }}</span>
                 }
+                <span class="cell-sub" [title]="row.type">{{ row.type }}</span>
               </td>
                 <td>
                   <div class="identity-cell">
@@ -154,8 +153,7 @@
                     </div>
                   </div>
                 </td>
-                <td>{{ row.city }}</td>
-                <td>{{ row.type }}</td>
+                <td><span class="cell-truncate" [attr.title]="row.city || null">{{ row.city }}</span></td>
                 <!-- Migration 070: picked up at the office, or delivered by courier to a city. -->
                 <td>
                   <span
@@ -165,22 +163,17 @@
                     ><app-icon [name]="row.receiveBy === 'delivery' ? 'truck' : 'building'" [size]="13" />{{ row.receiveByLabel }}</span
                   >
                 </td>
+                <!-- One status: the permit's. Approval and payment are done for
+                     every row in this queue, so they are a line under it. -->
                 <td>
-                  <span class="status-pill" [class]="row.approvalStatus.toLowerCase().replace(/\s+/g, '-')">{{
-                    row.approvalStatus
-                  }}</span>
-                </td>
-                <td>
-                  <span class="status-pill" [class]="row.paymentStatus.toLowerCase().replace(/\s+/g, '-')">{{
-                    row.paymentStatus
-                  }}</span>
-                </td>
-                <td>
-                  <span
-                    class="status-pill"
-                    [class]="row.displayStatus.toLowerCase().replace(/\s+/g, '-')"
-                    >{{ row.displayStatus }}</span
-                  >
+                  <div class="cell-stack">
+                    <span
+                      class="status-pill"
+                      [class]="row.displayStatus.toLowerCase().replace(/\s+/g, '-')"
+                      >{{ row.displayStatus }}</span
+                    >
+                    <span class="cell-sub">{{ row.approvalStatus }} · {{ row.paymentStatus }}</span>
+                  </div>
                 </td>
                 <td (click)="$event.stopPropagation()">
                   <div class="actions-cell">
@@ -198,7 +191,7 @@
                         type="button"
                         class="icon-btn"
                         [attr.aria-label]="'Prepare release for ' + row.id"
-                        title="Prepare Release"
+                        title="Prepare release"
                         (click)="requestPrepareRelease(row)"
                       >
                         <app-icon name="edit" [size]="15" />
@@ -242,7 +235,7 @@
               </tr>
             } @empty {
               <tr class="table-empty-row">
-                <td colspan="10">No applications match your search.</td>
+                <td colspan="7">No applications match your search.</td>
               </tr>
             }
           </tbody>
@@ -254,11 +247,12 @@
   } @else if (view() === 'detail' && selectedRow(); as row) {
     <button type="button" class="btn-back" (click)="backToList()">
       <app-icon name="arrow-left" [size]="16" />
-      Back to List
+      Back to list
     </button>
+    <!-- One status on the page: the chip after the H1 (the shared tone map). -->
     <div class="detail-head">
-      <h1>{{ row.referenceNumber || row.id }}</h1>
-      <div class="header-actions">
+      <div class="detail-title">
+        <h1>{{ row.referenceNumber || row.id }}</h1>
         <span class="status-pill" [class]="row.displayStatus.toLowerCase().replace(/\s+/g, '-')">{{
           row.displayStatus
         }}</span>
@@ -273,9 +267,6 @@
 
         <div class="record-info">
           <h2>{{ row.applicant }}</h2>
-          <span class="status-pill" [class]="row.displayStatus.toLowerCase().replace(/\s+/g, '-')">{{
-            row.displayStatus
-          }}</span>
 
           <dl class="info-list">
             <div>
@@ -291,39 +282,28 @@
               <dd>{{ row.type }}</dd>
             </div>
             <div>
-              <dt>Receive By</dt>
+              <dt>Receive by</dt>
               <dd id="release-receive-by">{{ row.receiveByLabel }}</dd>
             </div>
             <div>
-              <dt>Approval Status</dt>
+              <dt>Approval</dt>
               <dd>{{ row.approvalStatus }}</dd>
             </div>
             <div>
-              <dt>Payment Status</dt>
+              <dt>Payment</dt>
               <dd>{{ row.paymentStatus }}</dd>
             </div>
             <div>
-              <dt>Permit Number</dt>
+              <dt>Permit number</dt>
               <dd>{{ row.permitNumber }}</dd>
             </div>
           </dl>
-        </div>
-
-        <div class="record-footer">
-          <div>
-            <strong>{{ row.approvalStatus }}</strong>
-            <span>Approval Status</span>
-          </div>
-          <div>
-            <strong>{{ row.referenceNumber || row.id }}</strong>
-            <span>{{ row.referenceNumber ? 'Reference Number' : 'Application ID' }}</span>
-          </div>
         </div>
       </div>
 
       <div class="summary-card">
         <div class="card-head">
-          <h2>Release Actions</h2>
+          <h2>Release</h2>
         </div>
 
         <!--
@@ -355,16 +335,16 @@
           [class.is-ready]="row.permitStage === 'Ready for Release'"
           [class.is-delivery]="row.permitStage === 'Out for Delivery'"
           [class.is-released]="row.permitStage === 'Released' || row.permitStage === 'Completed'"
+          [attr.data-status]="row.displayStatus"
         >
-          <span class="release-status-icon">
+          <span class="release-status-icon callout-icon">
             <app-icon
               [name]="row.permitStage === 'Permit Generated' ? 'clock' : row.permitStage === 'Ready for Release' ? 'file-check' : row.permitStage === 'Out for Delivery' ? 'truck' : 'check-circle'"
               [size]="18"
             />
           </span>
           <div class="release-status-text">
-            <span class="release-status-label">Permit Status</span>
-            <strong class="release-status-value">{{ row.permitStage }}</strong>
+            <span class="release-status-label">What happens next</span>
             <p class="release-note" id="release-status-note">
               @if (row.receiveBy === 'delivery' && deliveryNote(row)) {
                 {{ deliveryNote(row) }}
@@ -385,11 +365,11 @@
           <div class="release-action-row">
             <button type="button" class="btn-outline" (click)="previewPermit(row)">
               <app-icon name="file-check" [size]="15" />
-              Preview Permit
+              Preview permit
             </button>
             <button type="button" class="btn-outline" (click)="previewReceipt(row)">
               <app-icon name="wallet" [size]="15" />
-              View Receipt
+              View receipt
             </button>
           </div>
         </div>
@@ -416,7 +396,7 @@
                   (click)="requestPrepareRelease(row)"
                 >
                   <app-icon name="edit" [size]="15" />
-                  Prepare Release
+                  Prepare release
                 </button>
               } @else {
                 <button
@@ -425,7 +405,7 @@
                   (click)="requestRelease(row)"
                 >
                   <app-icon name="send" [size]="15" />
-                  Mark as Released
+                  Mark as released
                 </button>
               }
             </div>
@@ -489,22 +469,24 @@
         <button type="button" class="modal-close" aria-label="Close" (click)="cancelPrepareRelease()">
           &#10005;
         </button>
-        <h2>Prepare Release — {{ target.permitNumber }}</h2>
-        <p class="modal-hint">
-          {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ target.businessName || 'Not provided' }}
-        </p>
+        <div class="modal-head">
+          <h2>Prepare release — {{ target.permitNumber }}</h2>
+          <p class="modal-hint">
+            {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ target.businessName || 'Not provided' }}
+          </p>
+        </div>
         <form class="create-form" (ngSubmit)="confirmPrepareRelease()">
           <label>
-            Claim Location
+            Claim location
             <input type="text" [(ngModel)]="claimLocation" name="claimLocation" required />
           </label>
           <label>
-            Office Hours
+            Office hours
             <input type="text" [(ngModel)]="officeHours" name="officeHours" required
               placeholder="e.g. Mon–Fri, 8:00 AM – 5:00 PM" />
           </label>
           <label>
-            Bring With You <span class="optional">(optional, one per line)</span>
+            Bring with you <span class="optional">(optional, one per line)</span>
             <textarea aria-label="Items the claimant should bring, one per line"
               rows="3"
               [(ngModel)]="bringWithYouText"
@@ -534,10 +516,12 @@
         <button type="button" class="modal-close" aria-label="Close" (click)="cancelRelease()">
           &#10005;
         </button>
-        <h2>Release Permit {{ target.permitNumber }}</h2>
-        <p class="modal-hint">
-          {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ target.businessName || 'Not provided' }}
-        </p>
+        <div class="modal-head">
+          <h2>Release permit {{ target.permitNumber }}</h2>
+          <p class="modal-hint">
+            {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ target.businessName || 'Not provided' }}
+          </p>
+        </div>
         @if (releaseDeliveryWarning(target); as warning) {
           <p class="form-warning" role="note" id="release-delivery-warning">
             <app-icon name="alert-triangle" [size]="15" />
@@ -598,10 +582,12 @@
         <button type="button" class="modal-close" aria-label="Close" (click)="cancelDispatch()">
           &#10005;
         </button>
-        <h2 id="dispatch-modal-title">Send by Courier — {{ target.permitNumber }}</h2>
-        <p class="modal-hint">
-          {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ target.receiveByLabel }}
-        </p>
+        <div class="modal-head">
+          <h2 id="dispatch-modal-title">Send by courier — {{ target.permitNumber }}</h2>
+          <p class="modal-hint">
+            {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ target.receiveByLabel }}
+          </p>
+        </div>
         @if (deliveryFor(target); as d) {
           <p class="modal-address" id="dispatch-address">
             To <strong>{{ d.recipientName }}</strong> ({{ d.recipientMobile }}),
@@ -635,7 +621,7 @@
             </label>
           }
           <label>
-            Tracking Number
+            Tracking number
             <input
               id="dispatch-tracking"
               type="text"
@@ -647,7 +633,7 @@
             />
           </label>
           <label>
-            Date Sent
+            Date sent
             <input
               id="dispatch-sent-on"
               type="date"
@@ -667,7 +653,7 @@
           <div class="modal-actions">
             <button type="button" class="modal-btn neutral" (click)="cancelDispatch()">Cancel</button>
             <button type="submit" class="modal-btn confirm" id="dispatch-confirm" [disabled]="dispatching()">
-              {{ dispatching() ? 'Sending…' : 'Confirm Sending' }}
+              {{ dispatching() ? 'Sending…' : 'Send by courier' }}
             </button>
           </div>
         </form>
@@ -688,14 +674,16 @@
         <button type="button" class="modal-close" aria-label="Close" (click)="cancelMarkDelivered()">
           &#10005;
         </button>
-        <h2 id="delivered-modal-title">Mark Delivered — {{ target.permitNumber }}</h2>
-        <p class="modal-hint">
-          {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ target.delivery?.courier }},
-          tracking no. {{ target.delivery?.trackingNumber }}
-        </p>
+        <div class="modal-head">
+          <h2 id="delivered-modal-title">Mark delivered — {{ target.permitNumber }}</h2>
+          <p class="modal-hint">
+            {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ target.delivery?.courier }},
+            tracking no. {{ target.delivery?.trackingNumber }}
+          </p>
+        </div>
         <form class="create-form" (ngSubmit)="confirmMarkDelivered()">
           <label>
-            Date Delivered
+            Date delivered
             <input
               id="delivered-on"
               type="date"
@@ -707,7 +695,7 @@
             />
           </label>
           <label>
-            Proof-of-Delivery Reference <span class="optional">(optional)</span>
+            Proof-of-delivery reference <span class="optional">(optional)</span>
             <input
               id="delivered-proof"
               type="text"
@@ -727,7 +715,7 @@
           <div class="modal-actions">
             <button type="button" class="modal-btn neutral" (click)="cancelMarkDelivered()">Cancel</button>
             <button type="submit" class="modal-btn confirm" id="delivered-confirm" [disabled]="markingDelivered()">
-              {{ markingDelivered() ? 'Saving…' : 'Confirm Delivered' }}
+              {{ markingDelivered() ? 'Saving…' : 'Mark delivered' }}
             </button>
           </div>
         </form>
@@ -748,10 +736,12 @@
         <button type="button" class="modal-close" aria-label="Close" (click)="cancelMarkReturned()">
           &#10005;
         </button>
-        <h2 id="returned-modal-title">Mark Returned — {{ target.permitNumber }}</h2>
-        <p class="modal-hint">
-          {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ target.delivery?.courier }}
-        </p>
+        <div class="modal-head">
+          <h2 id="returned-modal-title">Mark returned — {{ target.permitNumber }}</h2>
+          <p class="modal-hint">
+            {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ target.delivery?.courier }}
+          </p>
+        </div>
         <form class="create-form" (ngSubmit)="confirmMarkReturned()">
           <label>
             Reason
@@ -766,7 +756,7 @@
             ></textarea>
           </label>
           <label>
-            Claim Location
+            Claim location
             <input
               id="returned-claim-location"
               type="text"
@@ -777,7 +767,7 @@
             />
           </label>
           <label>
-            Office Hours
+            Office hours
             <input
               id="returned-office-hours"
               type="text"
@@ -789,7 +779,7 @@
             />
           </label>
           <label>
-            Bring With You <span class="optional">(optional, one per line)</span>
+            Bring with you <span class="optional">(optional, one per line)</span>
             <textarea
               id="returned-bring"
               aria-label="Items the claimant should bring, one per line"
@@ -809,7 +799,7 @@
           <div class="modal-actions">
             <button type="button" class="modal-btn neutral" (click)="cancelMarkReturned()">Cancel</button>
             <button type="submit" class="modal-btn confirm" id="returned-confirm" [disabled]="markingReturned()">
-              {{ markingReturned() ? 'Saving…' : 'Confirm Return' }}
+              {{ markingReturned() ? 'Saving…' : 'Mark returned' }}
             </button>
           </div>
         </form>
@@ -830,13 +820,15 @@
         <button type="button" class="modal-close" aria-label="Close" (click)="cancelCloseDelivery()">
           &#10005;
         </button>
-        <h2 id="close-delivery-modal-title">Close Delivery — {{ target.permitNumber }}</h2>
-        <p class="modal-hint">
-          {{ target.referenceNumber || target.id }} — {{ target.applicant }} · the applicant did not confirm receipt
-        </p>
+        <div class="modal-head">
+          <h2 id="close-delivery-modal-title">Close delivery — {{ target.permitNumber }}</h2>
+          <p class="modal-hint">
+            {{ target.referenceNumber || target.id }} — {{ target.applicant }} · the applicant did not confirm receipt
+          </p>
+        </div>
         <form class="create-form" (ngSubmit)="confirmCloseDelivery()">
           <label>
-            Courier's Proof of Delivery
+            Courier's proof of delivery
             <textarea
               id="close-delivery-note"
               rows="3"
@@ -933,31 +925,31 @@
 } @else if (activeTab() === 'permit-types') {
   @if (!selectedPermitType()) {
     <section class="card table-card">
-      <div class="table-toolbar">
-        <p class="permit-types-hint">
-          Every permit type this office issues, with the documents it requires to be filed and a
-          summary of its assessed fees.
-        </p>
-      </div>
-      <div class="permit-type-list">
-        @for (type of permitTypes; track type) {
-          <button type="button" class="permit-type-row" (click)="selectPermitType(type)">
-            <span class="permit-type-name">{{ type }}</span>
-            <span class="permit-type-meta">
-              {{ requirementsConfigDocCount(type) }} document{{
-                requirementsConfigDocCount(type) === 1 ? '' : 's'
-              }}
-              · {{ departmentLabel(referenceFor(type).responsibleDepartmentId) }}
-            </span>
-            <app-icon name="chevron-right" [size]="16" />
-          </button>
-        }
-      </div>
+      <p class="permit-types-hint">
+        Every permit type the Municipality issues, by office: open one for its documents and fees.
+      </p>
+      @for (group of permitTypeGroups; track group.office) {
+        <h3 class="permit-group-title">{{ group.office }}</h3>
+        <div class="permit-type-list">
+          @for (type of group.types; track type) {
+            <button type="button" class="permit-type-row" (click)="selectPermitType(type)">
+              <span class="permit-type-icon" aria-hidden="true"><app-icon name="file-check" [size]="18" /></span>
+              <span class="permit-type-text">
+                <span class="permit-type-name">{{ type }}</span>
+                <span class="permit-type-meta">{{ feeSummaryFor(type) }}</span>
+              </span>
+              <span class="status-pill">
+                {{ requirementsConfigDocCount(type) }} document{{ requirementsConfigDocCount(type) === 1 ? '' : 's' }}
+              </span>
+            </button>
+          }
+        </div>
+      }
     </section>
   } @else {
     <button type="button" class="btn-back" (click)="backToPermitTypesList()">
       <app-icon name="arrow-left" [size]="16" />
-      Back to List
+      Back to list
     </button>
     <div class="detail-head">
       <h1>{{ selectedPermitType() }}</h1>
@@ -977,7 +969,7 @@
     @if (showWhoMayApply()) {
       <section class="summary-card who-may-apply" aria-labelledby="who-may-apply-title">
         <div class="card-head">
-          <h2 id="who-may-apply-title">Who May Apply</h2>
+          <h2 id="who-may-apply-title">Who may apply</h2>
           <span class="status-pill kinds-pill">{{ applicantKindsLabel(selectedApplicantKinds()) }}</span>
         </div>
         <div class="who-may-apply-options">

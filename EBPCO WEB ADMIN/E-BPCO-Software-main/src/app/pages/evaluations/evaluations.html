@@ -314,9 +314,9 @@
     <div class="table-toolbar">
       <div class="search-input">
         <app-icon name="search" [size]="16" />
-        <input aria-label="Search Here By Application ID, Applicant Name, Business/Project, or Type"
+        <input aria-label="Search by reference, applicant, business or permit type"
           type="text"
-          placeholder="Search Here By Application ID, Applicant Name, Business/Project, or Type"
+          placeholder="Search by reference, applicant, business or permit type"
           [(ngModel)]="searchTerm"
           (ngModelChange)="onSearchChange()"
         />
@@ -326,7 +326,7 @@
           <div class="filter-field">
             <label for="eval-type-filter">Type</label>
             <select id="eval-type-filter" [(ngModel)]="typeFilter">
-              <option value="All">All Types</option>
+              <option value="All">All types</option>
               @for (opt of typeOptions; track opt) {
                 <option [value]="opt">{{ opt }}</option>
               }
@@ -388,7 +388,7 @@
               </td>
               <td>{{ row.type }}</td>
               <td>{{ row.department }}</td>
-              <td class="date">{{ row.dateSubmitted }}</td>
+              <td class="date">{{ row.dateSubmitted | listDate }}</td>
               <td>{{ row.officer }}</td>
               <td>
                 <span class="status-pill" [class]="row.status.toLowerCase().replace(/ /g, '-')">{{

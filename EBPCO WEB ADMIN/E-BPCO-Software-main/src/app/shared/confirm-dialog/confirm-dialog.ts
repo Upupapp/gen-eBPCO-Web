@@ -51,8 +51,13 @@ export class ConfirmDialog {
   protected readonly reason = signal('');
   protected readonly touched = signal(false);
 
-  /** The 40px tile beside the title: a warning for a delete, a filing box for an archive. */
+  /** The tile's icon when the caller names one (an import's upload arrow); otherwise by tone. */
+  readonly iconName = input<string | null>(null);
+
+  /** The 40px tile beside the title: a warning for a delete, a filing box for an archive, info otherwise. */
   protected readonly icon = computed(() => {
+    const named = this.iconName();
+    if (named) return named;
     switch (this.tone()) {
       case 'danger':
         return 'alert-triangle';

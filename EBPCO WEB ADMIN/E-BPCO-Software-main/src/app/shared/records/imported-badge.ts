@@ -12,7 +12,8 @@ import { Component, computed, input } from '@angular/core';
     :host { display: inline-flex; vertical-align: middle; }
     /* The house chip (DESIGN-SPEC): 24px, 0 10px, 12px/600, the violet tone. */
     .imported-badge {
-      display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 999px;
+      /* gap: a flex item drops its leading space, which ran "before eBPCO· FP-…" together. */
+      display: inline-flex; align-items: center; gap: 0.3em; min-height: 24px; padding: 0 10px; border-radius: 999px;
       background: #ede9fe; color: #6d28d9;
       font-size: 0.75rem; font-weight: 600; white-space: nowrap; line-height: 1.2;
     }

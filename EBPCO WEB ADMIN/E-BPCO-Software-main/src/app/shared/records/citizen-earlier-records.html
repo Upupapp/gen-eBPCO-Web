@@ -120,7 +120,7 @@
             <td class="strong">{{ c.permitNumber }}</td>
             <td>{{ formatYmd(c.dateIssued) }}</td>
             <td>{{ c.orNumber ?? '—' }}</td>
-            <td>{{ formatWhen(c.createdAt) }}</td>
+            <td class="date">{{ c.createdAt | listDate }}</td>
             <td>
               <span class="chip" [class.pending]="c.status === 'pending'" [class.linked]="c.status === 'confirmed'" [class.rejected]="c.status === 'rejected'">{{ claimStatus(c.status) }}</span>
               @if (c.note) {

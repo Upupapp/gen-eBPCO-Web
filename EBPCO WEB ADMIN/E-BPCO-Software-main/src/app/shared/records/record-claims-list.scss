@@ -71,7 +71,7 @@
 
 .claim-when {
   font-size: 0.76rem;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 .claim-grid {
@@ -89,7 +89,7 @@
     font-weight: 700;
     letter-spacing: 0.03em;
     text-transform: uppercase;
-    color: $color-ink-300;
+    color: $color-ink-400;
   }
 
   dl {
@@ -100,15 +100,16 @@
   }
 
   dt {
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: $color-ink-300;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: $color-ink-400;
   }
 
   dd {
+    font-weight: 600;
     margin: 0;
-    font-size: 0.85rem;
-    color: $color-ink-700;
+    font-size: 0.875rem;
+    color: $color-ink-900;
   }
 
   a {

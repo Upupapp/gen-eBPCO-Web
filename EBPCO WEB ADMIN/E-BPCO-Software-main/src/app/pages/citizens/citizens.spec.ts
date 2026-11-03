@@ -370,7 +370,7 @@ describe('Citizens — detail', () => {
     expect(component.canDisable()).toBe(false);
     expect(component.canErase()).toBe(false);
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).not.toContain('Disable Account');
+    expect(text).not.toContain('Disable account');
     expect(text).not.toContain('Erase Account');
   });
 

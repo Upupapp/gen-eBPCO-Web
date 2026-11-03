@@ -3,6 +3,7 @@
 @use '../../shared/styles/modal';
 @use '../../shared/styles/detail-view';
 @use '../../shared/styles/tabs';
+@use '../../shared/styles/mixins' as ui;
 @use '../../shared/styles/tokens' as *;
 
 // ---- Proof of payment preview (mirrors applications.scss's own real-
@@ -27,7 +28,7 @@
 .doc-preview-loading {
   padding: 2.5rem 1rem;
   text-align: center;
-  color: $color-ink-300;
+  color: $color-ink-400;
   font-size: 0.85rem;
 }
 
@@ -133,7 +134,7 @@ h3 {
   background: $color-bg-muted;
   border-radius: $radius-md;
   padding: 0.65rem 0.9rem;
-  color: $color-ink-200;
+  color: $color-ink-400;
   box-sizing: border-box;
 
   input {
@@ -244,10 +245,10 @@ h3 {
 }
 
 .detail-subtitle {
-  margin: 0.2rem 0 0;
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: $color-ink-300;
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: $color-ink-400;
 }
 
 // ---- Status pills ----------------------------------------------------------
@@ -383,16 +384,16 @@ h3 {
   gap: 1rem;
 
   dt {
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: $color-ink-300;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: $color-ink-400;
   }
 
   dd {
     margin: 0;
-    font-size: 0.88rem;
-    font-weight: 700;
-    color: $color-ink-700;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: $color-ink-900;
   }
 
   &--grand {
@@ -400,14 +401,14 @@ h3 {
     border-bottom: 1px dashed $color-border-strong;
 
     dt {
-      font-size: 0.9rem;
-      font-weight: 800;
-      color: $color-ink-900;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: $color-ink-400;
     }
 
     dd {
-      font-size: 1.05rem;
-      font-weight: 800;
+      font-size: 0.875rem;
+      font-weight: 600;
       color: $color-ink-900;
     }
   }
@@ -647,7 +648,7 @@ h3 {
   .peso-prefix {
     position: absolute;
     left: 0.75rem;
-    color: $color-ink-300;
+    color: $color-ink-400;
     font-weight: 600;
     font-size: 0.85rem;
   }
@@ -709,7 +710,7 @@ h3 {
 
   .fee-line-basis-value {
     font-size: 0.78rem;
-    color: $color-ink-300;
+    color: $color-ink-400;
   }
 }
 
@@ -784,29 +785,15 @@ h3 {
   }
 }
 
+// Verify / Reject in a row: small buttons, Reject outlined in red (the one
+// destructive action), Verify secondary — no tinted pills.
 .pill-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  border-radius: $radius-pill;
-  padding: 0.3rem 0.7rem;
-  font-size: 0.74rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
+  @include ui.btn-base;
+  @include ui.btn-sm;
+  @include ui.btn-secondary;
 
-  &:not(:last-child) {
-    margin-right: 0.4rem;
-  }
-
-  &.verify {
-    background: $color-success-bg;
-    color: $color-success;
-  }
   &.reject {
-    background: $color-danger-bg;
-    color: $color-danger;
+    @include ui.btn-danger-outline;
   }
 }
 
@@ -864,7 +851,7 @@ h3 {
 
   .muted-sub {
     font-size: 0.82rem;
-    color: $color-ink-300;
+    color: $color-ink-400;
     line-height: 1.5;
     margin: 0.25rem 0 1.25rem;
     max-width: 100%;
@@ -888,7 +875,7 @@ h3 {
 }
 
 .muted {
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 .applicability-grid {
@@ -937,44 +924,69 @@ h3 {
   }
 }
 
-// ---- Transaction detail's own compact key/value list --------------------
-// Deliberately named apart from the shared `.info-list` (a single-column
-// flex list of full-width rows) — this is a denser two-column grid of short
-// label/value pairs, a different layout under the same generic name would
-// otherwise silently shadow the shared one.
+// ---- Transaction detail: an amount hero, then the one key–value grid ------
+// Label 12px #6b7080 4px above a 14px/600 value (DESIGN-SPEC "Key–value"),
+// no ruled rows (round 2).
+
+.amount-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid $color-border;
+}
+
+.amount-hero-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: $color-ink-400;
+}
+
+.amount-hero-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: $color-ink-900;
+  font-variant-numeric: tabular-nums;
+}
+
+.amount-hero-sub {
+  font-size: 0.8125rem;
+  color: $color-ink-400;
+}
 
 .detail-fields {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px 24px;
   margin: 0.75rem 0 0;
 
   div {
     display: flex;
-    gap: 0.4rem;
+    flex-direction: column;
+    gap: 4px;
     min-width: 0;
-    font-size: 0.82rem;
-    border-bottom: 1px dotted $color-border-strong;
-    padding-bottom: 0.4rem;
   }
 
   dt {
-    flex-shrink: 0;
-    min-width: 130px;
-    color: $color-ink-300;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: $color-ink-400;
   }
 
   dd {
     margin: 0;
     min-width: 0;
-    font-weight: 700;
+    font-size: 0.875rem;
+    font-weight: 600;
     color: $color-ink-900;
     overflow-wrap: break-word;
   }
+}
 
-  @media (max-width: 640px) {
-    grid-template-columns: 1fr;
-  }
+.actions-spacer {
+  flex: 1 1 auto;
 }
 
 // ---- Modals ---------------------------------------------------------------
@@ -1020,7 +1032,7 @@ h3 {
 
     .optional {
       font-weight: 400;
-      color: $color-ink-200;
+      color: $color-ink-400;
     }
   }
 
@@ -1052,7 +1064,7 @@ h3 {
 .modal-hint {
   margin: -0.5rem 0 1rem;
   font-size: 0.82rem;
-  color: $color-ink-300;
+  color: $color-ink-400;
   line-height: 1.5;
 
   &.where-to-pay {

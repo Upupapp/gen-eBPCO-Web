@@ -304,12 +304,14 @@ const ICONS: Record<string, Shape[]> = {
       d: 'M17 13l-3.4 7a1.6 1.6 0 0 1-3-1v-3.5H7a1.6 1.6 0 0 1-1.55-1.98l1.3-5.5A1.6 1.6 0 0 1 8.3 7H17',
     },
   ],
-  // Records brought in from a file: an arrow down into a tray. Four buttons
-  // asked for this name before it existed and showed an empty slot (UI audit,
+  // Records brought in from a file: the file goes up into eBPCO, so the same
+  // arrow as the drop area's upload (round 2: the Import records buttons
+  // showed a download arrow, the drop area an upload one). Four buttons asked
+  // for this name before it existed and showed an empty slot (UI audit,
   // 3 Nov 2026).
   imports: [
-    { tag: 'path', d: 'M12 4v10.5' },
-    { tag: 'path', d: 'M7.8 10.3 12 14.5l4.2-4.2' },
+    { tag: 'path', d: 'M12 15.5V5' },
+    { tag: 'path', d: 'M7.8 9.2 12 5l4.2 4.2' },
     { tag: 'path', d: 'M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3' },
   ],
   upload: [

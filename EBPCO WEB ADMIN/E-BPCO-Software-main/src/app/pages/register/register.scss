@@ -98,3 +98,26 @@ textarea {
     outline: none;
   }
 }
+
+// The note for citizens at the foot of the form: a quiet callout, its link in
+// the brand red (it was a 16px paragraph with a browser-blue link).
+.citizen-note {
+  margin: 1.25rem 0 0;
+  padding: 12px 14px;
+  border: 1px solid #e6e6ec;
+  border-radius: 10px;
+  background: #fafafc;
+  color: #454a58;
+  font-size: 13px;
+  line-height: 1.5;
+
+  a {
+    color: #c81e2c;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}

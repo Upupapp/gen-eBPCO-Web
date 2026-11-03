@@ -1,5 +1,6 @@
 <app-topbar
   title="Payments"
+  [crumb]="applicationId() ? 'Payment assessment' : activeTab() === 'transactions' && queueView() === 'detail' ? (selectedPayment()?.referenceNumber ?? null) : null"
   [searchTerm]="searchTerm()"
   (searchChange)="searchTerm.set($event); onSearchChange()"
 />
@@ -11,7 +12,7 @@
   <!-- One application at a time — reached from that application's own detail page, the same way Evaluations already is. There is no browsable list of assessments; see the doc comment at the top of payments.ts for why. -->
   <button type="button" class="btn-back" (click)="backFromWorkspace()">
     <app-icon name="arrow-left" [size]="16" />
-    Back to Application
+    Back to application
   </button>
   <section class="card table-card">
     <div class="detail-head">
@@ -60,7 +61,7 @@
           </div>
 
           @if (canRecordPayment() && workspacePayments().length === 0) {
-            <button type="button" class="btn-primary" (click)="openPaymentForm()">Record Onsite Payment</button>
+            <button type="button" class="btn-primary" (click)="openPaymentForm()">Record onsite payment</button>
           }
         </div>
 
@@ -169,7 +170,7 @@
           <div class="assessment-actions">
             @if (assessment.status === 'Draft' && canEditAssessment()) {
               <button type="button" class="btn-primary" [disabled]="workspaceWorking()" (click)="submitAssessment()">
-                Submit for Approval
+                Submit for approval
               </button>
             }
             @if (assessment.status === 'Submitted' && canApproveAssessment()) {
@@ -193,7 +194,7 @@
               </label>
               <button type="button" class="btn-primary" [disabled]="workspaceWorking() || !orderDueDate" (click)="issueOrder()"
                 [attr.title]="orderDueDate ? null : 'Set the Payment due date first.'">
-                Issue Order of Payment
+                Issue order of payment
               </button>
               @if (!orderDueDate) {
                 <!-- The button was disabled with nothing saying why (6 Oct 2026 live test). -->
@@ -207,7 +208,7 @@
           <p class="muted-sub">No assessment has been started for this application yet.</p>
           @if (canEditAssessment()) {
             <button type="button" class="btn-primary" [disabled]="workspaceWorking()" (click)="startAssessment()">
-              Start Assessment
+              Start assessment
             </button>
           }
         </div>
@@ -215,20 +216,21 @@
     }
   </section>
 } @else {
+  <!-- The tabs sit above the card, as on every page (round 2). -->
+  <nav class="tab-nav">
+    @for (t of visibleTabs(); track t.key) {
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === t.key"
+        (click)="selectTab(t.key)"
+      >
+        <app-icon [name]="t.icon" [size]="15" />
+        {{ t.label }}
+      </button>
+    }
+  </nav>
   <section class="card table-card">
-    <nav class="tab-nav">
-      @for (t of visibleTabs(); track t.key) {
-        <button
-          type="button"
-          class="tab-btn"
-          [class.active]="activeTab() === t.key"
-          (click)="selectTab(t.key)"
-        >
-          <app-icon [name]="t.icon" [size]="15" />
-          {{ t.label }}
-        </button>
-      }
-    </nav>
 
     <!-- ============================== PAYMENT QUEUE ============================== -->
     @if (activeTab() === 'transactions') {
@@ -236,9 +238,9 @@
         <div class="table-toolbar">
           <div class="search-input">
             <app-icon name="search" [size]="16" />
-            <input aria-label="Search by reference, applicant, or business/project"
+            <input aria-label="Search by reference, applicant or business"
               type="text"
-              placeholder="Search by reference, applicant, or business/project"
+              placeholder="Search by reference, applicant or business"
               [(ngModel)]="searchTerm"
               (ngModelChange)="onSearchChange()"
             />
@@ -272,14 +274,14 @@
               <thead>
                 <tr>
                   <th>Application</th>
-                  <th>Citizen</th>
-                  <th>Business / Project</th>
+                  <th>Applicant</th>
                   <th>Reference</th>
-                  <th>Method</th>
                   <th class="num">Amount</th>
                   <th>Status</th>
                   <th>Submitted</th>
-                  <th>Action</th>
+                  @if (queueHasActions()) {
+                    <th>Action</th>
+                  }
                 </tr>
               </thead>
               <tbody>
@@ -292,6 +294,8 @@
                     (keydown.enter)="openPayment(row)"
                   >
                     <td class="id-cell">{{ row.payment.applicationReference }}</td>
+                    <!-- The citizen and their business in one cell, the payment
+                         method under the reference: seven columns at most. -->
                     <td>
                       <div class="applicant-cell">
                         <app-avatar
@@ -299,31 +303,35 @@
                           [size]="28"
                           [photoUrl]="photos.urlFor(row.payment.applicationId, row.applicantHasPhoto)()"
                         />
-                        <span class="truncate truncate--name" [title]="row.applicant">{{ row.applicant }}</span>
+                        <div class="cell-stack">
+                          <span class="truncate truncate--name" [title]="row.applicant">{{ row.applicant }}</span>
+                          <span class="cell-sub" [title]="row.businessName">{{ row.businessName }}</span>
+                        </div>
                       </div>
                     </td>
-                    <td>
-                      <span class="truncate truncate--business" [title]="row.businessName">{{ row.businessName }}</span>
+                    <td class="nowrap">
+                      {{ row.payment.referenceNumber }}
+                      <span class="cell-sub">{{ row.payment.method }}</span>
                     </td>
-                    <td>{{ row.payment.referenceNumber }}</td>
-                    <td>{{ row.payment.method }}</td>
                     <td class="num">{{ formatPHP(row.payment.amountCentavos) }}</td>
                     <td>
                       <span class="status-pill" [class]="statusClass(row.payment.status)">{{ row.payment.status }}</span>
                     </td>
-                    <td>{{ row.payment.submittedAt | slice: 0 : 10 }}</td>
-                    <td (click)="$event.stopPropagation()">
-                      <div class="txn-actions-cell">
-                        @if (row.payment.status === 'Pending Verification' && canVerifyPayment()) {
-                          <button type="button" class="pill-btn verify" (click)="openVerify(row.payment)">Verify</button>
-                          <button type="button" class="pill-btn reject" (click)="openReject(row.payment)">Reject</button>
-                        }
-                      </div>
-                    </td>
+                    <td class="date">{{ row.payment.submittedAt | slice: 0 : 10 | listDate }}</td>
+                    @if (queueHasActions()) {
+                      <td (click)="$event.stopPropagation()">
+                        <div class="txn-actions-cell">
+                          @if (row.payment.status === 'Pending Verification' && canVerifyPayment()) {
+                            <button type="button" class="pill-btn verify" (click)="openVerify(row.payment)">Verify</button>
+                            <button type="button" class="pill-btn reject" (click)="openReject(row.payment)">Reject</button>
+                          }
+                        </div>
+                      </td>
+                    }
                   </tr>
                 } @empty {
                   <tr class="table-empty-row">
-                    <td colspan="9">No payments match your search.</td>
+                    <td [attr.colspan]="queueHasActions() ? 7 : 6">No payments match your search.</td>
                   </tr>
                 }
               </tbody>
@@ -338,51 +346,58 @@
       } @else if (selectedPayment(); as p) {
         <button type="button" class="btn-back" (click)="backToQueue()">
           <app-icon name="arrow-left" [size]="16" />
-          Back to List
+          Back to list
         </button>
         <div class="detail-head">
           <div class="detail-head-text">
-            <h1>Payment {{ p.referenceNumber }}</h1>
+            <div class="detail-title">
+              <h1>Payment {{ p.referenceNumber }}</h1>
+              <span class="status-pill" [class]="statusClass(p.status)">{{ p.status }}</span>
+            </div>
             <p class="detail-subtitle">{{ p.applicantName }} · {{ p.applicationReference }}</p>
           </div>
           <div class="header-actions">
-            <span class="status-pill" [class]="statusClass(p.status)">{{ p.status }}</span>
             <button type="button" class="btn-outline" (click)="openApplicationRecord(p.applicationId)">
-              View Application
+              View application
             </button>
           </div>
         </div>
 
         <div class="stacked-panels">
           <div class="summary-card">
-            <div class="card-head"><h2>Payment Detail</h2></div>
+            <!-- The amount is what this page is about: a hero, then the details. -->
+            <div class="amount-hero">
+              <span class="amount-hero-label">Amount</span>
+              <strong class="amount-hero-value">{{ formatPHP(p.amountCentavos) }}</strong>
+              <span class="amount-hero-sub">{{ p.method }} · submitted {{ formatDateTime(p.submittedAt) }}</span>
+            </div>
             <dl class="detail-fields">
               <div><dt>Application</dt><dd>{{ p.applicationReference }}</dd></div>
-              <div><dt>Method</dt><dd>{{ p.method }}</dd></div>
               <div><dt>Reference</dt><dd>{{ p.referenceNumber }}</dd></div>
-              <div><dt>Amount</dt><dd>{{ formatPHP(p.amountCentavos) }}</dd></div>
-              <div><dt>Submitted</dt><dd>{{ formatDateTime(p.submittedAt) }}</dd></div>
+              <div><dt>Method</dt><dd>{{ p.method }}</dd></div>
               <div><dt>OR No.</dt><dd>{{ p.officialReceiptNumber ?? 'Not yet verified' }}</dd></div>
             </dl>
 
             <div class="assessment-actions">
               @if (p.status === 'Pending Verification' && canVerifyPayment()) {
-                <button type="button" class="btn-primary" (click)="openVerify(p)">Verify Payment</button>
-                <button type="button" class="btn-outline" (click)="openReject(p)">Reject</button>
-              }
-              @if (p.status === 'Paid' && canAdjustPayment()) {
-                <button type="button" class="btn-outline" (click)="openAdjust(p, 'Void')">Void</button>
-                <button type="button" class="btn-outline" (click)="openAdjust(p, 'Reverse')">Reverse</button>
-                <button type="button" class="btn-outline" (click)="openAdjust(p, 'Refund')">Refund</button>
+                <button type="button" class="btn-primary" (click)="openVerify(p)">Verify payment</button>
+                <button type="button" class="btn-outline danger" (click)="openReject(p)">Reject</button>
               }
               @if (p.proofDocumentId) {
-                <button type="button" class="btn-outline" (click)="openProof(p)">View Proof</button>
+                <button type="button" class="btn-outline" (click)="openProof(p)">View proof</button>
               }
               @if (p.officialReceiptNumber) {
-                <button type="button" class="btn-outline" (click)="openReceipt(p)">View Receipt</button>
+                <button type="button" class="btn-outline" (click)="openReceipt(p)">View receipt</button>
               }
               @if (p.officialReceiptNumber && canVerifyPayment()) {
                 <button type="button" class="btn-outline" (click)="openCorrectReceipt(p)">Correct OR No.</button>
+              }
+              <!-- Corrections undo money already taken: outlined in red, apart on the right. -->
+              @if (p.status === 'Paid' && canAdjustPayment()) {
+                <span class="actions-spacer"></span>
+                <button type="button" class="btn-outline danger" (click)="openAdjust(p, 'Void')">Void</button>
+                <button type="button" class="btn-outline danger" (click)="openAdjust(p, 'Reverse')">Reverse</button>
+                <button type="button" class="btn-outline danger" (click)="openAdjust(p, 'Refund')">Refund</button>
               }
             </div>
           </div>
@@ -413,7 +428,7 @@
               }
             </div>
             @if (canConfigurePayments()) {
-              <button type="button" class="btn-primary" (click)="openFeeEditor()">Change Fees</button>
+              <button type="button" class="btn-primary" (click)="openFeeEditor()">Change fees</button>
             }
           </div>
 

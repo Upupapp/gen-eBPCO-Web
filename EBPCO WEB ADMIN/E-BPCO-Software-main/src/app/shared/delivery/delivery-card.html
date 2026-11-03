@@ -4,7 +4,7 @@
       <app-icon [name]="isDelivery() ? 'truck' : 'building'" [size]="18" />
     </span>
     <div class="delivery-card-heading">
-      <span class="delivery-card-caption">Receive By</span>
+      <span class="delivery-card-caption">Receive by</span>
       <h3 id="delivery-card-title">{{ isDelivery() ? 'Delivery by courier' : 'Pick up at the office' }}</h3>
     </div>
     @if (delivery(); as d) {
@@ -50,7 +50,7 @@
       nothing for it.
     </p>
 
-    <h4 class="delivery-timeline-title">Delivery Timeline</h4>
+    <h4 class="delivery-timeline-title">Delivery timeline</h4>
     <ol class="delivery-timeline" id="delivery-timeline">
       @for (entry of timeline(); track entry.key) {
         <li [attr.data-step]="entry.key">

@@ -1,3 +1,4 @@
+import { ListDatePipe } from '../utils/list-date.pipe';
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -56,7 +57,7 @@ interface UnlinkTarget {
  */
 @Component({
   selector: 'app-citizen-earlier-records',
-  imports: [RouterLink, Icon, ConfirmDialog, ImportedBadge],
+  imports: [ListDatePipe, RouterLink, Icon, ConfirmDialog, ImportedBadge],
   templateUrl: './citizen-earlier-records.html',
   styleUrl: './citizen-earlier-records.scss',
 })

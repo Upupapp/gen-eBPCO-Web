@@ -36,6 +36,9 @@ export interface TimelineItem {
   date: string;
   time: string;
   detail: string;
+  /** A status move, shown as from → to chips; absent for an entry that is not one. */
+  from?: string | null;
+  to?: string | null;
 }
 
 // Mirrors E-BPCO Mobile's Building Permit Step 7 "Required Documents"

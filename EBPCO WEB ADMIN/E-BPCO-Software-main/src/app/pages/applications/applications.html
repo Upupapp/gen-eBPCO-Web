@@ -1,5 +1,6 @@
 <app-topbar
   title="Applications"
+  [crumb]="(view() === 'detail' || view() === 'info') ? (selectedDetail()?.meta?.referenceNumber || selectedDetail()?.row?.id || null) : view() === 'imported' ? 'Record before eBPCO' : null"
   [searchTerm]="searchTerm()"
   (searchChange)="searchTerm.set($event); onSearchChange()"
 />
@@ -47,9 +48,9 @@
     <div class="table-toolbar">
       <div class="search-input">
         <app-icon name="search" [size]="16" />
-        <input aria-label="Search Here By Application ID, Applicant Name, Business/Project, or Location"
+        <input aria-label="Search by reference, applicant, business or location"
           type="text"
-          placeholder="Search Here By Application ID, Applicant Name, Business/Project, or Location"
+          placeholder="Search by reference, applicant, business or location"
           [(ngModel)]="searchTerm"
           (ngModelChange)="onSearchChange()"
         />
@@ -59,25 +60,25 @@
           <div class="filter-field">
             <label for="app-status-filter">Status</label>
             <select id="app-status-filter" [(ngModel)]="statusFilter">
-              <option value="All">All Statuses</option>
+              <option value="All">All statuses</option>
               @for (opt of statusOptions; track opt) {
                 <option [value]="opt">{{ opt }}</option>
               }
             </select>
           </div>
           <div class="filter-field">
-            <label for="app-permit-type-filter">Permit Type</label>
+            <label for="app-permit-type-filter">Permit type</label>
             <select id="app-permit-type-filter" [(ngModel)]="permitTypeFilter">
-              <option value="All">All Permit Types</option>
+              <option value="All">All permit types</option>
               @for (t of permitTypeOptions(); track t) {
                 <option [value]="t">{{ t }}</option>
               }
             </select>
           </div>
           <div class="filter-field">
-            <label for="app-business-filter">Business / Project</label>
+            <label for="app-business-filter">Business / project</label>
             <select id="app-business-filter" [(ngModel)]="businessFilter">
-              <option value="All">All Businesses</option>
+              <option value="All">All businesses</option>
               @for (b of businessOptions(); track b) {
                 <option [value]="b">{{ b }}</option>
               }
@@ -171,14 +172,12 @@
                 (change)="toggleSelectAll()"
               />
             </th>
-            <th>APPLICATION ID</th>
-            <th>APPLICANT NAME</th>
-            <th>LOCATION</th>
-            <th>TYPE</th>
-            <th>DATE SUBMITTED</th>
-            <th>ASSIGNED TO</th>
-            <th>STATUS</th>
-            <th>ACTION</th>
+            <th>Application</th>
+            <th>Applicant</th>
+            <th>Location</th>
+            <th>Submitted</th>
+            <th>Status</th>
+            <th>Action</th>
           </tr>
         </thead>
         <tbody>
@@ -202,11 +201,14 @@
                 showed the internal id instead, because ApplicationRecord did
                 not declare the field.
               -->
+              <!-- Seven columns, so nothing sits under the pinned Action column at
+                   1440px: the permit type is a line under the reference. -->
               <td class="id-cell">
                 {{ row.referenceNumber || row.id }}
                 @if (row.referenceNumber) {
                   <span class="id-reference">{{ row.id }}</span>
                 }
+                <span class="cell-sub" [title]="row.type">{{ row.type }}</span>
               </td>
               <td>
                 <div class="identity-cell">
@@ -220,26 +222,9 @@
                 </div>
               </td>
               <td><span class="cell-truncate" [attr.title]="row.location || null">{{ row.location }}</span></td>
-              <td>{{ row.type }}</td>
-              <td class="date">{{ row.dateSubmitted }}</td>
-              <!-- Who the application is waiting on — the server's own answer
-                   (officer positions), with the position beneath the name. -->
+              <td class="date">{{ row.dateSubmitted | listDate }}</td>
               <td>
-                <div class="assigned-cell">
-                  <span class="assigned-name" [title]="officerNames(row)">
-                    {{ row.officer }}
-                    @if (isMine(row)) {
-                      <span class="mine-badge">You</span>
-                    }
-                  </span>
-                  @if (row.responsibility; as r) {
-                    @if (!r.awaitingApplicant && r.holder && r.officers.length > 0) {
-                      <span class="assigned-position">{{ r.holder }}</span>
-                    }
-                  }
-                </div>
-              </td>
-              <td>
+                <div class="cell-stack">
                 <!--
                   A Draft is deliberately shown apart from the coarse 3-value
                   approved/under-review/rejected projection (CoarseStatus,
@@ -256,6 +241,22 @@
                     pillLabel(row)
                   }}</span>
                 }
+                <!-- Who the application is waiting on — the server's own answer
+                     (officer positions): a line under the status. -->
+                <div class="assigned-line">
+                  @if (isMine(row)) {
+                    <span class="mine-badge">You</span>
+                  }
+                  <span class="cell-sub" [title]="officerNames(row)">
+                    {{ row.officer }}
+                    @if (row.responsibility; as r) {
+                      @if (!r.awaitingApplicant && r.holder && r.officers.length > 0) {
+                        · {{ r.holder }}
+                      }
+                    }
+                  </span>
+                </div>
+                </div>
               </td>
               <td (click)="$event.stopPropagation()">
                 <div class="actions-cell">
@@ -308,7 +309,7 @@
             </tr>
           } @empty {
             <tr class="table-empty-row">
-              <td colspan="9">No applications match your search.</td>
+              <td colspan="7">No applications match your search.</td>
             </tr>
           }
         </tbody>
@@ -336,8 +337,15 @@
     Back to {{ history.previousLabel('Applications') }}
   </button>
   <div class="detail-head">
+    <!-- The record is the heading (the top bar is a breadcrumb), with its one
+         status chip inline after it and whether this is view or edit. -->
     <div class="detail-title">
-      <h1>{{ editing() ? 'Edit Application' : 'Application Details' }}</h1>
+      <h1>{{ detail.meta.referenceNumber || detail.row.id }}</h1>
+      @if (detail.row.lifecycleStatus === 'Draft') {
+        <span class="status-pill neutral">Draft</span>
+      } @else {
+        <span class="status-pill" [class]="pillClass(detail.row)">{{ pillLabel(detail.row) }}</span>
+      }
       <span class="mode-pill" [class.is-edit]="editing()">{{ editing() ? 'Editing' : 'View only' }}</span>
     </div>
     <div class="header-actions">
@@ -539,12 +547,6 @@
              own now; the reference number is the human identifier shown
              beneath it (found live 2026-09-20). -->
         <h2>{{ detail.row.applicant }}</h2>
-        @if (detail.meta.referenceNumber) {
-          <p class="applicant-reference">{{ detail.meta.referenceNumber }}</p>
-        }
-        <span class="status-pill" [class]="pillClass(detail.row)">{{
-          pillLabel(detail.row)
-        }}</span>
 
         <dl class="info-list">
           <!-- Migration 067: whether this is a private individual's property or a business's. -->
@@ -563,7 +565,7 @@
           <!-- A residential application has no business: "Applying as" above says so. -->
           @if (detail.row.applyingAs !== 'residential') {
             <div>
-              <dt>Business / Project</dt>
+              <dt>Business / project</dt>
               <dd>{{ detail.businessLabel }}</dd>
             </div>
           }
@@ -636,18 +638,11 @@
               <dd>{{ detail.row.location }}</dd>
             </div>
           }
+          <div>
+            <dt>Submitted</dt>
+            <dd>{{ detail.row.dateSubmitted | listDate }}</dd>
+          </div>
         </dl>
-      </div>
-
-      <div class="applicant-footer">
-        <div>
-          <strong>{{ detail.row.dateSubmitted }}</strong>
-          <span>Date Submitted</span>
-        </div>
-        <div>
-          <strong [title]="assignedLine(detail.row)">{{ assignedToMe() ? 'You' : detail.row.officer }}</strong>
-          <span>{{ detail.row.responsibility?.officers?.length ? detail.row.responsibility?.holder : 'Assigned To' }}</span>
-        </div>
       </div>
 
       <button type="button" class="app-info-btn" (click)="openInfo()">
@@ -695,31 +690,52 @@
       <div class="card tab-content">
         @switch (detailTab()) {
           @case ('timeline') {
-            <h2>Activity Summary</h2>
-            <p class="summary-line">
-              This application is currently at
-              <strong>{{ offSequenceStatus() ?? detail.row.lifecycleStatus }}</strong>
-            </p>
-
-            <h3>Lifecycle Progress</h3>
-            <ol class="lifecycle-stepper">
-              @for (step of lifecycleStepper(); track step.status; let i = $index) {
+            <div class="phase-head">
+              <h2>Progress</h2>
+              <span class="status-pill" [class]="statusSlug(offSequenceStatus() ?? detail.row.lifecycleStatus)">
+                Now: {{ offSequenceStatus() ?? detail.row.lifecycleStatus }}
+              </span>
+            </div>
+            <ol class="phase-stepper" aria-label="Application progress">
+              @for (phase of lifecyclePhases(); track phase.label; let i = $index) {
                 <li
-                  [class.is-past]="step.isPast"
-                  [class.is-current]="step.isCurrent"
-                  [attr.aria-current]="step.isCurrent ? 'step' : null"
+                  [class.done]="phase.state === 'done'"
+                  [class.current]="phase.state === 'current'"
+                  [attr.aria-current]="phase.state === 'current' ? 'step' : null"
                 >
                   <span class="step-dot" aria-hidden="true">
-                    @if (step.isPast) {
-                      <app-icon name="check" [size]="12" />
+                    @if (phase.state === 'done') {
+                      <app-icon name="check" [size]="13" />
                     } @else {
                       {{ i + 1 }}
                     }
                   </span>
-                  {{ step.status }}
+                  <span class="step-label">{{ phase.label }}</span>
                 </li>
               }
             </ol>
+            <!-- Every one of the fifteen steps, one click away. -->
+            <details class="all-steps">
+              <summary>All {{ lifecycleStepper().length }} steps</summary>
+              <ol class="lifecycle-stepper">
+                @for (step of lifecycleStepper(); track step.status; let i = $index) {
+                  <li
+                    [class.is-past]="step.isPast"
+                    [class.is-current]="step.isCurrent"
+                    [attr.aria-current]="step.isCurrent ? 'step' : null"
+                  >
+                    <span class="step-dot" aria-hidden="true">
+                      @if (step.isPast) {
+                        <app-icon name="check" [size]="12" />
+                      } @else {
+                        {{ i + 1 }}
+                      }
+                    </span>
+                    {{ step.status }}
+                  </li>
+                }
+              </ol>
+            </details>
             @if (offSequenceStatus(); as off) {
               <p class="off-sequence-note">
                 <app-icon name="alert-triangle" [size]="18" />
@@ -727,83 +743,88 @@
               </p>
             }
 
-            <h3>Quick information</h3>
-            <div class="quick-info">
-              <ul>
-                <li>
-                  Assigned To: {{ assignedLine(detail.row) }}
+            <div class="quick-tiles">
+              <div class="quick-tile">
+                <span>Assigned to</span>
+                <strong [title]="assignedLine(detail.row)">
+                  {{ assignedLine(detail.row) }}
                   @if (assignedToMe()) {
                     <span class="mine-badge">You</span>
                   }
-                </li>
-                @if (detail.row.responsibility?.step; as step) {
-                  <li>Next Step: {{ step }}</li>
-                }
-                <li>Current Status: {{ detail.row.lifecycleStatus }}</li>
-                @if (detail.row.lifecycleStatus === 'Under Evaluation') {
-                  <!-- The one status where "what is it waiting on" is not the
-                       status itself: five stages happen inside Under Evaluation,
-                       and passing the last one does NOT move the application —
-                       the Order of Payment does (lifecycle.ts: Under Evaluation
-                       -> Assessed needs evaluations-complete AND
-                       order-of-payment-issued). Said here so nobody reads a
-                       finished evaluation as a stuck application. -->
-                  <li>
-                    Evaluation: {{ evaluationStagesPassed() }} of {{ evaluationStageTotal() }} stages passed
-                    @if (evaluationStagesSkipped().length > 0) {
-                      ({{ evaluationStagesSkipped().join(', ') }} not needed — nothing on this permit's checklist is checked there)
-                    }
-                    @if (evaluationsComplete()) {
-                      — complete. Next: assess the fee (Permit Result tab); the application moves to Assessed when the Order of Payment is issued.
-                    }
-                  </li>
-                }
-                <li>Days In Current Step: {{ daysInCurrentStep() }} Days</li>
-              </ul>
-              <span class="elapsed">Total Elapsed Time: {{ totalElapsedDays() }} Days</span>
+                </strong>
+              </div>
+              <div class="quick-tile">
+                <span>Next step</span>
+                <strong>{{ detail.row.responsibility?.step ?? '—' }}</strong>
+              </div>
+              <div class="quick-tile">
+                <span>Days in this step</span>
+                <strong>{{ daysInCurrentStep() }} {{ daysInCurrentStep() === 1 ? 'day' : 'days' }}</strong>
+              </div>
+              <div class="quick-tile">
+                <span>Total elapsed</span>
+                <strong>{{ totalElapsedDays() }} {{ totalElapsedDays() === 1 ? 'day' : 'days' }}</strong>
+              </div>
             </div>
-
-            <h3>Audit Trail</h3>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Timeline Event</th>
-                    <th>Date</th>
-                    <th>Time</th>
-                    <th>Details</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (t of realTimeline(); track t.num) {
-                    <tr>
-                      <td class="muted">{{ t.num }}</td>
-                      <td class="strong-cell">{{ t.event }}</td>
-                      <td>{{ t.date }}</td>
-                      <td>{{ t.time }}</td>
-                      <td class="muted">{{ t.detail }}</td>
-                      <td>
-                        <button
-                          type="button"
-                          class="icon-btn more small"
-                          [attr.aria-label]="'Export ' + t.event"
-                          title="Export this entry"
-                          (click)="exportTimelineEntry(t)"
-                        >
-                          <app-icon name="download" [size]="14" />
-                        </button>
-                      </td>
-                    </tr>
-                  } @empty {
-                    <tr>
-                      <td colspan="6" class="muted">No audit events recorded yet.</td>
-                    </tr>
+            @if (detail.row.lifecycleStatus === 'Under Evaluation') {
+              <!-- The one status where "what is it waiting on" is not the
+                   status itself: five stages happen inside Under Evaluation,
+                   and passing the last one does NOT move the application —
+                   the Order of Payment does (lifecycle.ts: Under Evaluation
+                   -> Assessed needs evaluations-complete AND
+                   order-of-payment-issued). Said here so nobody reads a
+                   finished evaluation as a stuck application. -->
+              <p class="eval-note">
+                <app-icon name="info" [size]="18" />
+                <span>
+                  Evaluation: {{ evaluationStagesPassed() }} of {{ evaluationStageTotal() }} stages passed
+                  @if (evaluationStagesSkipped().length > 0) {
+                    ({{ evaluationStagesSkipped().join(', ') }} not needed — nothing on this permit's checklist is checked there)
                   }
-                </tbody>
-              </table>
-            </div>
+                  @if (evaluationsComplete()) {
+                    — complete. Next: assess the fee (Permit Result tab); the application moves to Assessed when the Order of Payment is issued.
+                  }
+                </span>
+              </p>
+            }
+
+            <h3>History</h3>
+            @if (realTimeline().length === 0) {
+              <p class="muted">No audit events recorded yet.</p>
+            }
+            <ol class="audit-timeline">
+              @for (t of realTimeline(); track t.num) {
+                <li>
+                  <span class="audit-dot" aria-hidden="true"></span>
+                  <div class="audit-body">
+                    <div class="audit-head">
+                      @if (t.to) {
+                        @if (t.from) {
+                          <span class="status-pill" [class]="statusSlug(t.from)">{{ t.from }}</span>
+                          <app-icon name="chevron-right" [size]="14" class="audit-arrow" />
+                        }
+                        <span class="status-pill" [class]="statusSlug(t.to)">{{ t.to }}</span>
+                      } @else {
+                        <strong class="audit-event">{{ t.event }}</strong>
+                      }
+                      <span class="audit-when">{{ t.date }}{{ t.time ? ' · ' + t.time : '' }}</span>
+                      <button
+                        type="button"
+                        class="icon-btn audit-export"
+                        [attr.aria-label]="'Export ' + t.event"
+                        title="Export this entry"
+                        (click)="exportTimelineEntry(t)"
+                      >
+                        <app-icon name="download" [size]="14" />
+                      </button>
+                    </div>
+                    @if (t.detail) {
+                      <p class="audit-detail">{{ t.detail }}</p>
+                    }
+                  </div>
+                </li>
+              }
+            </ol>
           }
 
           @case ('documents') {
@@ -1287,8 +1308,15 @@
     Back
   </button>
   <div class="detail-head">
+    <!-- The record is the heading (the top bar is a breadcrumb), with its one
+         status chip inline after it and whether this is view or edit. -->
     <div class="detail-title">
-      <h1>{{ editing() ? 'Edit Application' : 'Application Details' }}</h1>
+      <h1>{{ detail.meta.referenceNumber || detail.row.id }}</h1>
+      @if (detail.row.lifecycleStatus === 'Draft') {
+        <span class="status-pill neutral">Draft</span>
+      } @else {
+        <span class="status-pill" [class]="pillClass(detail.row)">{{ pillLabel(detail.row) }}</span>
+      }
       <span class="mode-pill" [class.is-edit]="editing()">{{ editing() ? 'Editing' : 'View only' }}</span>
     </div>
     <div class="header-actions">

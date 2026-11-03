@@ -141,28 +141,6 @@ h2 {
   }
 }
 
-.save-report-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  border: 1px solid $color-brand-600;
-  color: $color-brand-600;
-  background: $color-surface;
-  border-radius: $radius-md;
-  padding: 0.55rem 1rem;
-  font-weight: 700;
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition:
-    background $ease-base,
-    color $ease-base;
-
-  &:hover {
-    background: $color-brand-600;
-    color: $color-surface;
-  }
-}
-
 /* Mid row */
 .mid-row {
   display: grid;
@@ -199,7 +177,7 @@ h2 {
   margin: 0;
   font-size: 0.82rem;
   font-weight: 500;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 .stage-summary {
@@ -306,7 +284,7 @@ h2 {
   justify-content: center;
   gap: 0.6rem;
   padding: 2rem 1rem;
-  color: $color-ink-300;
+  color: $color-ink-400;
   text-align: center;
 
   p {
@@ -429,7 +407,7 @@ h2 {
     font-size: 0.76rem;
     font-weight: 600;
     font-style: normal;
-    color: $color-ink-300;
+    color: $color-ink-400;
   }
 
   i {
@@ -620,7 +598,7 @@ h2 {
     margin-top: -0.3rem;
     font-size: 0.76rem;
     font-weight: 600;
-    color: $color-ink-300;
+    color: $color-ink-400;
   }
 }
 
@@ -688,7 +666,7 @@ h2 {
 .identity-business {
   font-size: 0.76rem;
   font-weight: 500;
-  color: $color-ink-300;
+  color: $color-ink-400;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

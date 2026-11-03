@@ -14,7 +14,8 @@ export interface BarListRow {
 })
 export class BarList {
   readonly rows = input.required<BarListRow[]>();
-  readonly barColor = input<string>('#c81e2c');
+  /** Neutral ink, not brand red: a count is not an alert (round 2). */
+  readonly barColor = input<string>('#6b7080');
 
   protected readonly maxValue = computed(() =>
     Math.max(...this.rows().map((r) => r.value), 1),

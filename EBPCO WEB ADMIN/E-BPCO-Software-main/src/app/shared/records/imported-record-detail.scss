@@ -70,17 +70,15 @@
   }
 
   dt {
-    font-size: 0.7rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    color: $color-ink-300;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: $color-ink-400;
   }
 
   dd {
     margin: 0.1rem 0 0;
-    font-size: 0.9rem;
-    font-weight: 700;
+    font-size: 0.875rem;
+    font-weight: 600;
     color: $color-ink-900;
   }
 }
@@ -120,15 +118,16 @@
   }
 
   dt {
-    font-size: 0.72rem;
-    font-weight: 700;
-    color: $color-ink-300;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: $color-ink-400;
   }
 
   dd {
+    font-weight: 600;
     margin: 0.15rem 0 0;
-    font-size: 0.88rem;
-    color: $color-ink-700;
+    font-size: 0.875rem;
+    color: $color-ink-900;
     word-break: break-word;
   }
 }

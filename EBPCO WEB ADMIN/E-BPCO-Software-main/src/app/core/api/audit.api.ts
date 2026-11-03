@@ -128,7 +128,7 @@ export function describeAuditAction(action: string): string {
     'session.ended': 'Signed out',
     'session.refused': 'Sign-in refused',
     'mfa.failed': 'Wrong authenticator code',
-    'mfa.enrolled': 'Set up the authenticator app',
+    'mfa.enrolled': 'Authenticator set up',
     'authorisation.refused': 'Tried something not permitted',
     'application.viewed': 'Opened an application',
     'application.transitioned': 'Moved an application to its next status',

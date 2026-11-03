@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SlicePipe } from '@angular/common';
+import { ListDatePipe } from '../../shared/utils/list-date.pipe';
 import { OverlayModule } from '@angular/cdk/overlay';
 import { Router } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -126,6 +127,7 @@ interface PaymentRow {
     DocumentPreview,
     FeeScheduleEditor,
     FeeScheduleTable,
+    ListDatePipe,
   ],
   templateUrl: './payments.html',
   styleUrl: './payments.scss',
@@ -678,6 +680,11 @@ export class Payments {
     const start = (this.page() - 1) * this.pageSize;
     return this.filteredQueueRows().slice(start, start + this.pageSize);
   });
+
+  /** The Action column only shows when a row on this page has an action (Verify / Reject). */
+  protected readonly queueHasActions = computed(
+    () => this.canVerifyPayment() && this.pagedQueueRows().some((r) => r.payment.status === 'Pending Verification'),
+  );
 
   protected readonly queueView = signal<'list' | 'detail'>('list');
   protected readonly selectedPaymentId = signal<string | null>(null);

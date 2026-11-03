@@ -53,8 +53,11 @@
   }
 }
 
+// Centred under its title (it sat ~31px left of it); a chart wider than the
+// card still scrolls from its left edge.
 .flow-svg {
   display: block;
+  margin: 0 auto;
   overflow: visible;
 }
 
@@ -141,7 +144,7 @@
     -apple-system,
     BlinkMacSystemFont,
     sans-serif;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.25;
   color: #1f2430;
@@ -149,8 +152,8 @@
 
   small {
     margin-top: 0.2rem;
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 500;
-    color: #8b8f9b;
+    color: #565c6b;
   }
 }

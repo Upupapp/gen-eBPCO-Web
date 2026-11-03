@@ -53,6 +53,21 @@
   text-overflow: ellipsis;
 }
 
+.bar-row-lane {
+  flex: 1 1 auto;
+  display: flex;
+  min-width: 0;
+}
+
+// A permit type with nothing in the queue: quiet, its 0 still in the column.
+.stacked-bar-row.is-zero {
+  .bar-row-label,
+  .bar-row-total {
+    color: $color-ink-400;
+    font-weight: 600;
+  }
+}
+
 .bar-row-track {
   display: flex;
   align-items: stretch;

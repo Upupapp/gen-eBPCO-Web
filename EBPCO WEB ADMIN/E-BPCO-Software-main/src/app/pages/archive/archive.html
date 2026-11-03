@@ -1,15 +1,13 @@
 <app-topbar title="Archive" />
 
 <section class="archive-page">
-  <div class="archive-banner">
-    <span class="archive-banner-icon"><app-icon name="archive" [size]="18" /></span>
-    <p>
-      Nothing in eBPCO is deleted — not by any officer, the super admin included. Applications, staff and citizen
-      accounts, businesses, checklist documents and permit types that were set aside are kept here with who archived
-      them, when and why. <strong>Restore</strong> puts one back exactly where it was.
-      The one exception is a citizen's request to erase their account under the Data Privacy Act: it is listed here
-      as <strong>Erased</strong> and cannot be restored.
-    </p>
+  <!-- One short callout, not a paragraph (round 2). -->
+  <div class="callout archive-banner">
+    <app-icon name="archive" [size]="18" />
+    <span>
+      Nothing in eBPCO is deleted: what was set aside is kept here with who archived it, when and why, and
+      <strong>Restore</strong> puts it back. A Data Privacy Act erasure shows as <strong>Erased</strong> and cannot be restored.
+    </span>
   </div>
 
   <nav class="tab-nav" role="tablist" aria-label="What was archived">
@@ -22,7 +20,6 @@
         [attr.aria-selected]="activeKind() === tab.kind"
         (click)="activeKind.set(tab.kind)"
       >
-        <app-icon [name]="tab.icon" [size]="15" />
         {{ tab.label }}
         <span class="tab-count">{{ countOf(tab.kind) }}</span>
       </button>
@@ -101,7 +98,7 @@
                       }
                     </td>
                     <td><span class="kind-pill" [attr.data-kind]="item.kind">{{ kindLabel[item.kind] }}</span></td>
-                    <td class="nowrap">{{ formatWhen(item.archivedAt) }}</td>
+                    <td class="nowrap">{{ item.archivedAt | listDate }}</td>
                     <td>{{ item.archivedBy ?? '—' }}</td>
                     <td class="reason-cell">
                       @if (item.reason) {
@@ -119,7 +116,7 @@
                       } @else if (item.canRestore) {
                         <button
                           type="button"
-                          class="btn-outline restore-btn"
+                          class="btn-ghost small restore-btn"
                           [disabled]="restoringId() === item.id"
                           [attr.aria-label]="'Restore ' + item.title"
                           (click)="requestRestore(item)"

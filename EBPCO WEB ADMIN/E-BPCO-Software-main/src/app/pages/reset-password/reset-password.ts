@@ -1,3 +1,4 @@
+import { Icon } from '../../shared/icon/icon';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -18,7 +19,7 @@ import { firstPasswordRejectionMessage, passwordChecks } from '../../core/domain
  */
 @Component({
   selector: 'app-reset-password',
-  imports: [FormsModule, RouterLink, AuthLayout, DilgSeal],
+  imports: [FormsModule, RouterLink, AuthLayout, DilgSeal, Icon],
   templateUrl: './reset-password.html',
   styleUrl: './reset-password.scss',
 })

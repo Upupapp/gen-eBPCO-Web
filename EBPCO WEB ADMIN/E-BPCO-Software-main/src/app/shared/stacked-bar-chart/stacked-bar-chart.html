@@ -6,19 +6,23 @@
       role="img"
       [title]="row.tooltip"
       [attr.aria-label]="row.label + ' — ' + row.tooltip"
+      [class.is-zero]="row.total === 0"
       [style.animation-delay.ms]="$index * 25"
     >
       <span class="bar-row-label">{{ row.label }}</span>
-      <span class="bar-row-track" [style.width.%]="trackWidth(row.total)">
-        @for (seg of row.segments; track seg.label) {
-          @if (seg.value > 0) {
-            <span
-              class="bar-row-fill"
-              [style.width.%]="segmentWidth(seg.value, row.total)"
-              [style.background]="seg.color"
-            ></span>
+      <!-- The lane takes the room left, so every count sits in one column. -->
+      <span class="bar-row-lane">
+        <span class="bar-row-track" [style.width.%]="trackWidth(row.total)">
+          @for (seg of row.segments; track seg.label) {
+            @if (seg.value > 0) {
+              <span
+                class="bar-row-fill"
+                [style.width.%]="segmentWidth(seg.value, row.total)"
+                [style.background]="seg.color"
+              ></span>
+            }
           }
-        }
+        </span>
       </span>
       <span class="bar-row-total">{{ row.total }}</span>
     </div>

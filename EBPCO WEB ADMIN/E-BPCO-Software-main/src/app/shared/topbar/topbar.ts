@@ -66,6 +66,13 @@ export class Topbar {
   private readonly notificationsApi = inject(StaffNotificationsApi);
 
   readonly title = input.required<string>();
+  /**
+   * On a record's detail view the record is the page's heading: the section
+   * name here turns into a quiet breadcrumb instead of a second, bigger title
+   * above the record's own H1 (round 2). The value is the record's name or
+   * reference: "Permit Release / BP-2026-0042".
+   */
+  readonly crumb = input<string | null>(null);
   readonly logoutPath = input<string>('/login');
 
   // Name/role come from the central session — not a per-page hardcoded

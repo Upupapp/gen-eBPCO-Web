@@ -65,6 +65,25 @@
     line-height: 1.5;
   }
 
+  // A header with its hairline: the title and an optional subtitle, edge to
+  // edge above the body (DESIGN-SPEC "Dialog").
+  .modal-head {
+    margin: calc(var(--modal-pad) * -1) calc(var(--modal-pad) * -1) 20px;
+    padding: 20px var(--modal-pad) 16px;
+    border-bottom: 1px solid $color-border;
+
+    h2 {
+      margin: 0;
+    }
+
+    p {
+      margin: 4px 0 0;
+      padding-right: 40px;
+      font-size: 0.8125rem;
+      color: $color-ink-400;
+    }
+  }
+
   // The subtitle under the title, for dialogs that mark it.
   .modal-subtitle {
     margin: 0 0 16px;

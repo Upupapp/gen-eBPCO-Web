@@ -1,3 +1,4 @@
+import { ListDatePipe } from '../../shared/utils/list-date.pipe';
 import { TeamsApi } from '../../core/api/teams.api';
 import { Component, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -121,7 +122,7 @@ interface GrowthPoint {
   selector: 'app-businesses',
   imports: [Topbar,
     QueueLoadNotice, Icon, Avatar, KpiCard, Pagination, FormsModule, FilterPanel, ConfirmDialog,
-    CapitalizeNameDirective, ImportedBadge, HolderLinkPanel, RecordImportDialog],
+    CapitalizeNameDirective, ImportedBadge, HolderLinkPanel, RecordImportDialog, ListDatePipe],
   templateUrl: './businesses.html',
   styleUrl: './businesses.scss',
 })

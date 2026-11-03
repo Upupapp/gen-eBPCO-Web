@@ -102,15 +102,15 @@
   }
 
   dt {
-    font-size: 0.74rem;
-    font-weight: 600;
-    color: $color-ink-300;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: $color-ink-400;
   }
 
   dd {
     margin: 0;
-    font-size: 0.88rem;
-    font-weight: 700;
+    font-size: 0.875rem;
+    font-weight: 600;
     color: $color-ink-900;
     overflow-wrap: anywhere;
   }
@@ -176,7 +176,7 @@
 
 .delivery-timeline-when {
   font-size: 0.78rem;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 .delivery-timeline-detail {

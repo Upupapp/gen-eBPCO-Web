@@ -1,3 +1,4 @@
+import { ListDatePipe } from '../../shared/utils/list-date.pipe';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
@@ -59,7 +60,7 @@ function formatWhen(value: string | null): string {
 
 @Component({
   selector: 'app-archive',
-  imports: [Topbar, Icon, ConfirmDialog, FormsModule],
+  imports: [ListDatePipe, Topbar, Icon, ConfirmDialog, FormsModule],
   templateUrl: './archive.html',
   styleUrl: './archive.scss',
 })

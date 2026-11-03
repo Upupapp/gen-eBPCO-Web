@@ -27,16 +27,8 @@
     @include ui.btn-danger-outline;
   }
 
-  // Archive: amber, a filing box — set aside and kept, never the red of a delete.
-  &.archive {
-    border-color: #f5d9a8;
-    color: $color-warning;
-
-    &:hover:not(:disabled) {
-      background: $color-warning-bg-soft;
-      border-color: $color-warning;
-    }
-  }
+  // Archive is a plain secondary button: set aside and kept, not destroyed,
+  // so it takes neither the red of a delete nor a colour of its own.
 }
 
 .btn-ghost {
@@ -55,11 +47,13 @@
   @include ui.btn-back;
 }
 
+// A filter beside the toolbar buttons: the same 38px.
 .filter-select {
+  min-height: 38px;
   border: 1px solid $color-border-strong;
-  border-radius: $radius-sm;
-  padding: 0.5rem 0.7rem;
-  font-size: 0.8rem;
+  border-radius: 8px;
+  padding: 0 0.7rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: $color-ink-600;
   background: $color-surface;
@@ -197,89 +191,109 @@ tbody tr.row-clickable {
 .actions-cell {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 4px;
 }
 
+// One row-action look (round 2): a 32px ghost square with an ink icon and a
+// #f4f4f7 hover. Only a destructive action (`.del`) is coloured; View, Edit,
+// Archive, Restore, Release and Deliver are all the same quiet ink.
 .icon-btn {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   border: none;
+  background: transparent;
+  color: $color-ink-600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform $ease-fast;
+  transition:
+    background $ease-fast,
+    color $ease-fast,
+    transform $ease-fast;
 
-  &:active {
-    transform: scale(0.9);
+  &:hover:not(:disabled) {
+    background: $color-bg-muted;
+    color: $color-ink-900;
   }
 
-  &.view {
-    background: $color-info-bg-soft;
-    color: $color-info;
+  &:active:not(:disabled) {
+    transform: scale(0.94);
   }
-  &.edit {
-    background: $color-success-bg-soft;
-    color: $color-success;
+
+  &:disabled {
+    color: $color-ink-100;
+    cursor: not-allowed;
   }
+
   &.del {
-    background: $color-danger-bg-soft;
-    color: $color-danger;
+    color: $color-danger-700;
+
+    &:hover:not(:disabled) {
+      background: ui.tone(danger, bg);
+      color: $color-danger-700;
+    }
   }
-  // Archive: a filing box, amber — set aside and kept, not destroyed.
-  &.archive {
-    background: $color-warning-bg-soft;
-    color: $color-warning;
-  }
-  &.restore {
-    background: $color-success-bg-soft;
-    color: $color-success;
+
+  // The "more" (⋮ / …) button beside a header's Edit: the same 38px square
+  // as the secondary button next to it; `.small` in a table row is 32px ghost.
+  &.more:not(.small) {
+    width: 38px;
+    height: 38px;
+    border: 1px solid $color-border-strong;
+    background: $color-surface;
+
+    &:hover:not(:disabled) {
+      background: $color-bg-muted;
+    }
   }
 }
 
 // A labelled button for switching a record on or off (Deactivate / Activate).
 // Words, not a second eye icon: an eye-with-a-slash beside the View eye read
-// as another way of viewing, not as switching the business off.
+// as another way of viewing, not as switching the business off. A small
+// button: Deactivate outlined in red (destructive), Activate secondary.
 .status-toggle-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  height: 30px;
-  padding: 0 0.7rem;
-  border-radius: 999px;
-  border: 1px solid transparent;
-  font-size: 0.75rem;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    transform $ease-fast,
-    filter $ease-fast;
-
-  &:active {
-    transform: scale(0.95);
-  }
+  @include ui.btn-base;
+  @include ui.btn-sm;
+  @include ui.btn-secondary;
 
   &.deactivate {
-    background: $color-danger-bg-soft;
-    border-color: rgba(217, 45, 32, 0.25);
-    color: $color-danger-700;
-  }
-
-  &.activate {
-    background: $color-success-bg-soft;
-    border-color: rgba(6, 118, 71, 0.25);
-    color: $color-success-700;
-  }
-
-  &:hover:not(:disabled) {
-    filter: brightness(0.96);
+    @include ui.btn-danger-outline;
   }
 
   &:disabled {
     @include ui.btn-disabled;
   }
+}
+
+// A cell with a line under its main value: the permit type under the
+// reference, who has it under the status. Wrap the cell's content in a
+// `.cell-stack` div (a <td> is never flex).
+.cell-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cell-sub {
+  display: block;
+  max-width: 220px;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: $color-ink-400;
+}
+
+.cell-stack .cell-sub {
+  margin-top: 0;
 }
 
 .table-footer {

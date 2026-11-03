@@ -1,5 +1,6 @@
 <app-topbar
   title="Citizens"
+  [crumb]="id() ? (detail() ? detail()!.firstName + ' ' + detail()!.lastName : 'Citizen') : null"
   [searchTerm]="searchTerm()"
   (searchChange)="searchTerm.set($event); onSearchChange()"
 />
@@ -150,7 +151,7 @@
                   }}</span>
                 </td>
                 <td><span class="status-pill" [class]="statusPillClass(row.status, !!row.erasedAt)">{{ statusLabel(row) }}</span></td>
-                <td class="date">{{ formatTimestamp(row.registeredAt) }}</td>
+                <td class="date">{{ row.registeredAt | listDate }}</td>
                 <td>{{ row.businessCount }}</td>
                 <td>{{ row.applicationCount }}</td>
                 <td (click)="$event.stopPropagation()">
@@ -215,9 +216,10 @@
   </button>
   <app-view-only-notice />
 
+  <!-- The record's H1 with its one status chip inline after it. -->
   <div class="detail-head">
-    <h1>{{ row.firstName }} {{ row.lastName }}</h1>
-    <div class="header-actions">
+    <div class="detail-title">
+      <h1>{{ row.firstName }} {{ row.lastName }}</h1>
       <span class="status-pill" [class]="statusPillClass(row.status, !!row.erasedAt)">{{ statusLabel(row) }}</span>
     </div>
   </div>
@@ -235,7 +237,6 @@
 
       <div class="record-info">
         <h2>{{ row.firstName }} {{ row.lastName }}</h2>
-        <span class="status-pill" [class]="statusPillClass(row.status, !!row.erasedAt)">{{ statusLabel(row) }}</span>
 
         <dl class="info-list">
           <div><dt>Email</dt><dd>{{ row.email }}</dd></div>
@@ -264,14 +265,14 @@
             @if (canDisable()) {
               <button type="button" class="btn-outline danger" [disabled]="working()" (click)="disableTarget.set(row)">
                 <app-icon name="slash" [size]="14" />
-                Disable Account
+                Disable account
               </button>
             }
           } @else {
             @if (canEnable()) {
               <button type="button" class="btn-outline" [disabled]="working()" (click)="enableTarget.set(row)">
                 <app-icon name="check" [size]="14" />
-                Enable Account
+                Enable account
               </button>
             }
           }
@@ -283,19 +284,19 @@
               (click)="archiveTarget.set({ id: row.id, label: row.firstName + ' ' + row.lastName })"
             >
               <app-icon name="archive" [size]="14" />
-              Archive Account
+              Archive account
             </button>
           }
           @if (canSignOutSessions()) {
             <button type="button" class="btn-outline" [disabled]="working()" (click)="revokeTarget.set(row)">
               <app-icon name="logout" [size]="14" />
-              Sign Out All Sessions
+              Sign out all sessions
             </button>
           }
           @if (canSendResetLink()) {
             <button type="button" class="btn-outline" [disabled]="working()" (click)="resetLinkTarget.set(row)">
               <app-icon name="mail" [size]="14" />
-              Send Password-Reset Link
+              Send password-reset link
             </button>
           }
         </div>
@@ -304,7 +305,7 @@
 
     <div class="summary-card">
       <div class="card-head">
-        <h2>Citizen Record</h2>
+        <h2>Citizen record</h2>
       </div>
 
       <nav class="detail-tabs">

@@ -1,3 +1,4 @@
+import { ListDatePipe } from '../../shared/utils/list-date.pipe';
 import { Component, computed, signal, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -114,7 +115,7 @@ const STAGE_TO_EVAL_KEY: Record<EvaluationStage, string> = {
 
 @Component({
   selector: 'app-dashboard',
-  imports: [
+  imports: [ListDatePipe, 
     Topbar,
     QueueLoadNotice,
     KpiCard,
@@ -367,7 +368,10 @@ export class Dashboard {
   protected readonly businessRows = computed<BarListRow[]>(() => {
     const counts = new Map<string, number>();
     for (const app of this.store.applications()) {
-      counts.set(app.businessName, (counts.get(app.businessName) ?? 0) + 1);
+      // An application with no business is a private individual's ("—"
+      // drew an avatar of a dash).
+      const name = app.businessName && app.businessName.trim() !== '—' ? app.businessName : 'Individual';
+      counts.set(name, (counts.get(name) ?? 0) + 1);
     }
     return Array.from(counts.entries())
       .map(([name, value]) => ({ name, value }))

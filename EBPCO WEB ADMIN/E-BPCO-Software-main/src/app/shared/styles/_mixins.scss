@@ -231,6 +231,7 @@
     @include chip-tone(success);
   }
 
+  &.violet,
   &.out-for-delivery,
   &.imported {
     @include chip-tone(violet);

@@ -65,9 +65,9 @@ describe('Login — the sign-in button while a request is in flight', () => {
     return component.onSubmit({ invalid: false } as NgForm);
   };
 
-  it('starts enabled and reading Login Account', () => {
+  it('starts enabled and reading Sign in', () => {
     expect(button.disabled).toBe(false);
-    expect(button.textContent?.trim()).toBe('Login Account');
+    expect(button.textContent?.trim()).toBe('Sign in');
   });
 
   it('disables itself and says so while signing in', async () => {

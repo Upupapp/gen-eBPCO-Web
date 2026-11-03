@@ -1,3 +1,4 @@
+import { ListDatePipe } from '../../shared/utils/list-date.pipe';
 import { workStateFor } from '../../core/domain/teams';
 import { Component, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -118,7 +119,7 @@ const STEP_TONE_ACCENT: Record<KpiTone, string> = {
 
 @Component({
   selector: 'app-evaluations',
-  imports: [ViewOnlyNotice, Topbar,
+  imports: [ListDatePipe, ViewOnlyNotice, Topbar,
     QueueLoadNotice, Icon, Avatar, KpiCard, Pagination, FormsModule, FilterPanel, OverlayModule],
   templateUrl: './evaluations.html',
   styleUrl: './evaluations.scss',

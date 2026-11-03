@@ -8,36 +8,10 @@
 // `.archive-page` adds no padding of its own: the admin layout frames every
 // page alike.
 
-// Same visual treatment as `queue-load-notice.scss`'s own banner, but a
-// permanent, neutral fact about the page rather than a transient load
-// warning — info tone, not amber.
+// A permanent, neutral fact about the page: the house callout (_mixins.scss).
 .archive-banner {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  margin: 0 0 1.25rem;
-  padding: 0.9rem 1.1rem;
-  border-radius: $radius-lg;
-  background: $color-info-bg-soft;
-
-  p {
-    margin: 0;
-    color: $color-ink-600;
-    font-size: 0.85rem;
-    line-height: 1.5;
-  }
-}
-
-.archive-banner-icon {
-  flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: $color-info-bg;
-  color: $color-info;
+  @include ui.callout;
+  margin-bottom: 1.25rem;
 }
 
 .card {
@@ -84,7 +58,7 @@
   display: block;
   font-size: 0.76rem;
   font-weight: 500;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 .owner-cell {
@@ -103,13 +77,13 @@
 
 .when {
   display: block;
-  color: $color-ink-200;
+  color: $color-ink-400;
   font-size: 0.74rem;
   margin-top: 0.1rem;
 }
 
 .muted {
-  color: $color-ink-200;
+  color: $color-ink-400;
   font-style: italic;
 }
 
@@ -141,7 +115,7 @@ tbody td.reason-cell {
   align-items: center;
   gap: 0.6rem;
   padding: 3rem 1rem;
-  color: $color-ink-200;
+  color: $color-ink-400;
 
   p {
     margin: 0;
@@ -166,11 +140,11 @@ tbody td.reason-cell {
 .archive-search {
   flex: 0 1 20rem;
   min-width: 12rem;
-  height: 36px;
-  padding: 0 0.75rem;
+  height: 38px;
+  padding: 0 12px;
   border: 1px solid $color-border-strong;
-  border-radius: $radius-sm;
-  font-size: 0.84rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
 }
 
 .item-title {
@@ -182,7 +156,7 @@ tbody td.reason-cell {
 .item-subtitle {
   display: block;
   font-size: 0.76rem;
-  color: $color-ink-300;
+  color: $color-ink-400;
   white-space: normal;
   max-width: 26rem;
 }
@@ -206,18 +180,10 @@ tbody td.reason-cell {
   text-align: right;
 }
 
+// Restore: a small ghost button — 48 of them in green read as a wall of
+// primary actions (round 2 review).
 .restore-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: $color-success;
-  border-color: $color-success-bg;
-
-  &:hover {
-    background: $color-success-bg-soft;
-    border-color: $color-success;
-    color: $color-success;
-  }
+  white-space: nowrap;
 }
 
 .sr-only {

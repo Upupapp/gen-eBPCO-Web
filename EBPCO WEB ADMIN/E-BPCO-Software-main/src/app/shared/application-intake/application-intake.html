@@ -9,7 +9,7 @@
     <button type="button" class="modal-close" aria-label="Close" (click)="cancel()">
       &#10005;
     </button>
-    <h2>New Application</h2>
+    <h2>New application</h2>
     <p class="intake-sub">Encode a walk-in or manually submitted application.</p>
 
     <div class="step-rail" role="tablist" aria-label="Application form sections">
@@ -44,7 +44,7 @@
         <div class="field-grid">
           <label class="field">
             <span class="field-label"
-              >First Name&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
+              >First name&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
             >
             <input
               type="text"
@@ -61,7 +61,7 @@
           </label>
           <label class="field">
             <span class="field-label"
-              >Middle Name&nbsp;<span class="field-meta-inline">(if any)</span></span
+              >Middle name&nbsp;<span class="field-meta-inline">(if any)</span></span
             >
             <input
               type="text"
@@ -73,7 +73,7 @@
           </label>
           <label class="field">
             <span class="field-label"
-              >Last Name&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
+              >Last name&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
             >
             <input
               type="text"
@@ -90,7 +90,7 @@
           </label>
           <label class="field">
             <span class="field-label"
-              >Applicant Type&nbsp;<span class="field-meta-inline">(if applicable)</span></span
+              >Applicant type&nbsp;<span class="field-meta-inline">(if applicable)</span></span
             >
             <select [(ngModel)]="applicant.applicantType" name="applicantType">
               @for (t of applicantTypes; track t) {
@@ -101,7 +101,7 @@
 
           <div class="field span-2 email-field">
             <label class="field-label" for="intake-applicant-email"
-              >Email Address&nbsp;<span class="field-label-required" aria-hidden="true">*</span></label
+              >Email address&nbsp;<span class="field-label-required" aria-hidden="true">*</span></label
             >
             <div class="email-row">
               <input
@@ -126,7 +126,7 @@
                   [disabled]="sendingCode() || !applicant.email.trim()"
                   (click)="sendVerificationCode()"
                 >
-                  {{ sendingCode() ? 'Sending…' : (codeSent() ? 'Resend Code' : 'Send Code') }}
+                  {{ sendingCode() ? 'Sending…' : (codeSent() ? 'Resend code' : 'Send code') }}
                 </button>
               }
             </div>
@@ -193,7 +193,7 @@
 
           <label class="field">
             <span class="field-label"
-              >Mobile Number&nbsp;<span class="field-label-required" aria-hidden="true"
+              >Mobile number&nbsp;<span class="field-label-required" aria-hidden="true"
                 >*</span
               ></span
             >
@@ -217,7 +217,7 @@
           </label>
           <label class="field">
             <span class="field-label"
-              >Landline Number&nbsp;<span class="field-meta-inline">(if applicable)</span></span
+              >Landline number&nbsp;<span class="field-meta-inline">(if applicable)</span></span
             >
             <input
               type="text"
@@ -250,7 +250,7 @@
           </label>
           <label class="field">
             <span class="field-label"
-              >House No. / Street / Purok&nbsp;<span class="field-label-required" aria-hidden="true"
+              >House no. / street / purok&nbsp;<span class="field-label-required" aria-hidden="true"
                 >*</span
               ></span
             >
@@ -280,7 +280,7 @@
           -->
           <fieldset class="field span-2 choice-group">
             <legend class="field-label"
-              >Applying As&nbsp;<span class="field-label-required" aria-hidden="true">*</span></legend
+              >Applying as&nbsp;<span class="field-label-required" aria-hidden="true">*</span></legend
             >
             <!--
               Migration 068: a kind the chosen permit type is not open to (by
@@ -343,7 +343,7 @@
           @if (applyingAs === 'residential') {
             <div class="field span-2">
               <label class="field-label" for="intake-property-address"
-                >Property / Project Address (House No. / Street / Purok)&nbsp;<span
+                >Property / project address (house no. / street / purok)&nbsp;<span
                   class="field-label-required"
                   aria-hidden="true"
                   >*</span
@@ -386,7 +386,7 @@
           @if (applyingAs === 'business') {
             <label class="field span-2">
               <span class="field-label"
-                >Registered Business Name&nbsp;<span class="field-label-required" aria-hidden="true"
+                >Registered business name&nbsp;<span class="field-label-required" aria-hidden="true"
                   >*</span
                 ></span
               >
@@ -404,7 +404,7 @@
             </label>
             <label class="field">
               <span class="field-label"
-                >Trade Name&nbsp;<span class="field-meta-inline">(if applicable)</span></span
+                >Trade name&nbsp;<span class="field-meta-inline">(if applicable)</span></span
               >
               <input
                 type="text"
@@ -415,7 +415,7 @@
             </label>
             <label class="field">
               <span class="field-label"
-                >Business Category&nbsp;<span class="field-label-required" aria-hidden="true"
+                >Business category&nbsp;<span class="field-label-required" aria-hidden="true"
                   >*</span
                 ></span
               >
@@ -432,7 +432,7 @@
             </label>
             <label class="field">
               <span class="field-label"
-                >Business Address&nbsp;<span class="field-label-required" aria-hidden="true"
+                >Business address&nbsp;<span class="field-label-required" aria-hidden="true"
                   >*</span
                 ></span
               >
@@ -469,7 +469,7 @@
             </label>
             <label class="field">
               <span class="field-label"
-                >Owner / Authorized Representative&nbsp;<span
+                >Owner / authorized representative&nbsp;<span
                   class="field-label-required"
                   aria-hidden="true"
                   >*</span
@@ -490,7 +490,7 @@
             </label>
             <label class="field">
               <span class="field-label"
-                >Registration / Reference Number&nbsp;<span
+                >Registration / reference number&nbsp;<span
                   class="field-label-required"
                   aria-hidden="true"
                   >*</span
@@ -510,7 +510,7 @@
             </label>
             <label class="field">
               <span class="field-label"
-                >Date Registered&nbsp;<span class="field-label-required" aria-hidden="true"
+                >Date registered&nbsp;<span class="field-label-required" aria-hidden="true"
                   >*</span
                 ></span
               >
@@ -533,7 +533,7 @@
         <div class="field-grid">
           <label class="field span-2">
             <span class="field-label"
-              >Permit Type&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
+              >Permit type&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
             >
             <select
               required
@@ -556,7 +556,7 @@
           </label>
           <label class="field">
             <span class="field-label"
-              >Transaction Type&nbsp;<span class="field-label-required" aria-hidden="true"
+              >Transaction type&nbsp;<span class="field-label-required" aria-hidden="true"
                 >*</span
               ></span
             >
@@ -584,7 +584,7 @@
             -->
             <label class="field">
               <span class="field-label"
-                >Permit Number Being
+                >Permit number being
                 {{ applicationInfo.applicationAction === 'Renewal' ? 'Renewed' : 'Amended' }}, if already in
                 eBPCO</span
               >
@@ -599,7 +599,7 @@
             </label>
             <label class="field">
               <span class="field-label"
-                >OR, Permit Number Being
+                >OR, permit number being
                 {{ applicationInfo.applicationAction === 'Renewal' ? 'Renewed' : 'Amended' }}, if NOT yet in
                 eBPCO</span
               >
@@ -652,7 +652,7 @@
           }
           <label class="field">
             <span class="field-label"
-              >Date Received&nbsp;<span class="field-label-required" aria-hidden="true"
+              >Date received&nbsp;<span class="field-label-required" aria-hidden="true"
                 >*</span
               ></span
             >
@@ -668,13 +668,13 @@
             }
           </label>
           <label class="field">
-            <span class="field-label">Assigned Office</span>
+            <span class="field-label">Assigned office</span>
             <input type="text" [value]="responsibleDepartment()?.name ?? '—'" disabled />
             <span class="field-hint">Set by the permit type’s checklist; not editable here.</span>
           </label>
           <label class="field span-2">
             <span class="field-label"
-              >Description / Scope of Work&nbsp;<span
+              >Description / scope of work&nbsp;<span
                 class="field-label-required"
                 aria-hidden="true"
                 >*</span
@@ -798,7 +798,7 @@
                     }
                   </label>
                   <label class="field">
-                    <span class="field-label">Document Type</span>
+                    <span class="field-label">Document type</span>
                     <input
                       type="text"
                       [ngModel]="doc.documentType"
@@ -807,7 +807,7 @@
                     />
                   </label>
                   <label class="field">
-                    <span class="field-label">Issuing Office</span>
+                    <span class="field-label">Issuing office</span>
                     <input
                       type="text"
                       [ngModel]="doc.issuingOffice"
@@ -818,7 +818,7 @@
                   </label>
                   <label class="field">
                     <span class="field-label"
-                      >Issue Date
+                      >Issue date
                       @if (doc.file) {
                         &nbsp;<span class="field-label-required" aria-hidden="true">*</span>
                       }
@@ -834,7 +834,7 @@
                   </label>
                   <label class="field">
                     <span class="field-label"
-                      >Expiry Date
+                      >Expiry date
                       @if (doc.file) {
                         &nbsp;<span class="field-label-required" aria-hidden="true">*</span>
                       }
@@ -864,7 +864,7 @@
       @if (currentStep() === 'review') {
         <div class="review-grid">
           <section>
-            <h3>Applicant Information</h3>
+            <h3>Applicant information</h3>
             <dl>
               <div>
                 <dt>Name</dt>
@@ -903,7 +903,7 @@
           </section>
           @if (isResidential()) {
             <section>
-              <h3>Applying As: Residential / Private Individual</h3>
+              <h3>Applying as: residential / private individual</h3>
               <dl>
                 <div>
                   <dt>Property</dt>
@@ -917,15 +917,15 @@
             </section>
           } @else {
             <section>
-              <h3>Applying As: Business</h3>
+              <h3>Applying as: business</h3>
               <dl>
                 <div>
-                  <dt>Registered Name</dt>
+                  <dt>Registered name</dt>
                   <dd>{{ business.registeredName || '—' }}</dd>
                 </div>
                 @if (business.tradeName) {
                   <div>
-                    <dt>Trade Name</dt>
+                    <dt>Trade name</dt>
                     <dd>{{ business.tradeName }}</dd>
                   </div>
                 }
@@ -946,17 +946,17 @@
                   <dd>{{ business.registrationNumber || '—' }}</dd>
                 </div>
                 <div>
-                  <dt>Date Registered</dt>
+                  <dt>Date registered</dt>
                   <dd>{{ business.dateRegistered || '—' }}</dd>
                 </div>
               </dl>
             </section>
           }
           <section>
-            <h3>Application Information</h3>
+            <h3>Application information</h3>
             <dl>
               <div>
-                <dt>Permit Type</dt>
+                <dt>Permit type</dt>
                 <dd>{{ applicationInfo.permitType || '—' }}</dd>
               </div>
               <div>
@@ -976,19 +976,19 @@
                 </div>
               }
               <div>
-                <dt>Date Received</dt>
+                <dt>Date received</dt>
                 <dd>{{ applicationInfo.dateReceived }}</dd>
               </div>
               <div>
-                <dt>Assigned Office</dt>
+                <dt>Assigned office</dt>
                 <dd>{{ responsibleDepartment()?.name ?? '—' }}</dd>
               </div>
               <div class="span-2">
-                <dt>Scope of Work</dt>
+                <dt>Scope of work</dt>
                 <dd>{{ applicationInfo.scopeDescription || '—' }}</dd>
               </div>
               <div class="span-2">
-                <dt>Receive By</dt>
+                <dt>Receive by</dt>
                 <dd id="intake-review-receive-by">
                   @if (receiveBy === 'delivery') {
                     Delivery by courier to {{ deliveryAddress.recipientName || '—' }}

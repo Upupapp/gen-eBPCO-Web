@@ -7,9 +7,9 @@
 @use '../../shared/styles/tokens' as *;
 
 .modal-hint {
-  margin: -0.5rem 0 1rem;
-  font-size: 0.82rem;
-  color: $color-ink-300;
+  margin: 0 0 1rem;
+  font-size: 0.8125rem;
+  color: $color-ink-400;
 }
 
 .form-error {
@@ -34,32 +34,39 @@
 .create-form {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
-  margin-top: 1.25rem;
+  gap: 16px;
+  margin-top: 16px;
 
   label {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
-    font-size: 0.78rem;
-    font-weight: 700;
-    color: $color-ink-500;
+    gap: 6px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: $color-ink-700;
 
     .optional {
       font-weight: 400;
-      color: $color-ink-200;
+      color: $color-ink-400;
     }
+  }
+
+  // One control height (40px) for a text field, a date and a select.
+  input,
+  select {
+    height: 40px;
+    padding: 0 12px;
   }
 
   input,
   select,
   textarea {
     border: 1px solid $color-border-strong;
-    border-radius: $radius-sm;
-    padding: 0.6rem 0.7rem;
-    font-size: 0.88rem;
-    font-weight: 600;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
     color: $color-ink-700;
+    background: $color-surface;
     font-family: inherit;
     box-sizing: border-box;
     width: 100%;
@@ -68,11 +75,16 @@
     &:focus-visible {
       outline: none;
       border-color: $color-brand-600;
+      box-shadow: 0 0 0 3px $color-brand-focus-ring;
     }
   }
 
+  textarea {
+    padding: 10px 12px;
+  }
+
   .modal-actions {
-    margin-top: 0.4rem;
+    margin-top: 8px;
   }
 }
 
@@ -117,7 +129,7 @@
   background: #f4f4f7;
   border-radius: 0.5rem;
   padding: 0.65rem 0.9rem;
-  color: #8b8f9b;
+  color: #6b7080;
 
   input {
     border: none;
@@ -141,85 +153,48 @@
 
 // ---- Release Actions: status block, then one row per group of actions ----
 
+// What happens next, as a callout in the status's own tone from the shared
+// map (Awaiting Preparation = progress, Ready for Release / Released =
+// success, Out for Delivery = violet), so it never disagrees with the chip.
 .release-status {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.85rem;
-  padding: 0.95rem 1.05rem;
-  margin-bottom: 1.35rem;
-  border-radius: 12px;
-  border: 1px solid #d5dbe6;
-  background: #f5f7fb;
+  @include ui.callout;
+  @include ui.callout-tone(progress);
+  margin-bottom: 1.25rem;
 
-  --release-accent: #2563eb;
-  --release-accent-soft: #e8efff;
-
-  &.is-generated {
-    --release-accent: #b54708;
-    --release-accent-soft: #fef0c7;
-    border-color: #fedf89;
-    background: #fffaeb;
-  }
-
-  &.is-ready {
-    --release-accent: #2563eb;
-    --release-accent-soft: #dbe7ff;
-    border-color: #c7d7fe;
-    background: #f3f6ff;
-  }
-
+  &.is-ready,
   &.is-released {
-    --release-accent: #067647;
-    --release-accent-soft: #d1fadf;
-    border-color: #a6e3bd;
-    background: #f0fdf4;
+    @include ui.callout-tone(success);
   }
 
-  // Migration 070: with the courier.
   &.is-delivery {
-    --release-accent: #7c3aed;
-    --release-accent-soft: #ede9fe;
-    border-color: #ddd6fe;
-    background: #f5f3ff;
+    @include ui.callout-tone(violet);
   }
 }
 
 .release-status-icon {
-  flex-shrink: 0;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 50%;
+  flex: none;
   display: grid;
   place-items: center;
-  color: var(--release-accent);
-  background: var(--release-accent-soft);
+  margin-top: 1px;
 }
 
 .release-status-text {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 2px;
   min-width: 0;
 }
 
 .release-status-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #6b7080;
-}
-
-.release-status-value {
-  font-size: 0.98rem;
-  font-weight: 800;
-  color: var(--release-accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: $color-ink-900;
 }
 
 .release-note {
-  margin: 0.2rem 0 0;
-  font-size: 0.85rem;
-  color: #4a5061;
+  margin: 0;
+  font-size: 0.84375rem;
+  color: $color-ink-600;
   line-height: 1.5;
 }
 
@@ -341,7 +316,7 @@
 .identity-business {
   font-size: 0.76rem;
   font-weight: 500;
-  color: $color-ink-300;
+  color: $color-ink-400;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -355,26 +330,6 @@
 .actions-cell {
   display: flex;
   gap: 0.5rem;
-}
-
-.icon-btn.generate {
-  background: #e8f1ff;
-  color: #2563eb;
-}
-
-.icon-btn.deliver {
-  background: #ede9fe;
-  color: #7c3aed;
-}
-
-.icon-btn.release {
-  background: #dcfce7;
-  color: #16a34a;
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
 }
 
 .modal-icon {
@@ -471,35 +426,47 @@
 
 .permit-types-hint {
   margin: 0;
-  font-size: 0.85rem;
-  color: $color-ink-300;
+  font-size: 0.875rem;
+  color: $color-ink-500;
+}
+
+// Permit types: cards in a grid, under the office that issues them.
+.permit-group-title {
+  margin: 1.5rem 0 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: $color-ink-400;
 }
 
 .permit-type-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
 }
 
 .permit-type-row {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 12px;
   width: 100%;
-  background: $color-surface;
+  min-width: 0;
+  padding: 14px 16px;
   border: 1px solid $color-border;
-  border-radius: $radius-md;
-  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background: $color-surface;
+  box-shadow: 0 1px 2px rgba(20, 20, 40, 0.04);
+  font: inherit;
   text-align: left;
   cursor: pointer;
   transition:
     border-color $ease-fast,
-    background $ease-fast;
+    box-shadow $ease-fast;
 
   &:hover {
-    border-color: $color-brand-600;
-    background: $color-bg-subtle;
+    border-color: $color-brand-border;
+    box-shadow: 0 4px 12px rgba(20, 20, 40, 0.06);
   }
 
   &:focus-visible {
@@ -507,23 +474,39 @@
     outline-offset: 2px;
   }
 
-  app-icon {
-    margin-left: auto;
-    flex-shrink: 0;
-    color: $color-ink-100;
+  .status-pill {
+    flex: none;
   }
 }
 
+.permit-type-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: $color-brand-100;
+  color: $color-brand-600;
+}
+
+.permit-type-text {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
 .permit-type-name {
-  font-weight: 700;
-  font-size: 0.9rem;
+  font-weight: 600;
+  font-size: 0.875rem;
   color: $color-ink-900;
-  min-width: 260px;
 }
 
 .permit-type-meta {
-  font-size: 0.78rem;
-  color: $color-ink-300;
+  font-size: 0.75rem;
+  color: $color-ink-400;
 }
 
 .permit-type-detail-grid {
@@ -575,13 +558,13 @@
 
 .who-may-apply-status {
   font-size: 0.78rem;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 .who-may-apply-note {
   margin: 0.75rem 0 0;
   font-size: 0.8rem;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 // On a checklist row asked of one kind of applicant only.
@@ -729,7 +712,7 @@
 }
 
 .modal-box .modal-address {
-  margin: -0.25rem 0 0;
+  margin: 0;
   padding: 0.65rem 0.8rem;
   border-radius: 10px;
   background: #f5f7fb;

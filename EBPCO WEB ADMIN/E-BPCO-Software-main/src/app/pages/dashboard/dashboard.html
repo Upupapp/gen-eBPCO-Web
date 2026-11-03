@@ -1,7 +1,7 @@
 <app-topbar
   title="Dashboard"
   [searchTerm]="searchTerm()"
-  searchPlaceholder="Search Recent Applications by ID, Applicant, Business/Project, or Location"
+  searchPlaceholder="Search by ID, name or business"
   (searchChange)="searchTerm.set($event)"
 />
 
@@ -51,9 +51,9 @@
       </div>
       <div class="queue-actions">
         <span class="mini-bars"><i></i><i></i><i></i></span>
-        <button type="button" class="save-report-btn" (click)="exportQueueReport()">
+        <button type="button" class="btn-outline" (click)="exportQueueReport()">
           <app-icon name="download" [size]="16" />
-          Save Report
+          Save report
         </button>
       </div>
     </div>
@@ -65,13 +65,13 @@
     <div class="card pending-card">
       <div class="card-head">
         <div class="pending-heading">
-          <h2>Applications by Evaluation Stage</h2>
+          <h2>Applications by evaluation stage</h2>
           <p class="panel-subtitle">Evaluation activity per stage — filter to "Pending" for what's still awaiting a decision right now</p>
         </div>
         <label class="sr-only" for="stage-result-filter">Filter by evaluation result</label>
         <select id="stage-result-filter" class="filter-select" [(ngModel)]="stageResultFilter">
           @for (opt of stageResultOptions; track opt) {
-            <option [value]="opt">{{ opt === 'All' ? 'All Results' : opt }}</option>
+            <option [value]="opt">{{ opt === 'All' ? 'All results' : opt }}</option>
           }
         </select>
       </div>
@@ -128,9 +128,9 @@
 
     <div class="card overdue-card">
       <div class="card-head">
-        <h2>Overdue Review</h2>
+        <h2>Overdue reviews</h2>
         <button type="button" class="view-all-link" (click)="goToAllApplications()">
-          View All
+          View all
         </button>
       </div>
 
@@ -233,7 +233,7 @@
 
   <section class="card overview-card">
     <div class="card-head">
-      <h2>Application Overview</h2>
+      <h2>Application overview</h2>
     </div>
 
     <div class="overview-legend">
@@ -246,7 +246,7 @@
 
   <section class="card recent-card">
     <div class="recent-head">
-      <h2>Recent Applications</h2>
+      <h2>Recent applications</h2>
       <div class="recent-actions">
         <app-filter-panel [activeCount]="activeFilterCount()" (clear)="clearFilters()">
           <div class="filter-field">
@@ -262,7 +262,7 @@
           <app-icon name="download" [size]="15" />
           Export
         </button>
-        <button type="button" class="view-all" (click)="goToAllApplications()">View All</button>
+        <button type="button" class="view-all" (click)="goToAllApplications()">View all</button>
       </div>
     </div>
 
@@ -270,13 +270,11 @@
       <table aria-label="Recent applications">
         <thead>
           <tr>
-            <th scope="col">APPLICATION ID</th>
-            <th scope="col">APPLICANT NAME</th>
-            <th scope="col">LOCATION</th>
-            <th scope="col">TYPE</th>
-            <th scope="col">DATE SUBMITTED</th>
-            <th scope="col">ASSIGNED TO</th>
-            <th scope="col">STATUS</th>
+            <th scope="col">Application</th>
+            <th scope="col">Applicant</th>
+            <th scope="col">Location</th>
+            <th scope="col">Submitted</th>
+            <th scope="col">Status</th>
           </tr>
         </thead>
         <tbody>
@@ -295,6 +293,7 @@
                 @if (row.referenceNumber) {
                   <span class="id-reference">{{ row.id }}</span>
                 }
+                <span class="cell-sub" [title]="row.type">{{ row.type }}</span>
               </td>
               <td>
                 <div class="identity-cell">
@@ -308,18 +307,20 @@
                 </div>
               </td>
               <td><span class="cell-truncate" [attr.title]="row.location || null">{{ row.location }}</span></td>
-              <td>{{ row.type }}</td>
-              <td class="date">{{ row.dateSubmitted }}</td>
-              <td>{{ row.officer }}</td>
+              <td class="date">{{ row.dateSubmitted | listDate }}</td>
+              <!-- The status, with who has it on a line under it (as on Applications). -->
               <td>
-                <span class="status-pill" [class]="row.status.toLowerCase().replace(/\s+/g, '-')">{{
-                  row.status
-                }}</span>
+                <div class="cell-stack">
+                  <span class="status-pill" [class]="row.status.toLowerCase().replace(/\s+/g, '-')">{{
+                    row.status
+                  }}</span>
+                  <span class="cell-sub" [title]="row.officer">{{ row.officer }}</span>
+                </div>
               </td>
             </tr>
           } @empty {
             <tr class="table-empty-row">
-              <td colspan="7">{{ recentApplicationsEmptyMessage() }}</td>
+              <td colspan="5">{{ recentApplicationsEmptyMessage() }}</td>
             </tr>
           }
         </tbody>

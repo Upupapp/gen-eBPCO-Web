@@ -1,5 +1,6 @@
 <app-topbar
   title="Businesses"
+  [crumb]="view() === 'detail' ? (selectedBusiness()?.code ?? null) : null"
   [searchTerm]="searchTerm()"
   (searchChange)="searchTerm.set($event); onSearchChange()"
 />
@@ -25,9 +26,9 @@
     <div class="table-toolbar">
       <div class="search-input">
         <app-icon name="search" [size]="16" />
-        <input aria-label="Search Here By Application ID, Applicant Name, or Location"
+        <input aria-label="Search by business, category, barangay or contact"
           type="text"
-          placeholder="Search Here By Application ID, Applicant Name, or Location"
+          placeholder="Search by business, category, barangay or contact"
           [(ngModel)]="searchTerm"
           (ngModelChange)="onSearchChange()"
         />
@@ -162,7 +163,7 @@
                   <span class="contact-phone">{{ row.contactPhone }}</span>
                 </div>
               </td>
-              <td class="date">{{ row.dateCreated }}</td>
+              <td class="date">{{ row.dateCreated | listDate }}</td>
               <td>
                 <span class="status-pill" [class]="row.status.toLowerCase()">{{ row.status }}</span>
               </td>
@@ -231,27 +232,28 @@
     />
   </section>
 
+  <nav class="pill-tabs">
+    <button
+      type="button"
+      class="pill-tab"
+      [class.active]="activeSubTab() === 'analytics'"
+      (click)="selectSubTab('analytics')"
+    >
+      <app-icon name="trend-up" [size]="15" />
+      Analytics
+    </button>
+    <button
+      type="button"
+      class="pill-tab"
+      [class.active]="activeSubTab() === 'recent-activity'"
+      (click)="selectSubTab('recent-activity')"
+    >
+      <app-icon name="logs" [size]="15" />
+      Recent activity
+    </button>
+  </nav>
+
   <section class="card subtabs-card">
-    <nav class="pill-tabs">
-      <button
-        type="button"
-        class="pill-tab"
-        [class.active]="activeSubTab() === 'analytics'"
-        (click)="selectSubTab('analytics')"
-      >
-        <app-icon name="trend-up" [size]="15" />
-        Analytics
-      </button>
-      <button
-        type="button"
-        class="pill-tab"
-        [class.active]="activeSubTab() === 'recent-activity'"
-        (click)="selectSubTab('recent-activity')"
-      >
-        <app-icon name="logs" [size]="15" />
-        Recent Activity
-      </button>
-    </nav>
 
     @switch (activeSubTab()) {
       @case ('analytics') {
@@ -327,7 +329,7 @@
             <div class="card-head">
               <h2>Recent Activity</h2>
               <a class="view-all-link" href="javascript:void(0)" (click)="goToActivityLog()">
-                View All
+                View all
                 <app-icon name="chevron-right" [size]="14" />
               </a>
             </div>
@@ -377,17 +379,16 @@
 } @else if (view() === 'detail' && selectedBusiness(); as row) {
   <button type="button" class="btn-back" (click)="backToList()">
     <app-icon name="arrow-left" [size]="16" />
-    Back to List
+    Back to list
   </button>
+  <!-- The record's H1 with its one status chip inline after it. -->
   <div class="detail-head">
-    <h1>
-      {{ row.code }}
+    <div class="detail-title">
+      <h1>{{ row.code }}</h1>
+      <span class="status-pill" [class]="row.status.toLowerCase()">{{ row.status }}</span>
       @if (row.imported; as imp) {
         <app-imported-badge [reference]="imp.registerRef" [importRef]="imp.importRef" />
       }
-    </h1>
-    <div class="header-actions">
-      <span class="status-pill" [class]="row.status.toLowerCase()">{{ row.status }}</span>
     </div>
   </div>
 
@@ -437,7 +438,6 @@
 
       <div class="record-info">
         <h2>{{ row.contactName }}</h2>
-        <span class="status-pill" [class]="row.status.toLowerCase()">{{ row.status }}</span>
 
         <dl class="info-list">
           <div>
@@ -449,21 +449,14 @@
             <dd>{{ row.city }}</dd>
           </div>
           <div>
-            <dt>Contact No.</dt>
+            <dt>Contact no.</dt>
             <dd>{{ row.contactPhone }}</dd>
           </div>
+          <div>
+            <dt>Date created</dt>
+            <dd>{{ row.dateCreated | listDate }}</dd>
+          </div>
         </dl>
-      </div>
-
-      <div class="record-footer">
-        <div>
-          <strong>{{ row.dateCreated }}</strong>
-          <span>Date Created</span>
-        </div>
-        <div>
-          <strong>{{ row.category }}</strong>
-          <span>Category</span>
-        </div>
       </div>
     </div>
 
@@ -699,7 +692,7 @@
                       </td>
                       <td class="muted">{{ p.permitNumber ?? (p.applicationId.startsWith('PRE-') ? 'In the register' : 'Not yet issued') }}</td>
                       <td>{{ p.type }}</td>
-                      <td class="muted">{{ p.dateSubmitted }}</td>
+                      <td class="muted">{{ p.dateSubmitted | listDate }}</td>
                       <td>
                         <span
                           class="status-pill"
@@ -739,7 +732,7 @@
                   @for (d of detail.documents; track d.name) {
                     <tr>
                       <td>{{ d.name }}</td>
-                      <td class="muted">{{ d.uploadedDate }}</td>
+                      <td class="muted">{{ d.uploadedDate | listDate }}</td>
                       <td>
                         <span
                           class="status-pill"
@@ -817,7 +810,7 @@
 } @else {
   <button type="button" class="btn-back" (click)="backToList()">
     <app-icon name="arrow-left" [size]="16" />
-    Back to List
+    Back to list
   </button>
   <div class="create-header">
     <div>
@@ -889,7 +882,7 @@
         <input id="contact-email"
           class="text-input"
           type="email"
-          placeholder="Enter Email Address"
+          placeholder="Enter email address"
           [(ngModel)]="newBusiness.contactEmail"
         />
 

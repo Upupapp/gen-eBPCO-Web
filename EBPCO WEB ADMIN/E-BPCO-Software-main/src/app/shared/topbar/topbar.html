@@ -1,5 +1,11 @@
 <header class="topbar">
-  <h1 class="page-title">{{ title() }}</h1>
+  @if (crumb(); as here) {
+    <p class="page-title page-crumb">
+      {{ title() }}<span class="crumb-sep" aria-hidden="true">/</span><span class="crumb-here">{{ here }}</span>
+    </p>
+  } @else {
+    <h1 class="page-title">{{ title() }}</h1>
+  }
 
   <div class="topbar-right">
     <button

@@ -1,11 +1,10 @@
 @use 'sass:color';
 @use '../../shared/styles/tokens' as *;
 
-// Derived from the brand token (not a standalone hex) for the one thing
-// tokens don't cover: a light-on-dark accent for text/icons sitting on the
-// visual panel's ink background, where the normal brand red would be too
-// dark to read against navy.
-$visual-accent: color.mix($color-brand-600, white, 55%);
+// A light accent for text/icons on the visual panel. The panel is the red
+// skyline now (round 2), so a pale warm white rather than a light red, which
+// would vanish into it.
+$visual-accent: color.mix($color-brand-100, white, 40%);
 
 @keyframes welcome-fade {
   from {
@@ -62,10 +61,13 @@ $visual-accent: color.mix($color-brand-600, white, 55%);
   gap: 2rem;
   padding: 2.5rem 2.75rem;
   color: #fff;
+  // One background for every sign-in screen (round 2): the same town skyline
+  // under the same red tint as the sign-in / register / reset panel
+  // (auth-layout: #ff6b4a -> #d50000 -> #5c0b12 at 0.88), not a navy of its own.
   background:
-    radial-gradient(circle at 88% 6%, rgba(37, 99, 235, 0.28), transparent 55%),
-    radial-gradient(circle at 10% 96%, rgba(200, 30, 44, 0.32), transparent 55%),
-    linear-gradient(165deg, #10131c 0%, #1c2130 48%, #2a1420 100%);
+    linear-gradient(160deg, rgba(255, 107, 74, 0.88) 0%, rgba(213, 0, 0, 0.88) 45%, rgba(92, 11, 18, 0.9) 100%),
+    url('/assets/backgrounds/auth-skyline.jpg') center / cover no-repeat,
+    #5c0b12;
 }
 
 // A faint repeating dot field — the same "document board" texture used
@@ -247,7 +249,7 @@ $visual-accent: color.mix($color-brand-600, white, 55%);
 .welcome-info::before {
   top: -140px;
   right: -140px;
-  background: radial-gradient(circle, rgba(37, 99, 235, 0.14), transparent 70%);
+  background: radial-gradient(circle, rgba(200, 30, 44, 0.06), transparent 70%);
   animation: welcome-drift 17s ease-in-out infinite;
 }
 

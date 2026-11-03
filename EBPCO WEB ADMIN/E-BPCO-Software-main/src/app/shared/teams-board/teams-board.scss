@@ -7,7 +7,7 @@
 
 .board-status {
   margin: 0.5rem 0;
-  color: $color-ink-300;
+  color: $color-ink-400;
   font-size: 0.86rem;
 }
 
@@ -92,7 +92,7 @@
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: $color-ink-300;
+  color: $color-ink-400;
 
   @media (max-width: 1000px) {
     display: none;
@@ -186,7 +186,7 @@
 .team-item-sub {
   overflow: hidden;
   font-size: 0.74rem;
-  color: $color-ink-300;
+  color: $color-ink-400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -243,7 +243,7 @@
   p {
     margin: 0.15rem 0 0;
     font-size: 0.8rem;
-    color: $color-ink-300;
+    color: $color-ink-400;
   }
 }
 
@@ -317,7 +317,7 @@
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 .panel-stats + .section-label {
@@ -377,7 +377,7 @@
 
 .cell-sub {
   font-size: 0.76rem;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 .you {
@@ -436,7 +436,7 @@
     font: inherit;
     font-size: 0.74rem;
     font-weight: 700;
-    color: $color-ink-300;
+    color: $color-ink-400;
     cursor: pointer;
     transition:
       background $ease-fast,

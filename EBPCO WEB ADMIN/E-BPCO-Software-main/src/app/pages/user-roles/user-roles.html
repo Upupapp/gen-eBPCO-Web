@@ -1,4 +1,4 @@
-<app-topbar title="Staff &amp; Roles" />
+<app-topbar title="Staff &amp; Roles" [crumb]="view() === 'detail' ? (selectedUser()?.name ?? null) : null" />
 
 @if (view() === 'list') {
   <div class="prototype-disclaimer" role="note">
@@ -23,20 +23,21 @@
     }
   </section>
 
+  <!-- The tabs sit above the card, as on every page (round 2). -->
+  <nav class="tab-nav">
+    @for (t of tabs; track t.key) {
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === t.key"
+        (click)="selectTab(t.key)"
+      >
+        <app-icon [name]="t.icon" [size]="15" />
+        {{ t.label }}
+      </button>
+    }
+  </nav>
   <section class="card">
-    <nav class="tab-nav">
-      @for (t of tabs; track t.key) {
-        <button
-          type="button"
-          class="tab-btn"
-          [class.active]="activeTab() === t.key"
-          (click)="selectTab(t.key)"
-        >
-          <app-icon [name]="t.icon" [size]="15" />
-          {{ t.label }}
-        </button>
-      }
-    </nav>
 
     @if (activeTab() === 'users') {
       <div class="filter-bar">
@@ -46,20 +47,20 @@
           <input
             id="user-search"
             type="text"
-            placeholder="Search name, email, or position"
+            placeholder="Search by name, email or position"
             [(ngModel)]="searchTerm"
             (ngModelChange)="onFilterChange()"
           />
         </div>
 
         <select aria-label="Position filter" class="filter-select" [(ngModel)]="positionFilter" (ngModelChange)="onFilterChange()">
-          <option>All Positions</option>
+          <option>All positions</option>
           @for (title of positionOptions; track title) {
             <option>{{ title }}</option>
           }
         </select>
         <select aria-label="Status filter" class="filter-select" [(ngModel)]="statusFilter" (ngModelChange)="onFilterChange()">
-          <option>All Statuses</option>
+          <option>All statuses</option>
           @for (status of statusOptions; track status) {
             <option>{{ status }}</option>
           }
@@ -69,7 +70,7 @@
 
         <button type="button" class="btn-outline" [disabled]="!hasActiveFilters()" (click)="clearFilters()">
           <app-icon name="filter" [size]="15" />
-          Clear Filters
+          Clear filters
         </button>
         <button type="button" class="btn-outline" (click)="exportUsers()">
           <app-icon name="download" [size]="15" />
@@ -78,7 +79,7 @@
         @if (capabilities.canEdit()) {
           <button type="button" class="btn-primary" (click)="openCreate()">
             <app-icon name="plus" [size]="15" />
-            Add Staff Account
+            Add staff account
           </button>
         }
       </div>
@@ -275,15 +276,15 @@
 } @else if (view() === 'detail' && selectedUser(); as row) {
   <button type="button" class="btn-back" (click)="backToList()">
     <app-icon name="arrow-left" [size]="16" />
-    Back to List
+    Back to list
   </button>
   <div class="detail-head">
     <div class="detail-title">
       <h1>{{ row.name }}</h1>
+      <span class="status-pill" [class]="(row.status ?? 'unknown').toLowerCase()">{{ row.status ?? '—' }}</span>
       <span class="mode-pill">View only</span>
     </div>
     <div class="header-actions">
-      <span class="status-pill" [class]="(row.status ?? 'unknown').toLowerCase()">{{ row.status ?? '—' }}</span>
       @if (mayManage(row)) {
         <button type="button" class="btn-primary" (click)="openEdit(row)">
           <app-icon name="edit" [size]="16" />
@@ -320,7 +321,6 @@
 
       <div class="record-info">
         <h2>{{ row.name }}</h2>
-        <span class="status-pill" [class]="(row.status ?? 'unknown').toLowerCase()">{{ row.status ?? '—' }}</span>
 
         <dl class="info-list">
           <div>
@@ -343,24 +343,17 @@
             <dt>Authenticator</dt>
             <dd>{{ row.mfaEnrolled ? 'Set up' : row.mfaRequired ? 'Required — not set up yet' : 'Not required' }}</dd>
           </div>
+          <div>
+            <dt>Account created</dt>
+            <dd>{{ formatLastActive(row.createdAt) ?? '—' }}</dd>
+          </div>
         </dl>
-      </div>
-
-      <div class="record-footer">
-        <div>
-          <strong>{{ row.lastActive ?? '—' }}</strong>
-          <span>Last Active</span>
-        </div>
-        <div>
-          <strong>{{ formatLastActive(row.createdAt) ?? '—' }}</strong>
-          <span>Account Created</span>
-        </div>
       </div>
     </div>
 
     <div class="summary-card">
       <div class="card-head">
-        <h2>Staff Account</h2>
+        <h2>Staff account</h2>
       </div>
 
       <nav class="detail-tabs">
@@ -659,7 +652,7 @@
 } @else if ((view() === 'edit' && selectedUser()) || view() === 'create') {
   <button type="button" class="btn-back" (click)="backToList()">
     <app-icon name="arrow-left" [size]="16" />
-    Back to List
+    Back to list
   </button>
   <div class="detail-head">
     <div class="detail-title">

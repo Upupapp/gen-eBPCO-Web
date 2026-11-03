@@ -85,13 +85,13 @@ h3 {
 }
 
 .muted {
-  color: #8b8f9b;
+  color: #6b7080;
 }
 
 .muted-sub {
   margin: 0 0 1.25rem;
   font-size: 0.85rem;
-  color: #7a7f8c;
+  color: #6b7080;
 }
 
 /* List toolbar */
@@ -113,7 +113,7 @@ h3 {
   background: #f4f4f7;
   border-radius: 0.5rem;
   padding: 0.65rem 0.9rem;
-  color: #8b8f9b;
+  color: #6b7080;
 
   input {
     border: none;
@@ -196,37 +196,14 @@ h3 {
 .identity-business {
   font-size: 0.76rem;
   font-weight: 500;
-  color: $color-ink-300;
+  color: $color-ink-400;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 220px;
 }
 
-/* Buttons: .btn-primary / .btn-outline come from _data-table.scss. */
-.icon-btn.more {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 1px solid #e2e2e6;
-  background: #fff;
-  color: #6b7080;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition:
-    background 0.2s ease,
-    transform 0.15s ease;
-
-  &:hover {
-    background: #f4f4f7;
-  }
-
-  &:active {
-    transform: scale(0.92);
-  }
-}
+/* Buttons, .icon-btn and .icon-btn.more come from _data-table.scss. */
 
 /* Detail header */
 .detail-head {
@@ -240,8 +217,8 @@ h3 {
 
   h1 {
     margin: 0;
-    font-size: 1.6rem;
-    font-weight: 800;
+    font-size: 1.625rem;
+    font-weight: 700;
     color: #1f2430;
   }
 }
@@ -294,11 +271,12 @@ h3 {
     flex: 1 1 16rem;
   }
 
+  // The same 38px as the Assign button beside it.
   .assign-select {
-    height: 34px;
-    border: 1px solid #d9dce3;
+    height: 38px;
+    border: 1px solid $color-border-strong;
     border-radius: 8px;
-    padding: 0 0.5rem;
+    padding: 0 0.6rem;
   }
 }
 
@@ -331,36 +309,24 @@ h3 {
   }
 }
 
-// "Assigned To": the officer, their position beneath.
-.assigned-cell {
+// "Assigned to": a line under the status chip (the officer · position).
+.assigned-line {
   display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-
-.assigned-name {
-  display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  font-weight: 600;
-  color: #1f2430;
-}
-
-.assigned-position {
-  font-size: 0.75rem;
-  color: #6b7280;
+  gap: 6px;
+  min-width: 0;
+  max-width: 240px;
 }
 
 .mine-badge {
-  display: inline-block;
-  padding: 0.05rem 0.45rem;
+  flex: none;
+  padding: 0 6px;
   border-radius: 999px;
   background: #dcfce7;
   color: #15803d;
-  font-size: 0.66rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.5;
 }
 
 /* Detail grid */
@@ -411,72 +377,33 @@ h3 {
   }
 }
 
-.applicant-reference {
-  margin: 0 0 0.6rem;
-  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-  font-size: 0.75rem;
-  color: $color-ink-300;
-}
-
 .info-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
   margin: 1.25rem 0 0;
   text-align: left;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
 
-  // Key–value (DESIGN-SPEC): a quiet 12px label, a strong value.
+  // Key–value (DESIGN-SPEC): a 12px label 4px above a 14px/600 value.
   div {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.75rem;
-    font-size: 0.85rem;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
   }
 
   dt {
     font-size: 0.75rem;
     font-weight: 500;
     color: $color-ink-400;
-    white-space: nowrap;
   }
 
   dd {
     margin: 0;
+    font-size: 0.875rem;
     font-weight: 600;
     color: $color-ink-900;
-    text-align: right;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
-
-.applicant-footer {
-  display: flex;
-  border-top: 1px solid #eeeef2;
-
-  div {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.2rem;
-    padding: 1rem 0.5rem;
-    text-align: center;
-
-    &:first-child {
-      border-right: 1px solid #eeeef2;
-    }
-
-    strong {
-      font-size: 0.9rem;
-      color: #1f2430;
-    }
-
-    span {
-      font-size: 0.75rem;
-      color: $color-ink-400;
-    }
+    overflow-wrap: anywhere;
   }
 }
 
@@ -509,34 +436,225 @@ h3 {
 }
 
 /* Timeline tab */
-.summary-line {
-  margin: 0 0 0.5rem;
-  font-size: 0.88rem;
-  color: #454a58;
-}
-
-.quick-info {
+// Progress: five phases (house stepper marks), the current step in a chip.
+.phase-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 1rem;
-  margin-bottom: 0.5rem;
+  gap: 8px 12px;
+  margin-bottom: 1rem;
 
-  ul {
+  h2 {
     margin: 0;
-    padding: 0;
-    list-style: none;
+  }
+}
+
+.phase-stepper {
+  display: flex;
+  align-items: center;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+
+  li {
+    flex: 1 1 0;
     display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    font-size: 0.85rem;
-    color: #454a58;
+    align-items: center;
+    gap: 8px;
+    min-width: max-content;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: $color-ink-400;
+
+    &:not(:last-child)::after {
+      content: '';
+      flex: 1 1 auto;
+      min-width: 16px;
+      height: 2px;
+      margin: 0 8px;
+      border-radius: 2px;
+      background: $color-border-strong;
+    }
+
+    &:last-child {
+      flex: 0 0 auto;
+    }
+
+    &.done {
+      color: $color-ink-600;
+
+      &::after {
+        background: $color-success-700;
+      }
+    }
+
+    &.current {
+      color: $color-ink-900;
+      font-weight: 700;
+    }
   }
 
-  .elapsed {
-    font-size: 0.85rem;
-    color: #454a58;
+  .step-dot {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1.5px solid $color-border-strong;
+    background: $color-surface;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  li.done .step-dot {
+    border-color: $color-success-700;
+    background: $color-success-700;
+    color: $color-surface;
+  }
+
+  li.current .step-dot {
+    border-color: $color-brand-600;
+    background: $color-brand-600;
+    color: $color-surface;
+    box-shadow: 0 0 0 4px $color-brand-100;
+  }
+}
+
+.all-steps {
+  margin: 0 0 1rem;
+
+  summary {
+    width: fit-content;
+    cursor: pointer;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: $color-ink-500;
+  }
+
+  .lifecycle-stepper {
+    margin-top: 0.75rem;
+  }
+}
+
+// Quick information: four tiles, label above value.
+.quick-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0 0 1rem;
+}
+
+.quick-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid $color-border;
+  border-radius: 10px;
+  background: $color-bg-subtle;
+
+  span:first-child {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: $color-ink-400;
+  }
+
+  strong {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: $color-ink-900;
+    overflow-wrap: anywhere;
+  }
+}
+
+.eval-note {
+  @include ui.callout;
+}
+
+// History: the audit trail as a timeline, each move as from → to chips.
+.audit-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    position: relative;
+    display: flex;
+    gap: 12px;
+    padding: 0 0 16px;
+
+    &:not(:last-child)::before {
+      content: '';
+      position: absolute;
+      left: 5px;
+      top: 16px;
+      bottom: 0;
+      width: 2px;
+      background: $color-border;
+    }
+
+    // The export stays reachable by keyboard; it shows on hover and focus.
+    &:hover .audit-export,
+    .audit-export:focus-visible {
+      opacity: 1;
+    }
+  }
+
+  .audit-dot {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    margin-top: 6px;
+    border-radius: 50%;
+    background: $color-surface;
+    border: 2px solid $color-ink-100;
+  }
+
+  .audit-body {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .audit-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .audit-arrow {
+    color: $color-ink-400;
+  }
+
+  .audit-event {
+    font-size: 0.875rem;
+    color: $color-ink-900;
+  }
+
+  .audit-when {
+    margin-left: auto;
+    font-size: 0.75rem;
+    color: $color-ink-400;
+    white-space: nowrap;
+  }
+
+  .audit-export {
+    width: 28px;
+    height: 28px;
+    opacity: 0;
+  }
+
+  .audit-detail {
+    margin: 4px 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: $color-ink-500;
   }
 }
 
@@ -668,10 +786,6 @@ h3 {
   margin: 0 0 0.75rem;
 }
 
-.strong-cell {
-  font-weight: 700;
-}
-
 /* Documents tab */
 // The tab is narrower than a list, so the table is spared the lists' 900px
 // minimum: names and file names wrap, and when it was uploaded and the office
@@ -704,7 +818,7 @@ h3 {
 
 .doc-department {
   font-size: 0.74rem;
-  color: $color-ink-300;
+  color: $color-ink-400;
   margin-top: 0.1rem;
 }
 
@@ -719,35 +833,6 @@ h3 {
   display: flex;
   align-items: center;
   gap: 0.65rem;
-}
-
-.doc-info-btn {
-  flex-shrink: 0;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 1px solid $color-border-strong;
-  background: $color-surface;
-  color: $color-ink-300;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition:
-    background $ease-fast,
-    color $ease-fast,
-    border-color $ease-fast;
-
-  &:hover:not(:disabled) {
-    background: $color-brand-100;
-    border-color: $color-brand-border;
-    color: $color-brand-600;
-  }
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
 }
 
 .doc-icon {
@@ -770,7 +855,7 @@ h3 {
 
 .doc-file {
   font-size: 0.76rem;
-  color: #9297a3;
+  color: #6b7080;
 }
 
 .doc-remarks {
@@ -801,7 +886,7 @@ h3 {
 
   .optional {
     font-weight: 400;
-    color: $color-ink-200;
+    color: $color-ink-400;
   }
 
   input {
@@ -873,7 +958,7 @@ h3 {
 }
 
 .source-meta {
-  color: $color-ink-200;
+  color: $color-ink-400;
   font-size: 0.72rem;
 }
 
@@ -894,7 +979,7 @@ tr.missing-row {
 
   &.optional-badge {
     background: $color-bg-muted;
-    color: $color-ink-300;
+    color: $color-ink-400;
   }
 }
 
@@ -938,7 +1023,7 @@ tr.missing-row {
     padding: 2.5rem 1.5rem;
 
     app-icon {
-      color: $color-ink-300;
+      color: $color-ink-400;
       margin-bottom: 0.25rem;
     }
 
@@ -981,22 +1066,21 @@ tr.missing-row {
   }
 
   dt {
-    font-size: 0.72rem;
-    color: $color-ink-300;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
+    font-weight: 500;
+    font-size: 0.75rem;
+    color: $color-ink-400;
   }
 
   dd {
     margin: 0;
-    font-weight: 700;
+    font-weight: 600;
     color: $color-ink-900;
-    font-size: 0.88rem;
+    font-size: 0.875rem;
   }
 }
 
 .permit-note {
-  color: $color-ink-300;
+  color: $color-ink-400;
   font-size: 0.85rem;
 }
 
@@ -1004,23 +1088,6 @@ tr.missing-row {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
-}
-
-.verify-action {
-  margin-left: 0.3rem;
-  border: none;
-  border-radius: $radius-pill;
-  padding: 0.1rem 0.5rem;
-  font-size: 0.65rem;
-  font-weight: 700;
-  cursor: pointer;
-  background: $color-info-bg;
-  color: $color-info;
-
-  &.danger {
-    background: $color-danger-bg;
-    color: $color-danger;
-  }
 }
 
 .verify-pill {
@@ -1033,7 +1100,7 @@ tr.missing-row {
   padding: 0.1rem 0.45rem;
   border-radius: $radius-pill;
   background: $color-bg-muted;
-  color: $color-ink-300;
+  color: $color-ink-400;
 
   &.verified {
     background: $color-success-bg;
@@ -1116,24 +1183,6 @@ tr.missing-row {
   }
 }
 
-.toolbar-icons {
-  display: flex;
-  gap: 1rem;
-  padding: 0.6rem 0.2rem;
-  color: #6b7080;
-  border-bottom: 1px solid #eeeef2;
-  margin-bottom: 1rem;
-
-  app-icon {
-    cursor: pointer;
-    transition: color 0.2s ease;
-
-    &:hover {
-      color: #2563eb;
-    }
-  }
-}
-
 .comment-list {
   display: flex;
   flex-direction: column;
@@ -1166,20 +1215,7 @@ tr.missing-row {
     margin-left: 0.5rem;
     font-size: 0.76rem;
     font-weight: 500;
-    color: #9297a3;
-  }
-}
-
-.comment-thumbs {
-  display: flex;
-  gap: 0.4rem;
-  margin-bottom: 0.4rem;
-
-  .thumb {
-    width: 34px;
-    height: 34px;
-    border-radius: 0.4rem;
-    display: inline-block;
+    color: #6b7080;
   }
 }
 
@@ -1197,25 +1233,6 @@ tr.missing-row {
       color: #2563eb;
       text-decoration: underline;
     }
-  }
-}
-
-.load-more {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  justify-content: center;
-  width: 100%;
-  margin-top: 1.25rem;
-  border: none;
-  background: none;
-  color: #ef4444;
-  font-weight: 700;
-  font-size: 0.85rem;
-  cursor: pointer;
-
-  &:hover {
-    text-decoration: underline;
   }
 }
 
@@ -1239,7 +1256,7 @@ tr.missing-row {
   p {
     margin: 0.2rem 0 0;
     font-size: 0.85rem;
-    color: #7a7f8c;
+    color: #6b7080;
   }
 
   .info-header-business {
@@ -1266,7 +1283,7 @@ tr.missing-row {
   font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   font-size: 0.78rem;
   letter-spacing: 0.01em;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 // Same label-over-value language .info-grid's own dt/dd already use
@@ -1289,18 +1306,16 @@ tr.missing-row {
   }
 
   dt {
-    font-size: 0.68rem;
-    font-weight: 700;
-    color: $color-ink-300;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: $color-ink-400;
   }
 
   dd {
     margin: 0;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     font-weight: 600;
-    color: $color-ink-700;
+    color: $color-ink-900;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1321,7 +1336,7 @@ tr.missing-row {
 // rather than as a caption.
 .last-updated {
   font-size: 0.78rem;
-  color: #9297a3;
+  color: #6b7080;
   white-space: nowrap;
 }
 
@@ -1455,45 +1470,14 @@ tr.missing-row {
   .not-on-file-note {
     margin: 0;
     font-size: 0.85rem;
-    color: #7a7f8c;
+    color: #6b7080;
   }
 }
 
 .profile-edit-row label small {
   font-weight: 400;
-  color: $color-ink-300;
+  color: $color-ink-400;
   font-size: 0.7rem;
-}
-
-/* Evaluations grid */
-.eval-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.25rem;
-}
-
-.eval-card {
-  cursor: pointer;
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
-
-  &:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 12px 26px rgba(20, 20, 40, 0.1);
-  }
-}
-
-.eval-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.5rem;
-
-  h3 {
-    margin: 0;
-    font-size: 1rem;
-  }
 }
 
 .badge {
@@ -1510,389 +1494,6 @@ tr.missing-row {
   &.progress {
     background: #dbeafe;
     color: #2563eb;
-  }
-}
-
-.eval-desc {
-  font-size: 0.83rem;
-  font-weight: 600;
-  margin: 0 0 1.1rem;
-
-  &.good {
-    color: #16a34a;
-  }
-
-  &.progress {
-    color: #2563eb;
-  }
-}
-
-.eval-counts {
-  display: flex;
-  gap: 2rem;
-  margin-bottom: 1rem;
-
-  div {
-    display: flex;
-    flex-direction: column;
-  }
-
-  strong {
-    font-size: 1.3rem;
-    color: #1f2430;
-  }
-
-  span {
-    font-size: 0.78rem;
-    color: #9297a3;
-  }
-}
-
-.eval-officers {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1rem;
-  font-size: 0.82rem;
-  color: #454a58;
-  font-weight: 600;
-}
-
-.officer-stack {
-  display: flex;
-
-  app-avatar {
-    margin-left: -8px;
-    border: 2px solid #fff;
-    border-radius: 50%;
-
-    &:first-child {
-      margin-left: 0;
-    }
-  }
-}
-
-.eval-progress-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: #454a58;
-  margin-bottom: 0.4rem;
-
-  .pct.good {
-    color: #16a34a;
-  }
-}
-
-.progress-track {
-  height: 7px;
-  border-radius: 5px;
-  background: #eef0f4;
-  overflow: hidden;
-}
-
-.progress-fill {
-  height: 100%;
-  border-radius: 5px;
-  background: #2563eb;
-  transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-
-  &.good {
-    background: #16a34a;
-  }
-}
-
-/* Evaluation detail */
-.eval-detail-grid {
-  display: grid;
-  grid-template-columns: 1.3fr 1fr;
-  gap: 1.5rem;
-  align-items: start;
-}
-
-.eval-left {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.review-heading {
-  margin-top: 1.75rem;
-}
-
-.review-steps {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 1.1rem;
-  margin-bottom: 1.5rem;
-}
-
-.review-step {
-  display: flex;
-  gap: 0.9rem;
-  position: relative;
-
-  &:not(:last-child)::after {
-    content: '';
-    position: absolute;
-    left: 13px;
-    top: 28px;
-    bottom: -18px;
-    width: 2px;
-    background: #eeeef2;
-  }
-}
-
-.step-num {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.75rem;
-  font-weight: 800;
-  color: #fff;
-  background: #cbd0da;
-  flex-shrink: 0;
-  z-index: 1;
-
-  &.approved {
-    background: #16a34a;
-  }
-  &.in-review {
-    background: #2563eb;
-  }
-}
-
-.step-text {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-
-  strong {
-    font-size: 0.88rem;
-    color: #1f2430;
-  }
-
-  .step-status {
-    font-size: 0.78rem;
-    font-weight: 700;
-
-    &.approved {
-      color: #16a34a;
-    }
-    &.in-review {
-      color: #2563eb;
-    }
-    &.pending {
-      color: #9297a3;
-    }
-  }
-
-  .step-detail {
-    font-size: 0.76rem;
-    color: #9297a3;
-  }
-}
-
-.progress-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #1f2430;
-  margin-bottom: 0.4rem;
-
-  .pct {
-    color: #16a34a;
-  }
-}
-
-.msg-label {
-  display: block;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #2b2f3a;
-  margin: 1.25rem 0 0.4rem;
-}
-
-.eval-left textarea {
-  width: 100%;
-  border: 1px solid #e2e2e6;
-  border-radius: 0.5rem;
-  padding: 0.85rem;
-  font-family: inherit;
-  font-size: 0.87rem;
-  resize: vertical;
-  margin-bottom: 1.1rem;
-
-  &:focus {
-    outline: none;
-    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
-  }
-}
-
-.msg-send-btn,
-.forward-btn,
-.revision-btn,
-.reject-btn {
-  border: none;
-  border-radius: 0.5rem;
-  padding: 0.85rem;
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: #fff;
-  cursor: pointer;
-  transition:
-    filter 0.2s ease,
-    transform 0.15s ease;
-
-  &:active {
-    transform: scale(0.98);
-  }
-}
-
-.msg-send-btn {
-  background: #2563eb;
-  margin-bottom: 0.75rem;
-
-  &:hover {
-    filter: brightness(1.08);
-  }
-}
-
-.forward-btn {
-  background: #6ccf9a;
-  margin-bottom: 0.75rem;
-
-  &:hover {
-    filter: brightness(1.05);
-  }
-}
-
-.two-col-btns {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-}
-
-.revision-btn {
-  background: #f2c14e;
-
-  &:hover {
-    filter: brightness(1.05);
-  }
-}
-
-.reject-btn {
-  background: #e0402c;
-
-  &:hover {
-    filter: brightness(1.05);
-  }
-}
-
-.eval-right {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  min-width: 0;
-}
-
-.visual-card {
-  text-align: center;
-}
-
-.bfp-link {
-  font-size: 0.85rem;
-  color: #1f2430;
-  font-weight: 600;
-  line-height: 1.5;
-}
-
-.or-label {
-  font-size: 0.8rem;
-  color: #9297a3;
-  margin: 0.5rem 0;
-}
-
-.scan-label {
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: #1f2430;
-  margin-bottom: 1rem;
-}
-
-.qr-code {
-  width: 200px;
-  height: 200px;
-  margin: 0 auto;
-  border: 1px solid #eeeef2;
-}
-
-.map-title {
-  margin: 0 0 1rem;
-  text-align: left;
-}
-
-.zoning-map {
-  position: relative;
-}
-
-.map-svg {
-  width: 100%;
-  border-radius: 0.5rem;
-  display: block;
-}
-
-.parcel-popup {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  background: #fff;
-  border-radius: 0.5rem;
-  padding: 0.9rem 1rem;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
-  font-size: 0.78rem;
-  min-width: 190px;
-
-  .parcel-head {
-    font-weight: 800;
-    margin-bottom: 0.6rem;
-    color: #1f2430;
-  }
-
-  div {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.5rem;
-    margin-bottom: 0.35rem;
-    color: #7a7f8c;
-
-    strong {
-      color: #1f2430;
-    }
-  }
-}
-
-.view-docs-btn {
-  width: 100%;
-  margin-top: 0.6rem;
-  border: none;
-  border-radius: 0.4rem;
-  padding: 0.55rem;
-  background: #2563eb;
-  color: #fff;
-  font-weight: 700;
-  font-size: 0.78rem;
-  cursor: pointer;
-  transition: background 0.2s ease;
-
-  &:hover {
-    background: #1d4ed8;
   }
 }
 
@@ -1917,13 +1518,13 @@ tr.missing-row {
 .doc-preview-filename {
   margin: 0 0 1.25rem;
   font-size: 0.82rem;
-  color: $color-ink-300;
+  color: $color-ink-400;
 }
 
 .doc-preview-loading {
   padding: 2.5rem 1rem;
   text-align: center;
-  color: $color-ink-300;
+  color: $color-ink-400;
   font-size: 0.85rem;
 }
 
@@ -2002,7 +1603,7 @@ tr.missing-row {
 
   span {
     font-size: 0.74rem;
-    color: $color-ink-300;
+    color: $color-ink-400;
   }
 }
 
@@ -2014,7 +1615,7 @@ tr.missing-row {
   font-size: 0.78rem;
 
   span {
-    color: $color-ink-300;
+    color: $color-ink-400;
   }
 
   strong {
@@ -2054,94 +1655,7 @@ tr.missing-row {
 
   span {
     font-size: 0.72rem;
-    color: $color-ink-300;
-  }
-}
-
-.app-info-card {
-  .section-caps {
-    font-size: 0.78rem;
-    font-weight: 800;
-    letter-spacing: 0.03em;
-    color: #1f2430;
-    margin: 0 0 1rem;
-  }
-
-  .submission-heading,
-  .timeline-heading {
-    margin-top: 1.5rem;
-  }
-}
-
-.app-info-cols {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
-
-  p {
-    margin: 0 0 0.6rem;
-    font-size: 0.85rem;
-    color: #1f2430;
-  }
-}
-
-.col-title {
-  display: block;
-  font-size: 0.72rem;
-  font-weight: 800;
-  color: #9297a3;
-  margin-bottom: 0.6rem;
-}
-
-.field-label {
-  display: block;
-  font-size: 0.76rem;
-  color: #9297a3;
-}
-
-.shared-timeline {
-  display: flex;
-  flex-direction: column;
-  gap: 1.1rem;
-}
-
-.shared-timeline-item {
-  display: flex;
-  gap: 0.7rem;
-
-  .dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: #3b82f6;
-    margin-top: 0.4rem;
-    flex-shrink: 0;
-  }
-
-  strong {
-    display: block;
-    font-size: 0.86rem;
-    color: #1f2430;
-  }
-
-  .ts {
-    font-size: 0.76rem;
-    color: #9297a3;
-  }
-
-  .who {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    margin-top: 0.35rem;
-    font-size: 0.8rem;
-    color: #2b2f3a;
-
-    small {
-      display: block;
-      font-size: 0.72rem;
-      color: #9297a3;
-    }
+    color: $color-ink-400;
   }
 }
 
@@ -2311,42 +1825,6 @@ tr.missing-row {
   }
 }
 
-.comment-edit-row {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  margin: 0.3rem 0;
-
-  input {
-    flex: 1;
-    border: 1px solid $color-border-strong;
-    border-radius: $radius-sm;
-    padding: 0.4rem 0.6rem;
-    font-size: 0.85rem;
-
-    &:focus-visible {
-      outline: none;
-      border-color: $color-brand-600;
-    }
-  }
-
-  button {
-    border: none;
-    border-radius: $radius-sm;
-    padding: 0.4rem 0.75rem;
-    font-size: 0.78rem;
-    font-weight: 700;
-    cursor: pointer;
-    background: $color-brand-600;
-    color: $color-surface;
-
-    &:last-child {
-      background: transparent;
-      color: $color-ink-500;
-    }
-  }
-}
-
 // ---- Not-found state (invalid/removed application id in the route) -------
 
 .not-found-state {
@@ -2357,7 +1835,7 @@ tr.missing-row {
   gap: 0.85rem;
   padding: 4rem 1.5rem;
   text-align: center;
-  color: $color-ink-300;
+  color: $color-ink-400;
 
   h1 {
     margin: 0;
