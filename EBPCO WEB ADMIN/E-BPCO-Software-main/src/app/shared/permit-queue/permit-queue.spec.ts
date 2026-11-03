@@ -80,4 +80,11 @@ describe('buildPermitQueueRows — cross-module count consistency', () => {
     )!.total;
     expect(after).toBe(before + 1);
   });
+
+  it('counts permits imported from before eBPCO as Approved under their type (4 Nov 2026)', () => {
+    const rows = buildPermitQueueRows([], [{ permitType: 'Building Permit', count: 7 }]);
+    const building = rows.find((r) => r.label === 'Building Permit')!;
+    expect(building.total).toBe(7);
+    expect(building.segments.map((s) => s.value)).toEqual([0, 7, 0]);
+  });
 });

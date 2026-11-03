@@ -158,6 +158,10 @@ export interface RecordsSummary {
     readonly linked: number;
     readonly byYear: readonly { readonly year: string; readonly count: number }[];
     readonly byType: readonly { readonly permitType: string; readonly count: number }[];
+    /** 4 Nov 2026, for the dashboard's own figures. Absent from an older server: then nothing is added. */
+    readonly byMonth?: readonly { readonly month: string; readonly count: number }[];
+    readonly byStatus?: readonly { readonly status: string; readonly count: number }[];
+    readonly byBusiness?: readonly { readonly business: string; readonly count: number }[];
   };
   readonly businesses: { readonly total: number; readonly linked: number };
   readonly holdersWaiting: number;

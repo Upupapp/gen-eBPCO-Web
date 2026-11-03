@@ -181,12 +181,12 @@ export class Businesses {
    */
   protected readonly ringStats = computed<RingStat[]>(() => {
     if (!this.store.isSeedData()) {
-      // Live figures only: businesses imported from the registry kept before
-      // eBPCO (migration 069) are counted apart, and the people an imported
-      // register names are not users until they are linked to an account.
-      const all = this.realRows() ?? [];
-      const rows = all.filter((r) => !r.imported);
-      const fromRegistry = all.length - rows.length;
+      // Businesses imported from the registry kept before eBPCO (migration 069)
+      // count as businesses (owner, 4 Nov 2026: imported records reflect in the
+      // figures). The people an imported register names are not users until
+      // they are linked to an account, so Total users still leaves them out.
+      const rows = this.realRows() ?? [];
+      const fromRegistry = rows.filter((r) => r.imported).length;
       const totalUsers = new Set(rows.filter((r) => !r.owner.isRecordHolder).map((r) => r.owner.applicantId)).size;
       const active = rows.filter((r) => r.status === 'Active').length;
       const inactive = rows.filter((r) => r.status === 'Inactive').length;
@@ -232,7 +232,7 @@ export class Businesses {
           pct: 100,
           isTotal: false,
           support: fromRegistry > 0
-            ? `Registered in eBPCO · ${fromRegistry.toLocaleString()} more from the registry before eBPCO`
+            ? `${fromRegistry.toLocaleString()} of them from the registry before eBPCO`
             : 'Registered in the real business directory',
         },
       ];

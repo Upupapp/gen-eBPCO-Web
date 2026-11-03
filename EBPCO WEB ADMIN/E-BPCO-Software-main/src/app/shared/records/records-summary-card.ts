@@ -1,14 +1,15 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { Icon } from '../icon/icon';
-import { RecordsSummary, StaffRecordsApi } from '../../core/api/staff-records.api';
+import { RecordsSummaryStore } from '../../core/domain/records-summary-store';
 
 /**
  * The Dashboard's "Records before eBPCO" card (ebpco-api migration 069): what
  * has been imported from the Municipality's registers and how much of it is
- * matched to citizens' accounts. Its own card on purpose -- every other figure
- * on the Dashboard is live applications only, and stays that way.
+ * matched to citizens' accounts. Since 4 Nov 2026 the Dashboard's other
+ * figures add imported permits in too (RecordsSummaryStore); this card is
+ * where they are counted on their own, with how many are matched.
  */
 @Component({
   selector: 'app-records-summary-card',
@@ -17,18 +18,13 @@ import { RecordsSummary, StaffRecordsApi } from '../../core/api/staff-records.ap
   styleUrl: './records-summary-card.scss',
 })
 export class RecordsSummaryCard {
-  private readonly api = inject(StaffRecordsApi);
+  private readonly records = inject(RecordsSummaryStore);
 
-  protected readonly summary = signal<RecordsSummary | null>(null);
+  /** Hidden (null) for an officer the server does not answer, or a server without the feature. */
+  protected readonly summary = this.records.summary;
 
   constructor() {
-    void this.load();
-  }
-
-  private async load(): Promise<void> {
-    const result = await this.api.summary();
-    // Hidden for an officer the server does not answer, or a server without the feature.
-    this.summary.set(result.kind === 'ok' ? result.value : null);
+    void this.records.refresh();
   }
 
   protected readonly empty = computed(() => {

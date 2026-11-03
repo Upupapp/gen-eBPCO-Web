@@ -153,13 +153,13 @@ describe('Dashboard — records before eBPCO', () => {
     };
   }
 
-  it('shows what was imported and how much is linked, kept apart from the live figures', async () => {
+  it('shows what was imported and how much is linked', async () => {
     const { text, queueSources } = await mount({
       permits: { total: 120, linked: 30, byYear: [{ year: '2019', count: 70 }, { year: '2020', count: 50 }], byType: [] },
       businesses: { total: 30, linked: 0 }, holdersWaiting: 95, claimsPending: 2, imports: 2,
     });
     expect(text).toContain('Records before eBPCO');
-    expect(text).toContain('Kept apart from the live figures above');
+    expect(text).toContain('also counted in the figures above');
     expect(text).toContain('120');
     expect(text).toContain('20%');
     expect(text).toContain('Claims waiting');
@@ -174,5 +174,29 @@ describe('Dashboard — records before eBPCO', () => {
       holdersWaiting: 0, claimsPending: 0, imports: 0,
     });
     expect(text).toContain('Nothing imported yet');
+  });
+
+  /** Owner, 4 Nov 2026: imported records reflect in the KPI cards and charts, not only in their own card. */
+  it('adds imported permits to Total applications and Approved, and says how many came from before eBPCO', async () => {
+    const { text } = await mount({
+      permits: {
+        total: 120, linked: 30, byYear: [{ year: '2019', count: 120 }],
+        byType: [{ permitType: 'Building Permit', count: 120 }],
+        byMonth: [{ month: '2019-03', count: 120 }],
+        byStatus: [{ status: 'Completed', count: 120 }],
+        byBusiness: [],
+      },
+      businesses: { total: 0, linked: 0 }, holdersWaiting: 0, claimsPending: 0, imports: 1,
+    });
+    expect(text).toContain('All time · 120 from before eBPCO');
+    expect(text).toContain('Approved through Completed · 120 from before eBPCO');
+  });
+
+  it('adds nothing for an older server that gives no breakdown', async () => {
+    const { text } = await mount({
+      permits: { total: 0, linked: 0, byYear: [], byType: [] }, businesses: { total: 0, linked: 0 },
+      holdersWaiting: 0, claimsPending: 0, imports: 0,
+    });
+    expect(text).not.toContain('from before eBPCO');
   });
 });

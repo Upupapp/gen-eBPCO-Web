@@ -27,13 +27,18 @@ export interface PermitQueueRow {
  * a (empty) row rather than being silently dropped -- except a retired one
  * (the FSEC and FSIC): it shows only while old applications of it remain.
  */
-export function buildPermitQueueRows(applications: readonly ApplicationRecord[]): PermitQueueRow[] {
+export function buildPermitQueueRows(
+  applications: readonly ApplicationRecord[],
+  /** Permits imported from before eBPCO, by type (RecordsSummaryStore): all finished, so they count as Approved. */
+  imported: readonly { readonly permitType: string; readonly count: number }[] = [],
+): PermitQueueRow[] {
+  const importedOf = (type: string) => imported.find((r) => r.permitType === type)?.count ?? 0;
   const types = ALL_PERMIT_TYPES.filter((type) =>
-    !RETIRED_PERMIT_TYPES.has(type) || applications.some((a) => a.permitType === type));
+    !RETIRED_PERMIT_TYPES.has(type) || applications.some((a) => a.permitType === type) || importedOf(type) > 0);
   return types.map((label) => {
     const rows = applications.filter((a) => a.permitType === label);
     const pending = rows.filter((a) => a.status === 'Under Review').length;
-    const approved = rows.filter((a) => a.status === 'Approved').length;
+    const approved = rows.filter((a) => a.status === 'Approved').length + importedOf(label);
     const rejected = rows.filter((a) => a.status === 'Rejected').length;
     const values = [pending, approved, rejected];
     const total = pending + approved + rejected;

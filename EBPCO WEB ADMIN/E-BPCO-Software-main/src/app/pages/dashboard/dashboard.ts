@@ -23,6 +23,7 @@ import {
   EVALUATION_STAGE_ORDER,
   EvaluationResult,
   EvaluationStage,
+  ApplicationLifecycleStatus,
   coarseStatus,
 } from '../../core/domain/status.model';
 import { StaffEvaluationsApi, EvaluationQueueRow } from '../../core/api/staff-evaluations.api';
@@ -31,6 +32,7 @@ import { SessionService } from '../../core/session/session.service';
 import { ACTION_PERMISSIONS } from '../../core/session/permissions';
 import { onTick } from '../../core/session/live-refresh';
 import { RecordsSummaryCard } from '../../shared/records/records-summary-card';
+import { RecordsSummaryStore } from '../../core/domain/records-summary-store';
 
 interface StatCardData {
   icon: string;
@@ -136,6 +138,14 @@ const STAGE_TO_EVAL_KEY: Record<EvaluationStage, string> = {
 })
 export class Dashboard {
   private readonly store = inject(ApplicationStore);
+  /**
+   * Permits imported from the Municipality's registers (migration 069). Owner,
+   * 4 Nov 2026: they reflect in this page's figures, so they are added to every
+   * count of permits (total, approved, status, type, business, the monthly
+   * overview by issue month). Not to the work queues (each one is finished) or
+   * to processing times (they have no processing history in eBPCO).
+   */
+  private readonly imported = inject(RecordsSummaryStore);
   private readonly toast = inject(ToastService);
   private readonly evaluationsApi = inject(StaffEvaluationsApi);
 
@@ -168,12 +178,14 @@ export class Dashboard {
   constructor(private readonly router: Router) {
     void this.loadEvaluationRows();
     void this.loadCitizensWaiting();
+    void this.imported.refresh();
   }
 
-  /** The stage figures follow the same pulse as the rest of the page (LiveRefresh). */
+  /** The stage figures follow the same pulse as the rest of the page (LiveRefresh), and so do the imported counts. */
   private readonly followPulse = onTick(() => {
     void this.loadEvaluationRows();
     void this.loadCitizensWaiting();
+    void this.imported.refresh();
   });
 
   private async loadEvaluationRows(): Promise<void> {
@@ -201,15 +213,26 @@ export class Dashboard {
   // Required" (an exception state) and registered businesses/staff-user
   // counts (secondary administrative figures) are deliberately left off
   // this primary row rather than crowding it to 6-7 cards.
+  private readonly importedApproved = computed(() =>
+    this.imported.byStatus()
+      .filter((r) => coarseStatus(r.status as ApplicationLifecycleStatus) === 'Approved')
+      .reduce((sum, r) => sum + r.count, 0),
+  );
+
+  /** "All time" (or the tile's own note), saying how many came from before eBPCO when any did. */
+  private withImported(note: string, count: number): string {
+    return count > 0 ? `${note} · ${count.toLocaleString()} from before eBPCO` : note;
+  }
+
   protected readonly statCards = computed<StatCardData[]>(() => [
     {
       icon: 'logs',
       tone: 'info',
       illustration: 'applications',
       label: 'Total applications',
-      value: String(this.store.totalApplications()),
+      value: String(this.store.totalApplications() + this.imported.permits()),
       trend: monthlyTrend(this.store.totalApplicationsMonthly(), true),
-      footnote: 'All time',
+      footnote: this.withImported('All time', this.imported.permits()),
     },
     {
       icon: 'clock',
@@ -236,9 +259,9 @@ export class Dashboard {
       tone: 'success',
       illustration: 'success',
       label: 'Approved',
-      value: String(this.store.approvedTotal()),
+      value: String(this.store.approvedTotal() + this.importedApproved()),
       trend: monthlyTrend(this.store.approvedMonthly(), true),
-      footnote: 'Approved through Completed',
+      footnote: this.withImported('Approved through Completed', this.importedApproved()),
     },
     {
       icon: 'file-check',
@@ -256,7 +279,7 @@ export class Dashboard {
   // Real counts from the same store every other page reads (see
   // permit-queue.ts), not a decorative formula.
   protected readonly permitQueueRows = computed(() =>
-    buildPermitQueueRows(this.store.applications()),
+    buildPermitQueueRows(this.store.applications(), this.imported.byType()),
   );
 
   // Colors are the validated 4-slot categorical palette (dataviz skill
@@ -292,6 +315,7 @@ export class Dashboard {
         pending++;
       }
     }
+    approved += this.importedApproved();
     return [
       { label: 'For Evaluation', value: forEvaluation, color: '#2563eb' },
       { label: 'Approved', value: approved, color: '#16a34a' },
@@ -320,7 +344,8 @@ export class Dashboard {
     () => this.store.applications().filter((a) => a.lifecycleStatus === 'Submitted').length,
   );
   protected readonly approvedApplicationCount = computed(
-    () => this.store.applications().filter((a) => coarseStatus(a.lifecycleStatus) === 'Approved').length,
+    () => this.store.applications().filter((a) => coarseStatus(a.lifecycleStatus) === 'Approved').length
+      + this.importedApproved(),
   );
 
   /**
@@ -346,6 +371,7 @@ export class Dashboard {
     });
     const inMonth = (a: ApplicationRecord, year: number, month: number) =>
       a.dateValue.getFullYear() === year && a.dateValue.getMonth() === month;
+    const importedByMonth = this.imported.byMonth();
     return {
       series: [
         {
@@ -356,8 +382,10 @@ export class Dashboard {
         {
           name: 'Approved Applications',
           color: '#f59e0b',
+          // Plus permits imported from before eBPCO, by the month they were issued.
           values: months.map(({ year, month }) =>
-            apps.filter((a) => inMonth(a, year, month) && coarseStatus(a.lifecycleStatus) === 'Approved').length,
+            apps.filter((a) => inMonth(a, year, month) && coarseStatus(a.lifecycleStatus) === 'Approved').length
+              + (importedByMonth.get(`${year}-${String(month + 1).padStart(2, '0')}`) ?? 0),
           ),
         },
       ],
@@ -375,6 +403,14 @@ export class Dashboard {
       const name = app.businessName && app.businessName.trim() !== '—' ? app.businessName : 'Individual';
       counts.set(name, (counts.get(name) ?? 0) + 1);
     }
+    // Permits imported from before eBPCO: by their business, and the rest as Individual.
+    let importedWithBusiness = 0;
+    for (const row of this.imported.byBusiness()) {
+      counts.set(row.business, (counts.get(row.business) ?? 0) + row.count);
+      importedWithBusiness += row.count;
+    }
+    const importedIndividual = this.imported.permits() - importedWithBusiness;
+    if (importedIndividual > 0) counts.set('Individual', (counts.get('Individual') ?? 0) + importedIndividual);
     return Array.from(counts.entries())
       .map(([name, value]) => ({ name, value }))
       .sort((a, b) => b.value - a.value);
