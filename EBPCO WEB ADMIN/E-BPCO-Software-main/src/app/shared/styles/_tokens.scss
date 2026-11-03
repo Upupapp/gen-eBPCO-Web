@@ -50,6 +50,29 @@ $color-violet: #7c3aed;
 $color-violet-bg: #ede9fe;
 $color-violet-bg-soft: #f5f3ff;
 
+// ── House style, 2026-11-03 (DESIGN-SPEC.md) ───────────────────────────────
+// Text-safe (WCAG AA on their own tint) versions of the tones above: the
+// #16a34a / #dc2626 / #7c3aed text on a pastel chip measured 3.0–4.0:1.
+$color-success-700: #15803d;
+$color-danger-700: #b91c1c;
+$color-violet-700: #6d28d9;
+// Indigo: work in progress at the office (evaluation, verification, approval).
+$color-progress: #4338ca;
+$color-progress-bg: #eef2ff;
+
+// One tone per meaning, used by every chip, callout and status tile:
+// bg = chip background, text = chip text / callout icon, border = callout
+// border, soft = callout background.
+$tones: (
+  neutral: (bg: #f4f4f7, text: #565c6b, border: #e6e6ec, soft: #fafafc),
+  info: (bg: #e8f1ff, text: #1d4ed8, border: #cfe0ff, soft: #f5f9ff),
+  progress: (bg: #eef2ff, text: #4338ca, border: #c7d2fe, soft: #f7f8ff),
+  success: (bg: #dcfce7, text: #15803d, border: #bbf7d0, soft: #f3fcf6),
+  warning: (bg: #fef3c7, text: #b45309, border: #fde68a, soft: #fffbeb),
+  danger: (bg: #fee2e2, text: #b91c1c, border: #fecaca, soft: #fef5f5),
+  violet: (bg: #ede9fe, text: #6d28d9, border: #ddd6fe, soft: #f8f6ff),
+);
+
 // Chart / data-viz palette — validated with the dataviz skill's
 // validate_palette.js (CVD separation + lightness band + chroma floor all
 // PASS; the amber slot WARNs under 3:1 fill contrast, which is why every

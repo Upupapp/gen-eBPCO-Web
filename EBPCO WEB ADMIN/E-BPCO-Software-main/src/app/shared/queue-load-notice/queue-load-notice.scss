@@ -1,24 +1,16 @@
-// Matches the warning treatment used for in-page errors elsewhere (see
-// .quick-action-error). Literal colours: this component is not inside the
-// stylesheet that imports the token file.
+@use '../styles/mixins' as ui;
+
+// The house callout (_mixins.scss). A failed load is a danger: the figures
+// on the page are not a picture of current work.
 .queue-load-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.6rem;
+  @include ui.callout;
+  @include ui.callout-tone(danger);
   margin: 0 0 1.25rem;
-  padding: 0.7rem 0.9rem;
-  border-radius: 12px;
-  background: rgba(217, 119, 6, 0.08);
-  color: #b45309;
-  font-size: 0.82rem;
-  font-weight: 600;
-  line-height: 1.4;
 }
 
 // Distinct from a failure: nothing is broken, the page simply has not asked.
 // Amber rather than red, because the officer's action is to open Applications,
 // not to report a fault.
 .queue-load-notice.seed {
-  background: #fff8e6;
-  color: #7a5b00;
+  @include ui.callout-tone(warning);
 }

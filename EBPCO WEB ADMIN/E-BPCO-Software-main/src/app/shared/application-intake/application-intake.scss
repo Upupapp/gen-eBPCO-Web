@@ -18,56 +18,96 @@
   text-align: left;
 }
 
+// The house stepper (_kit.scss `.stepper`, DESIGN-SPEC "Stepper"): numbered
+// circles joined by a line, done = green with a check, current = brand with a
+// soft ring. One row that never wraps: a long label breaks onto a second
+// line inside its own step instead.
 .step-rail {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-bottom: 0.75rem;
+  align-items: center;
+  flex-wrap: nowrap;
+  margin: 0 0 0.75rem;
+  padding: 0.75rem 0.25rem;
+  border-bottom: 1px solid $color-border;
+  overflow-x: auto;
 }
 
 .step-pill {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  border: 1px solid $color-border-strong;
-  background: $color-bg-subtle;
-  color: $color-ink-500;
-  border-radius: $radius-pill;
-  padding: 0.35rem 0.75rem;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: $color-ink-400;
   font-size: 0.75rem;
   font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
   cursor: pointer;
-  transition: $ease-base;
 
-  .step-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.25rem;
-    height: 1.25rem;
-    border-radius: 50%;
+  // The line to the next step.
+  &:not(:last-child)::after {
+    content: '';
+    flex: 1 1 auto;
+    min-width: 10px;
+    height: 2px;
+    margin: 0 6px;
+    border-radius: 2px;
     background: $color-border-strong;
-    color: $color-ink-600;
-    font-size: 0.7rem;
   }
 
-  &.active {
-    background: $color-brand-50;
-    border-color: $color-brand-border;
-    color: $color-brand-700;
+  &:last-child {
+    flex: 0 0 auto;
+  }
+
+  .step-num {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1.5px solid $color-border-strong;
+    background: $color-surface;
+    color: $color-ink-400;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .step-label {
+    max-width: 6.5rem;
+  }
+
+  &:hover .step-label {
+    color: $color-ink-900;
+  }
+
+  &.done {
+    color: $color-ink-600;
+
+    &::after {
+      background: $color-success-700;
+    }
 
     .step-num {
-      background: $color-brand-600;
-      color: #fff;
+      border-color: $color-success-700;
+      background: $color-success-700;
+      color: $color-surface;
     }
   }
 
-  &.done:not(.active) {
-    color: $color-success-strong;
+  &.active {
+    color: $color-ink-900;
+    font-weight: 700;
 
     .step-num {
-      background: $color-success-bg;
-      color: $color-success-strong;
+      border-color: $color-brand-600;
+      background: $color-brand-600;
+      color: $color-surface;
+      box-shadow: 0 0 0 4px $color-brand-100;
     }
   }
 }

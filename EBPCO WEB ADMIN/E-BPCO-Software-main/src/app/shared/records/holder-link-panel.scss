@@ -102,20 +102,7 @@ h3 {
 }
 
 .btn-outline.danger {
-  border-color: #f3c2c2;
-  color: $color-danger;
   margin-bottom: 0.5rem;
-
-  &:hover:not(:disabled) {
-    background: $color-danger-bg-soft;
-    border-color: $color-danger;
-  }
-}
-
-.btn-outline:disabled,
-.btn-primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 // Search for another citizen (backend 174cf81).
@@ -167,11 +154,6 @@ h3 {
   align-self: center;
   font-size: 0.82rem;
   color: $color-ink-500;
-}
-
-.btn-outline.small {
-  padding: 0.35rem 0.6rem;
-  font-size: 0.76rem;
 }
 
 .sr-only {

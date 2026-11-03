@@ -581,7 +581,6 @@ h2 {
   }
 
   input {
-    accent-color: #2563eb;
     width: 16px;
     height: 16px;
   }
@@ -697,15 +696,6 @@ h2 {
     }
   }
 
-  .btn-outline.danger {
-    border-color: $color-danger;
-    color: $color-danger;
-
-    &:hover {
-      background: $color-danger;
-      color: $color-surface;
-    }
-  }
 }
 
 // ---- Module catalog modal --------------------------------------------

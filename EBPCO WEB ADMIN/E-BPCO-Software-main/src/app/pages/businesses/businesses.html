@@ -162,7 +162,7 @@
                   <span class="contact-phone">{{ row.contactPhone }}</span>
                 </div>
               </td>
-              <td>{{ row.dateCreated }}</td>
+              <td class="date">{{ row.dateCreated }}</td>
               <td>
                 <span class="status-pill" [class]="row.status.toLowerCase()">{{ row.status }}</span>
               </td>
@@ -375,6 +375,10 @@
     }
   </section>
 } @else if (view() === 'detail' && selectedBusiness(); as row) {
+  <button type="button" class="btn-back" (click)="backToList()">
+    <app-icon name="arrow-left" [size]="16" />
+    Back to List
+  </button>
   <div class="detail-head">
     <h1>
       {{ row.code }}
@@ -384,7 +388,6 @@
     </h1>
     <div class="header-actions">
       <span class="status-pill" [class]="row.status.toLowerCase()">{{ row.status }}</span>
-      <button type="button" class="btn-primary" (click)="backToList()">Back to List</button>
     </div>
   </div>
 
@@ -438,15 +441,15 @@
 
         <dl class="info-list">
           <div>
-            <dt>Category :</dt>
+            <dt>Category</dt>
             <dd>{{ row.category }}</dd>
           </div>
           <div>
-            <dt>Barangay :</dt>
+            <dt>Barangay</dt>
             <dd>{{ row.city }}</dd>
           </div>
           <div>
-            <dt>Contact No. :</dt>
+            <dt>Contact No.</dt>
             <dd>{{ row.contactPhone }}</dd>
           </div>
         </dl>
@@ -589,7 +592,7 @@
               @if (editError(); as err) { <div class="field error">{{ err }}</div> }
 
               <div style="display:flex; gap:10px; margin-top:8px;">
-                <button type="button" class="btn-secondary" [disabled]="savingEdit()" (click)="cancelEditBusiness()">Cancel</button>
+                <button type="button" class="btn-outline" [disabled]="savingEdit()" (click)="cancelEditBusiness()">Cancel</button>
                 <button type="button" class="btn-primary" [disabled]="savingEdit()" (click)="saveEditBusiness()">
                   {{ savingEdit() ? 'Saving…' : 'Save Changes' }}
                 </button>
@@ -812,13 +815,16 @@
     </div>
   </div>
 } @else {
+  <button type="button" class="btn-back" (click)="backToList()">
+    <app-icon name="arrow-left" [size]="16" />
+    Back to List
+  </button>
   <div class="create-header">
     <div>
       <h1>Create Business</h1>
       <p>Register a new Business (citizen) in the System</p>
     </div>
     <div class="header-actions">
-      <button type="button" class="btn-outline" (click)="backToList()">Back to List</button>
       <button type="button" class="btn-primary" [disabled]="creatingBusiness()" (click)="createBusiness()">
         <app-icon name="plus" [size]="15" />
         {{ creatingBusiness() ? 'Creating…' : 'Create New Business' }}

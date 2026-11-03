@@ -32,8 +32,15 @@
   min-width: 0;
 }
 
+// The legend spans the field, so the count sits at its right end with space
+// before it (it read "access to,0 selected" when the legend shrank to its text).
+.forms-field > legend {
+  width: 100%;
+}
+
 .count {
   float: right;
+  margin-left: 0.75rem;
   font-weight: 500;
   color: var(--text-secondary, #4a5568);
 }

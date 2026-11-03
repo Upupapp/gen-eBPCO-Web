@@ -1,3 +1,6 @@
+@use 'tokens' as *;
+@use 'mixins' as ui;
+
 @keyframes modal-fade {
   from {
     opacity: 0;
@@ -29,117 +32,123 @@
   animation: modal-fade 0.2s ease both;
 }
 
+// One dialog shell (DESIGN-SPEC "Dialog"): left-aligned and 24px inside. At
+// the top the title (18px/700), an optional 13px subtitle and a 32px close
+// button; at the bottom a footer, right-aligned, secondary then primary,
+// above a hairline. `--modal-pad` lets the footer reach the box's edges.
 .modal-box {
+  --modal-pad: 24px;
   position: relative;
-  background: #fff;
-  border-radius: 0.9rem;
-  padding: 2.5rem 2.75rem;
+  background: $color-surface;
+  border-radius: 12px;
+  padding: var(--modal-pad);
   max-width: 480px;
   width: 90%;
-  text-align: center;
+  text-align: left;
   box-shadow: 0 20px 45px rgba(0, 0, 0, 0.2);
   animation: modal-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 
   h2 {
-    font-size: 1.2rem;
-    margin: 0 0 0.75rem;
+    margin: 0 0 6px;
+    // Clear of the close button.
+    padding-right: 40px;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: $color-ink-900;
   }
 
   p {
     margin: 0;
-    font-size: 0.9rem;
-    color: #7a7f8c;
+    font-size: 0.875rem;
+    color: $color-ink-600;
     line-height: 1.5;
+  }
+
+  // The subtitle under the title, for dialogs that mark it.
+  .modal-subtitle {
+    margin: 0 0 16px;
+    font-size: 0.8125rem;
+    color: $color-ink-400;
+  }
+
+  // The buttons: a footer along the bottom of the box.
+  .modal-actions {
+    margin: 24px calc(var(--modal-pad) * -1) calc(var(--modal-pad) * -1);
+    padding: 16px var(--modal-pad);
+    border-top: 1px solid $color-border;
+    border-radius: 0 0 12px 12px;
   }
 }
 
 .modal-close {
   position: absolute;
-  top: 1rem;
-  right: 1.1rem;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   background: none;
   border: none;
-  font-size: 1.1rem;
-  color: #9297a3;
+  border-radius: 8px;
+  font-size: 1rem;
+  line-height: 1;
+  color: $color-ink-400;
   cursor: pointer;
-  transition: color 0.2s ease;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
 
   &:hover {
-    color: #1f2430;
+    background: $color-bg-muted;
+    color: $color-ink-900;
   }
 }
 
 .modal-actions {
   display: flex;
-  gap: 0.9rem;
-  justify-content: center;
-  margin-top: 1.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 1.5rem;
 }
 
+// Dialog buttons share the page buttons' look: confirm = primary, cancel /
+// neutral = secondary; a destructive confirm is the one solid danger.
 .modal-btn {
-  border: none;
-  border-radius: 0.5rem;
-  padding: 0.7rem 1.6rem;
-  font-size: 0.9rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    filter 0.2s ease,
-    transform 0.15s ease;
-
-  &:active {
-    transform: scale(0.96);
-  }
+  @include ui.btn-base;
 
   &.confirm {
-    background: #22c55e;
-    color: #fff;
-
-    &:hover {
-      filter: brightness(1.05);
-    }
+    @include ui.btn-primary;
   }
 
-  &.cancel {
-    background: #ef4444;
-    color: #fff;
-
-    &:hover {
-      filter: brightness(1.05);
-    }
+  &.cancel,
+  &.neutral {
+    @include ui.btn-secondary;
   }
 
-  // Added for confirm-dialog (shared/confirm-dialog): a destructive action
-  // (e.g. Delete) paired with a plain neutral Cancel, rather than the
-  // green/red confirm/cancel pairing above, which was built for a single
-  // specific "Verify payment" prompt.
   &.danger {
-    background: #dc2626;
-    color: #fff;
-
-    &:hover {
-      filter: brightness(1.08);
-    }
+    @include ui.btn-danger;
   }
 
   // Archiving: amber, a filing box — the record is set aside and kept, and can
   // be restored, so it must not look like the red of a delete.
   &.archive {
-    background: #b45309;
-    color: #fff;
+    background: $color-warning;
+    border-color: $color-warning;
+    color: $color-surface;
 
-    &:hover {
-      filter: brightness(1.08);
+    &:hover:not(:disabled) {
+      background: #92400e;
+      border-color: #92400e;
     }
   }
 
-  &.neutral {
-    background: #fff;
-    color: #454a58;
-    border: 1px solid #e6e6ec;
-
-    &:hover {
-      border-color: #c6c6d0;
-    }
+  // After the variants, so it wins over each of them.
+  &:disabled {
+    @include ui.btn-disabled;
   }
 }

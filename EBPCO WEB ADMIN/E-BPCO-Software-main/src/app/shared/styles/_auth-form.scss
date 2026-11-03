@@ -1,3 +1,5 @@
+@use 'mixins' as ui;
+
 @keyframes auth-card-in {
   from {
     opacity: 0;
@@ -267,37 +269,17 @@
   }
 }
 
+// The sign-in button: the house primary at its large (44px) size — the same
+// brand red as every primary in the portal, not a gradient of its own.
 .btn-primary {
+  @include ui.btn-base;
+  @include ui.btn-lg;
+  @include ui.btn-primary;
   position: relative;
   width: 100%;
-  height: 46px;
-  border: none;
-  border-radius: 0.4rem;
-  background: linear-gradient(180deg, #e21414, #d50000 55%, #b30000);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.25) inset,
-    0 10px 20px rgba(213, 0, 0, 0.28);
-  color: #fff;
-  font-weight: 700;
-  font-size: 1rem;
-  cursor: pointer;
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease,
-    filter 0.2s ease;
 
-  &:hover {
-    filter: brightness(1.05);
-    transform: translateY(-1px);
-    box-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.25) inset,
-      0 14px 24px rgba(213, 0, 0, 0.34);
-  }
-
-  &:active {
-    filter: brightness(0.96);
-    transform: translateY(0);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.15) inset;
+  &:disabled {
+    @include ui.btn-disabled;
   }
 }
 

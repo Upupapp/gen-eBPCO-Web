@@ -10,10 +10,11 @@ import { Component, computed, input } from '@angular/core';
   template: `<span class="imported-badge" [attr.title]="title()">Imported · before eBPCO@if (reference()) {<span class="ref"> · {{ reference() }}</span>}</span>`,
   styles: `
     :host { display: inline-flex; vertical-align: middle; }
+    /* The house chip (DESIGN-SPEC): 24px, 0 10px, 12px/600, the violet tone. */
     .imported-badge {
-      display: inline-flex; align-items: center; padding: 0.18rem 0.6rem; border-radius: 1rem;
-      background: #f5f3ff; border: 1px solid #ede9fe; color: #7c3aed;
-      font-size: 0.72rem; font-weight: 700; white-space: nowrap; line-height: 1.3;
+      display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 999px;
+      background: #ede9fe; color: #6d28d9;
+      font-size: 0.75rem; font-weight: 600; white-space: nowrap; line-height: 1.2;
     }
     .ref { font-weight: 600; }
   `,

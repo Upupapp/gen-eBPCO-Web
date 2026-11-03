@@ -36,7 +36,7 @@ import { Icon } from '../icon/icon';
   template: `
     @if (message(); as text) {
       <div class="queue-load-notice" role="alert">
-        <app-icon name="alert-triangle" [size]="16" />
+        <app-icon name="alert-triangle" [size]="18" />
         <span>
           The application queue could not be loaded, so the figures on this page
           are not a picture of current work. {{ text }}
@@ -49,7 +49,7 @@ import { Icon } from '../icon/icon';
         and every number on the page is derived from work that does not exist.
       -->
       <div class="queue-load-notice seed" role="note">
-        <app-icon name="alert-triangle" [size]="16" />
+        <app-icon name="alert-triangle" [size]="18" />
         <span>
           These are <strong>sample applications</strong>, not the office's real
           workload. Nothing on this page has been read from the server yet.

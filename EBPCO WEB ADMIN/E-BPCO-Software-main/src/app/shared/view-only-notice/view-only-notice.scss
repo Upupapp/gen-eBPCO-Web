@@ -1,12 +1,9 @@
+@use '../styles/mixins' as ui;
+
+// The house callout (_mixins.scss), neutral: a fact about this account, not
+// a fault.
 .view-only-notice {
-  display: flex;
-  gap: 9px;
-  align-items: flex-start;
-  padding: 11px 14px;
+  @include ui.callout;
+  @include ui.callout-tone(neutral);
   margin-bottom: 14px;
-  border-radius: 8px;
-  background: var(--surface-muted, #f4f6fa);
-  color: var(--text-secondary, #4a5568);
-  font-size: 13.5px;
-  line-height: 1.5;
 }

@@ -1,35 +1,30 @@
 @use 'tokens' as *;
+@use 'mixins' as ui;
 
+// ── Buttons (DESIGN-SPEC 2026-11-03) ─────────────────────────────────────────
+// One look everywhere: brand red is the one primary; blue is for information
+// only. A page uses these classes rather than redefining them.
 .btn-outline,
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  border-radius: $radius-md;
-  padding: 0.55rem 0.9rem;
-  font-size: 0.83rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    transform $ease-fast,
-    background $ease-base,
-    color $ease-base,
-    border-color $ease-base;
-  white-space: nowrap;
+.btn-primary,
+.btn-ghost {
+  @include ui.btn-base;
 
-  &:active {
-    transform: scale(0.96);
+  &.small {
+    @include ui.btn-sm;
   }
 }
 
-.btn-outline {
-  background: $color-surface;
-  border: 1px solid $color-border-strong;
-  color: $color-ink-600;
+.btn-primary {
+  @include ui.btn-primary;
+}
 
-  &:hover {
-    border-color: $color-brand-600;
-    color: $color-brand-600;
+// Secondary.
+.btn-outline {
+  @include ui.btn-secondary;
+
+  // A destructive action on a page: outlined in red, never filled.
+  &.danger {
+    @include ui.btn-danger-outline;
   }
 
   // Archive: amber, a filing box — set aside and kept, never the red of a delete.
@@ -37,22 +32,27 @@
     border-color: #f5d9a8;
     color: $color-warning;
 
-    &:hover {
+    &:hover:not(:disabled) {
       background: $color-warning-bg-soft;
       border-color: $color-warning;
-      color: $color-warning;
     }
   }
 }
 
-.btn-primary {
-  background: $color-info;
-  border: 1px solid $color-info;
-  color: $color-surface;
+.btn-ghost {
+  @include ui.btn-ghost;
+}
 
-  &:hover {
-    background: $color-info-700;
-  }
+// After the variants, so it wins over each of them.
+.btn-outline:disabled,
+.btn-primary:disabled,
+.btn-ghost:disabled {
+  @include ui.btn-disabled;
+}
+
+// Back to the list: a ghost link with an arrow, above the record's title.
+.btn-back {
+  @include ui.btn-back;
 }
 
 .filter-select {
@@ -72,6 +72,10 @@
   }
 }
 
+// ── Tables ──────────────────────────────────────────────────────────────────
+// A list fits its card: no minimum width and no blanket `nowrap`, so Status
+// and Action stay on screen at 1440px. Ids, dates, numbers, chips and buttons
+// keep to one line by class; long free text truncates with a title.
 .table-wrap {
   overflow-x: auto;
 }
@@ -79,32 +83,86 @@
 table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 900px;
 }
 
 thead th {
   text-align: left;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: $color-ink-050;
-  letter-spacing: 0.03em;
-  padding: 0.65rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: $color-ink-400;
+  background: $color-bg-subtle;
+  padding: 10px 14px;
   border-bottom: 1px solid $color-border;
   white-space: nowrap;
+  vertical-align: middle;
 }
 
 tbody td {
-  padding: 0.8rem 0.75rem;
-  font-size: 0.85rem;
+  padding: 12px 14px;
+  font-size: 0.875rem;
   color: $color-ink-700;
-  border-bottom: 1px solid $color-bg-muted;
-  white-space: nowrap;
+  border-bottom: 1px solid $color-border;
+  vertical-align: middle;
 }
 
 tbody tr {
   transition: background $ease-fast;
 
   &:hover {
+    background: $color-bg-subtle;
+  }
+}
+
+// One line: an id, a date, a time, a number.
+td.nowrap,
+td.id-cell,
+td.date,
+th.num,
+td.num {
+  white-space: nowrap;
+}
+
+// Money and counts: right-aligned, figures in columns.
+th.num,
+td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+// Long free text (an address): one line, cut with an ellipsis; the template
+// puts the whole value in the cell's `title`.
+.cell-truncate {
+  display: block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// A list shows the reference only; the internal UUID belongs to the detail.
+td .id-reference {
+  display: none;
+}
+
+// If a list still has to scroll sideways, its last column (Action) stays in
+// view, on white, with a soft edge.
+.table-wrap {
+  thead th:last-child,
+  tbody tr:not(.table-empty-row) > td:last-child {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background: $color-surface;
+    box-shadow: -8px 0 8px -8px rgba(20, 20, 40, 0.14);
+  }
+
+  thead th:last-child {
+    background: $color-bg-subtle;
+  }
+
+  tbody tr:hover > td:last-child {
     background: $color-bg-subtle;
   }
 }
@@ -125,84 +183,20 @@ tbody tr.row-clickable {
   }
 }
 
+// ── Status chips ────────────────────────────────────────────────────────────
+// The template slugifies the status into a class; the one status → tone map
+// in _mixins.scss colours it, so "Permit Generated" (or any status) is the
+// same colour on every screen.
 .status-pill {
-  display: inline-block;
-  padding: 0.3rem 0.75rem;
-  border-radius: $radius-pill;
-  font-size: 0.76rem;
-  font-weight: 700;
-
-  // "accepted" and "paid" are E-BPCO Mobile's own labels for a passed
-  // per-document evaluation (ElectricalDocumentEvaluationStatus.accepted)
-  // and a settled payment (PaymentAssessmentStatus.paid) — same success
-  // tone as "approved" so status pills stay visually consistent everywhere.
-  &.approved,
-  &.accepted,
-  &.paid,
-  &.active,
-  &.verified,
-  &.good {
-    background: $color-success-bg;
-    color: $color-success;
-  }
-  // "under-review", "pending-review", "pending-verification" mirror
-  // E-BPCO Mobile's ApplicationStatus/PaymentAssessmentStatus labels
-  // ("Under Review", "Pending Review", "Pending Verification").
-  // "uploaded"/"submitted" are the two document-lifecycle states
-  // (document.model.ts's DocumentStatus) between "Missing" and a
-  // reviewer actually opening it — same "still waiting" tone.
-  &.pending,
-  &.under-review,
-  &.pending-review,
-  &.pending-verification,
-  &.uploaded,
-  &.submitted,
-  &.warning {
-    background: $color-warning-bg;
-    color: $color-warning;
-  }
-  // "revision-required" and "overdue" mirror E-BPCO Mobile's
-  // ElectricalPermitStatus.revisionRequired and
-  // PaymentAssessmentStatus.overdue labels. "expired" is
-  // DocumentStatus's own terminal-but-unresolved state.
-  &.rejected,
-  &.revision-required,
-  &.overdue,
-  &.inactive,
-  &.missing,
-  &.expired,
-  &.cancelled,
-  &.critical {
-    background: $color-danger-bg;
-    color: $color-danger;
-  }
-  // "ready-for-release" mirrors ApplicationStatus.released's display
-  // label in E-BPCO Mobile ("Ready for Release").
-  &.ready-for-release {
-    background: $color-warning-bg;
-    color: $color-warning;
-  }
-  &.info {
-    background: $color-info-bg;
-    color: $color-info;
-  }
-  // Migration 070: with the courier. Its own tone, after "approved" (which
-  // the coarse projection also gives it) so this one wins: an officer must
-  // tell a permit on the road from one already handed over.
-  &.out-for-delivery {
-    background: $color-violet-bg;
-    color: $color-violet;
-  }
-  // A draft, or an application the citizen withdrew: nothing is wrong and
-  // nothing is happening, so neither red nor amber.
-  &.neutral {
-    background: $color-bg-muted;
-    color: $color-ink-500;
-  }
+  @include ui.chip-shape;
+  @include ui.chip-tones;
 }
 
+// A row's action buttons. Never put this (or any flex) on the <td> itself:
+// wrap the cell's content in a div, or the row's border breaks.
 .actions-cell {
   display: flex;
+  align-items: center;
   gap: 0.4rem;
 }
 
@@ -267,25 +261,24 @@ tbody tr.row-clickable {
     transform: scale(0.95);
   }
 
-  &:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-
   &.deactivate {
     background: $color-danger-bg-soft;
     border-color: rgba(217, 45, 32, 0.25);
-    color: $color-danger;
+    color: $color-danger-700;
   }
 
   &.activate {
     background: $color-success-bg-soft;
     border-color: rgba(6, 118, 71, 0.25);
-    color: $color-success;
+    color: $color-success-700;
   }
 
   &:hover:not(:disabled) {
     filter: brightness(0.96);
+  }
+
+  &:disabled {
+    @include ui.btn-disabled;
   }
 }
 
@@ -300,7 +293,7 @@ tbody tr.row-clickable {
 .table-empty-row td {
   text-align: center;
   padding: 2.5rem 0.75rem;
-  color: $color-ink-300;
+  color: $color-ink-400;
   font-size: 0.88rem;
   font-weight: 600;
   white-space: normal;

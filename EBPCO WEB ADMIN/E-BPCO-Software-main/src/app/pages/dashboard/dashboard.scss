@@ -2,6 +2,7 @@
 @use '../../shared/styles/detail-view';
 @use '../../shared/styles/modal';
 @use '../../shared/styles/kpi-grid';
+@use '../../shared/styles/mixins' as ui;
 @use '../../shared/styles/tokens' as *;
 
 @keyframes section-in {
@@ -558,12 +559,21 @@ h2 {
   gap: 0.9rem;
 }
 
-.overdue-empty {
-  margin: 0;
-  padding: 1rem 0;
-  font-size: 0.85rem;
-  color: $color-ink-200;
-  text-align: center;
+// No overdue rows: the house empty state (_mixins.scss) — green when the
+// all-clear is true, neutral when it cannot be known.
+.overdue-list > .empty-state {
+  @include ui.empty-state;
+  padding: 28px 16px;
+
+  > app-icon {
+    background: ui.tone(success, bg);
+    color: ui.tone(success, text);
+  }
+
+  &.unknown > app-icon {
+    background: ui.tone(neutral, bg);
+    color: ui.tone(neutral, text);
+  }
 }
 
 .overdue-item {
@@ -644,13 +654,8 @@ h2 {
   font-weight: 700;
 }
 
-// The internal id, under the permit reference — same treatment as applications.scss's own `.id-reference`.
-.id-reference {
-  display: block;
-  font-size: 0.76rem;
-  font-weight: 500;
-  color: $color-ink-300;
-}
+// The internal id under the permit reference (`.id-reference`) is hidden in
+// a list by _data-table.scss: the detail shows it.
 
 // Applicant (a person) and Business/Project (the permit's real owner —
 // see ApplicationStore.getApplicationContext) sit stacked in one cell so
@@ -713,15 +718,6 @@ h2 {
     }
   }
 
-  .btn-outline.danger {
-    border-color: $color-danger;
-    color: $color-danger;
-
-    &:hover {
-      background: $color-danger;
-      color: $color-surface;
-    }
-  }
 }
 
 // ---- New application modal -----------------------------------------------

@@ -27,7 +27,7 @@ export class Pagination {
     }
     const start = (this.page() - 1) * this.pageSize() + 1;
     const end = Math.min(this.page() * this.pageSize(), total);
-    return `Showing ${start}-${end} from ${total}`;
+    return `Showing ${start}–${end} of ${total}`;
   });
 
   goTo(p: number): void {

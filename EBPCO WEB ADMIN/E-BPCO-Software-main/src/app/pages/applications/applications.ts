@@ -305,13 +305,13 @@ export class Applications {
   }
 
   /**
-   * The pill's colour: the coarse group's, except Out for Delivery (migration
-   * 070), which has its own — "with the courier" must not read as the same
-   * green as a permit already handed over.
+   * The pill's colour: the status word it shows, slugified ("Revision
+   * Required" → `revision-required`), which the house status → tone map
+   * (shared/styles/_mixins.scss) colours — so a status is the same colour here
+   * as on every other screen, Out for Delivery (migration 070) included.
    */
   protected pillClass(row: { status: string; lifecycleStatus: string }): string {
-    if (row.lifecycleStatus === 'Out for Delivery') return 'out-for-delivery';
-    return row.status.toLowerCase().replace(/\s+/g, '-');
+    return this.pillLabel(row).toLowerCase().replace(/\s+/g, '-');
   }
   /** The list's business line: the business, or "Residential" for a residential application (migration 067). */
   protected readonly businessCellLabel = businessCellLabel;

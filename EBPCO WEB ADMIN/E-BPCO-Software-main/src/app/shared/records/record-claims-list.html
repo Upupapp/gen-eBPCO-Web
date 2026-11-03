@@ -114,9 +114,11 @@
         }
       </article>
     } @empty {
-      <p class="records-muted empty">
-        {{ status() === 'pending' ? 'No claims are waiting.' : 'No claims to show.' }}
-      </p>
+      <div class="empty-state" role="status">
+        <app-icon name="file-check" [size]="22" />
+        <strong>{{ status() === 'pending' ? 'No claims are waiting' : 'No claims to show' }}</strong>
+        <span>Citizens claim a permit from before eBPCO from their own account, by its number.</span>
+      </div>
     }
   }
 </section>

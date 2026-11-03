@@ -165,8 +165,16 @@
                     ><app-icon [name]="row.receiveBy === 'delivery' ? 'truck' : 'building'" [size]="13" />{{ row.receiveByLabel }}</span
                   >
                 </td>
-                <td>{{ row.approvalStatus }}</td>
-                <td>{{ row.paymentStatus }}</td>
+                <td>
+                  <span class="status-pill" [class]="row.approvalStatus.toLowerCase().replace(/\s+/g, '-')">{{
+                    row.approvalStatus
+                  }}</span>
+                </td>
+                <td>
+                  <span class="status-pill" [class]="row.paymentStatus.toLowerCase().replace(/\s+/g, '-')">{{
+                    row.paymentStatus
+                  }}</span>
+                </td>
                 <td>
                   <span
                     class="status-pill"
@@ -244,13 +252,16 @@
       <app-pagination [totalItems]="filteredRows().length" [pageSize]="pageSize" [(page)]="page" />
     </section>
   } @else if (view() === 'detail' && selectedRow(); as row) {
+    <button type="button" class="btn-back" (click)="backToList()">
+      <app-icon name="arrow-left" [size]="16" />
+      Back to List
+    </button>
     <div class="detail-head">
       <h1>{{ row.referenceNumber || row.id }}</h1>
       <div class="header-actions">
         <span class="status-pill" [class]="row.displayStatus.toLowerCase().replace(/\s+/g, '-')">{{
           row.displayStatus
         }}</span>
-        <button type="button" class="btn-primary" (click)="backToList()">Back to List</button>
       </div>
     </div>
 
@@ -268,31 +279,31 @@
 
           <dl class="info-list">
             <div>
-              <dt>Business / Project :</dt>
+              <dt>Business / Project</dt>
               <dd>{{ row.businessName || 'Not provided' }}</dd>
             </div>
             <div>
-              <dt>Location :</dt>
+              <dt>Location</dt>
               <dd>{{ row.city }}</dd>
             </div>
             <div>
-              <dt>Type :</dt>
+              <dt>Type</dt>
               <dd>{{ row.type }}</dd>
             </div>
             <div>
-              <dt>Receive By :</dt>
+              <dt>Receive By</dt>
               <dd id="release-receive-by">{{ row.receiveByLabel }}</dd>
             </div>
             <div>
-              <dt>Approval Status :</dt>
+              <dt>Approval Status</dt>
               <dd>{{ row.approvalStatus }}</dd>
             </div>
             <div>
-              <dt>Payment Status :</dt>
+              <dt>Payment Status</dt>
               <dd>{{ row.paymentStatus }}</dd>
             </div>
             <div>
-              <dt>Permit Number :</dt>
+              <dt>Permit Number</dt>
               <dd>{{ row.permitNumber }}</dd>
             </div>
           </dl>
@@ -944,13 +955,12 @@
       </div>
     </section>
   } @else {
+    <button type="button" class="btn-back" (click)="backToPermitTypesList()">
+      <app-icon name="arrow-left" [size]="16" />
+      Back to List
+    </button>
     <div class="detail-head">
       <h1>{{ selectedPermitType() }}</h1>
-      <div class="header-actions">
-        <button type="button" class="btn-primary" (click)="backToPermitTypesList()">
-          Back to List
-        </button>
-      </div>
     </div>
 
     @if (checklistLoadFailed()) {

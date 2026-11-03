@@ -3,6 +3,7 @@
 @use '../../shared/styles/modal';
 @use '../../shared/styles/detail-view';
 @use '../../shared/styles/tabs';
+@use '../../shared/styles/mixins' as ui;
 @use '../../shared/styles/tokens' as *;
 
 .modal-hint {
@@ -136,36 +137,6 @@
   display: flex;
   align-items: center;
   gap: 0.7rem;
-}
-
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  border-radius: 0.5rem;
-  padding: 0.55rem 1rem;
-  font-size: 0.83rem;
-  font-weight: 700;
-  cursor: pointer;
-  background: #2563eb;
-  border: 1px solid #2563eb;
-  color: #fff;
-  transition:
-    background 0.2s ease,
-    transform 0.15s ease;
-
-  &:hover {
-    background: #1d4ed8;
-  }
-
-  &:active {
-    transform: scale(0.96);
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
 }
 
 // ---- Release Actions: status block, then one row per group of actions ----
@@ -314,14 +285,6 @@
   font-weight: 700;
 }
 
-// The internal id, under the permit reference — same treatment as applications.scss's own `.id-reference`.
-.id-reference {
-  display: block;
-  font-size: 0.76rem;
-  font-weight: 500;
-  color: $color-ink-300;
-}
-
 // `row.id` opens the detail view, so it has to be a real <button> for
 // keyboard/screen-reader users — but with no styling of its own it rendered
 // with the BROWSER'S DEFAULT button chrome (a bordered box), unlike every
@@ -385,28 +348,9 @@
   max-width: 220px;
 }
 
-// `DisplayStatus`'s third value — the class-binding in the template
-// slugifies it to `awaiting-preparation`, and nothing anywhere styled that
-// class, so it fell through to `.status-pill`'s bare shape with no
-// background/color at all and rendered as plain text next to the two
-// pills below it that DO have color. A distinct blue (not the same amber
-// as "ready-for-release") on purpose: this is the earlier, not-yet-
-// actionable stage, and giving it the same tone as "ready" would erase the
-// one distinction this column exists to show a releasing officer.
-.status-pill.awaiting-preparation {
-  background: #dbeafe;
-  color: #2563eb;
-}
-
-.status-pill.ready-for-release {
-  background: #fef3c7;
-  color: #b45309;
-}
-
-.status-pill.released {
-  background: #dcfce7;
-  color: #16a34a;
-}
+// Awaiting Preparation / Ready for Release / Out for Delivery / Released
+// take their tones from the house status → tone map (_mixins.scss), so they
+// match every other screen.
 
 .actions-cell {
   display: flex;
@@ -513,57 +457,17 @@
   }
 }
 
+// The dialog's one action: the house primary.
 .print-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  border: none;
-  border-radius: 0.5rem;
-  padding: 0.75rem 1.75rem;
-  font-size: 0.9rem;
-  font-weight: 700;
-  background: #2563eb;
-  color: #fff;
-  cursor: pointer;
+  @include ui.btn-base;
+  @include ui.btn-primary;
   margin-top: 1.5rem;
-  transition:
-    background 0.2s ease,
-    transform 0.15s ease;
-
-  &:hover {
-    background: #1d4ed8;
-  }
-
-  &:active {
-    transform: scale(0.96);
-  }
 }
 
 // ---- Permit Types tab ---------------------------------------------------------
 
-// `.status-pill`'s base shape comes from shared/styles/_data-table.scss —
-// this only adds the tone mapping for the applicability/required-optional
-// vocabulary this tab uses, mirroring payments.scss's own extension of the
-// same shared pill for its identical `required`/`conditional`/
-// `not-applicable` fee-applicability values.
-.status-pill {
-  &.required {
-    background: $color-success-bg;
-    color: $color-success;
-  }
-  &.optional {
-    background: $color-bg-muted;
-    color: $color-ink-300;
-  }
-  &.conditional {
-    background: $color-info-bg-soft;
-    color: $color-info-700;
-  }
-  &.not-applicable {
-    background: $color-bg-muted;
-    color: $color-ink-300;
-  }
-}
+// Required / Optional / Conditional / Not applicable are categories, not
+// statuses: the shared `.status-pill` shows them as neutral chips (house style).
 
 .permit-types-hint {
   margin: 0;
@@ -641,10 +545,6 @@
 .who-may-apply {
   margin-bottom: 1.5rem;
 
-  .kinds-pill {
-    background: $color-info-bg-soft;
-    color: $color-info-700;
-  }
 }
 
 .who-may-apply-options {

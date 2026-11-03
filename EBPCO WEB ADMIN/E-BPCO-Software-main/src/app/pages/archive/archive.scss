@@ -1,10 +1,12 @@
 @use '../../shared/styles/data-table';
 @use '../../shared/styles/tabs';
+@use '../../shared/styles/mixins' as ui;
 @use '../../shared/styles/tokens' as *;
 
 :host { display: block; }
 
-.archive-page { padding: 20px 24px 32px; }
+// `.archive-page` adds no padding of its own: the admin layout frames every
+// page alike.
 
 // Same visual treatment as `queue-load-notice.scss`'s own banner, but a
 // permanent, neutral fact about the page rather than a transient load
@@ -185,26 +187,15 @@ tbody td.reason-cell {
   max-width: 26rem;
 }
 
+// House chips (_mixins.scss). What kind of record it is, is a category, so
+// neutral; Erased is gone for good, like Archived: neutral too.
 .erased-tag {
-  display: inline-block;
+  @include ui.chip-shape;
   margin-left: 0.4rem;
-  padding: 0.05rem 0.5rem;
-  border-radius: $radius-pill;
-  background: $color-danger-bg;
-  color: $color-danger;
-  font-size: 0.7rem;
-  font-weight: 700;
-  vertical-align: middle;
 }
 
 .kind-pill {
-  display: inline-block;
-  padding: 0.15rem 0.6rem;
-  border-radius: $radius-pill;
-  background: $color-warning-bg-soft;
-  color: $color-warning;
-  font-size: 0.72rem;
-  font-weight: 700;
+  @include ui.chip-shape;
 }
 
 .nowrap {
@@ -237,9 +228,5 @@ tbody td.reason-cell {
   clip: rect(0 0 0 0);
 }
 
-// Seven kinds do not fit on one line at a laptop width: wrap rather than
-// hide the last ones behind a sideways scroll.
-.tab-nav {
-  flex-wrap: wrap;
-  row-gap: 0.35rem;
-}
+// The tab bar stays one line (house style); at a narrow width the shared
+// `.tab-nav` scrolls sideways rather than wrapping.

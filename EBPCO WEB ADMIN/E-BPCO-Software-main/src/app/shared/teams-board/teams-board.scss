@@ -522,9 +522,5 @@
   }
 }
 
-.btn-primary.small,
-.btn-outline.small {
-  height: 32px;
-  padding: 0 0.9rem;
-  font-size: 0.78rem;
-}
+// `.btn-primary.small` / `.btn-outline.small`: the shared 32px size
+// (_data-table.scss).

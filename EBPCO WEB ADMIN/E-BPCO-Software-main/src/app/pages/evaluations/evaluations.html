@@ -7,7 +7,7 @@
 
 <app-queue-load-notice />
 @if (view() === 'list') {
-  <h2 class="page-heading">List Of Evaluations</h2>
+  <h2 class="page-heading">List of evaluations</h2>
 
   <div class="eval-steps">
     @for (card of cards(); track card.key; let i = $index) {
@@ -242,10 +242,13 @@
     }
   </div>
 } @else if (view() === 'detail' && selectedCard(); as card) {
+  <button type="button" class="btn-back" (click)="backToList()">
+    <app-icon name="arrow-left" [size]="16" />
+    {{ stageBackLabel() }}
+  </button>
   <div class="detail-head">
     <h1>{{ card.key === 'final' ? 'Final Evaluations' : card.title }}</h1>
     <div class="header-actions">
-      <button type="button" class="btn-primary" (click)="backToList()">{{ stageBackLabel() }}</button>
       <div class="menu-wrap">
         <button
           type="button"
@@ -385,7 +388,7 @@
               </td>
               <td>{{ row.type }}</td>
               <td>{{ row.department }}</td>
-              <td>{{ row.dateSubmitted }}</td>
+              <td class="date">{{ row.dateSubmitted }}</td>
               <td>{{ row.officer }}</td>
               <td>
                 <span class="status-pill" [class]="row.status.toLowerCase().replace(/ /g, '-')">{{
@@ -517,15 +520,16 @@
     <app-pagination [totalItems]="stageRows().length" [pageSize]="pageSize" [(page)]="page" />
   </section>
 } @else if (view() === 'record' && selectedRow(); as row) {
+  <button type="button" class="btn-back" (click)="backToStage()">
+    <app-icon name="arrow-left" [size]="16" />
+    {{ recordBackLabel() }}
+  </button>
   <div class="detail-head">
     <h1>{{ row.referenceNumber || row.id }}</h1>
     <div class="header-actions">
       <span class="status-pill" [class]="row.status.toLowerCase().replace(/ /g, '-')">{{
         row.status
       }}</span>
-      <button type="button" class="btn-primary" (click)="backToStage()">
-        {{ recordBackLabel() }}
-      </button>
     </div>
   </div>
 
@@ -543,33 +547,33 @@
 
         <dl class="info-list">
           <div>
-            <dt>Business / Project :</dt>
+            <dt>Business / Project</dt>
             <dd>{{ row.businessName || 'Not provided' }}</dd>
           </div>
           <div>
-            <dt>Type :</dt>
+            <dt>Type</dt>
             <dd>{{ row.type }}</dd>
           </div>
           <div>
-            <dt>Location :</dt>
+            <dt>Location</dt>
             <dd>{{ recordApplication()?.location || 'Not provided' }}</dd>
           </div>
           @if (recordApplicant(); as applicant) {
             <div>
-              <dt>Email :</dt>
+              <dt>Email</dt>
               <dd>{{ applicant.email || 'Not provided' }}</dd>
             </div>
             <div>
-              <dt>Mobile :</dt>
+              <dt>Mobile</dt>
               <dd>{{ applicant.mobileNumber || 'Not provided' }}</dd>
             </div>
           }
           <div>
-            <dt>Missing Documents :</dt>
+            <dt>Missing Documents</dt>
             <dd>{{ recordMissingRequiredCount() }}</dd>
           </div>
           <div>
-            <dt>Reviewing Department :</dt>
+            <dt>Reviewing Department</dt>
             <dd>{{ row.department }}</dd>
           </div>
         </dl>

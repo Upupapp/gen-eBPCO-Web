@@ -3,6 +3,7 @@
 @use '../../shared/styles/detail-view';
 @use '../../shared/styles/menu-popover';
 @use '../../shared/styles/modal';
+@use '../../shared/styles/mixins' as ui;
 @use '../../shared/styles/tokens' as *;
 
 // ---- Record view: real Documents / Timeline / Actions -----------------
@@ -83,21 +84,6 @@
   margin: 0;
 }
 
-.btn-outline.danger {
-  border-color: $color-danger;
-  color: $color-danger;
-
-  &:hover {
-    background: $color-danger-bg-soft;
-    border-color: $color-danger;
-    color: $color-danger;
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-}
 
 // ---- Document preview modal (mirrors applications.scss's own doc-preview
 // sheet — kept as a duplicate small stylesheet rather than a shared
@@ -576,31 +562,6 @@
   gap: 0.7rem;
 }
 
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  border-radius: 0.5rem;
-  padding: 0.55rem 1rem;
-  font-size: 0.85rem;
-  font-weight: 700;
-  cursor: pointer;
-  background: #2563eb;
-  border: 1px solid #2563eb;
-  color: #fff;
-  transition:
-    background 0.2s ease,
-    transform 0.15s ease;
-
-  &:hover {
-    background: #1d4ed8;
-  }
-
-  &:active {
-    transform: scale(0.96);
-  }
-}
-
 .icon-btn.more {
   width: 38px;
   height: 38px;
@@ -731,15 +692,6 @@
   font-weight: 700;
 }
 
-// The internal id, under the permit reference — same treatment as
-// applications.scss's own `.id-reference`.
-.id-reference {
-  display: block;
-  font-size: 0.76rem;
-  font-weight: 500;
-  color: $color-ink-300;
-}
-
 // Applicant (a person) and Business/Project (the permit's real owner —
 // see ApplicationStore.getApplicationContext) sit stacked in one cell so
 // they're always both visible, on wide and narrow layouts alike, rather
@@ -778,39 +730,17 @@
   max-width: 220px;
 }
 
-.status-pill.revision-required {
-  background: #fee2e2;
-  color: #dc2626;
-}
-
 .actions-cell {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
+// A row's Review: a small secondary button (house style), not blue.
 .review-btn {
-  border: 1px solid #2563eb;
-  background: #fff;
-  color: #2563eb;
-  border-radius: 0.4rem;
-  padding: 0.4rem 1rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    background 0.2s ease,
-    color 0.2s ease,
-    transform 0.15s ease;
-
-  &:hover {
-    background: #2563eb;
-    color: #fff;
-  }
-
-  &:active {
-    transform: scale(0.95);
-  }
+  @include ui.btn-base;
+  @include ui.btn-sm;
+  @include ui.btn-secondary;
 }
 
 @media (max-width: 900px) {

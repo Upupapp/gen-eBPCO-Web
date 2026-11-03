@@ -220,7 +220,7 @@
                   class="row-clickable"
                   (click)="openActivityDetail(row)"
                 >
-                  <td>{{ row.timestamp }}</td>
+                  <td class="date">{{ row.timestamp }}</td>
                   <td>{{ row.eventType }}</td>
                   <td>{{ row.description }}</td>
                   <td>{{ row.user }}</td>
@@ -282,7 +282,7 @@
                   class="row-clickable"
                   (click)="openAccessDetail(row)"
                 >
-                  <td>{{ row.timestamp }}</td>
+                  <td class="date">{{ row.timestamp }}</td>
                   <td>{{ row.user }}</td>
                   <td>{{ row.tenant }}</td>
                   <td>{{ row.event }}</td>
@@ -293,7 +293,7 @@
                   </td>
                   <td>{{ row.ip }}</td>
                   <td>{{ row.device }}</td>
-                  <td>{{ row.location }}</td>
+                  <td><span class="cell-truncate" [attr.title]="row.location || null">{{ row.location }}</span></td>
                   <td>
                     <span class="status-pill active">{{ row.sessionDuration }}</span>
                   </td>
@@ -341,7 +341,7 @@
                   class="row-clickable"
                   (click)="openErrorDetail(row)"
                 >
-                  <td>{{ row.timestamp }}</td>
+                  <td class="date">{{ row.timestamp }}</td>
                   <td>{{ row.errorType }}</td>
                   <td>
                     <div class="wrap-cell">{{ row.message }}</div>
@@ -404,7 +404,7 @@
                   class="row-clickable"
                   (click)="openSecurityDetail(row)"
                 >
-                  <td>{{ row.timestamp }}</td>
+                  <td class="date">{{ row.timestamp }}</td>
                   <td>{{ row.eventType }}</td>
                   <td>{{ row.user }}</td>
                   <td>{{ row.tenant }}</td>
@@ -466,7 +466,7 @@
                   class="row-clickable"
                   (click)="openEventDetail(row)"
                 >
-                  <td>{{ row.timestamp }}</td>
+                  <td class="date">{{ row.timestamp }}</td>
                   <td>{{ row.eventType }}</td>
                   <td>{{ row.event }}</td>
                   <td>{{ row.module }}</td>
@@ -515,8 +515,8 @@
   </section>
 } @else if (view() === 'detail' && selectedLog(); as log) {
   <div class="log-detail-view">
-    <button type="button" class="log-back-link" (click)="backToList()">
-      <app-icon name="chevron-left" [size]="16" />
+    <button type="button" class="btn-back" (click)="backToList()">
+      <app-icon name="arrow-left" [size]="16" />
       Back to System Logs
     </button>
 

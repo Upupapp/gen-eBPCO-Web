@@ -1,3 +1,5 @@
+@use '../../shared/styles/mixins' as ui;
+
 @keyframes section-in {
   from {
     opacity: 0;
@@ -36,58 +38,19 @@
   position: relative;
 }
 
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  border-radius: 0.5rem;
-  padding: 0.55rem 1rem;
-  font-size: 0.85rem;
-  font-weight: 700;
-  cursor: pointer;
-  background: #2563eb;
-  border: 1px solid #2563eb;
-  color: #fff;
-  transition:
-    background 0.2s ease,
-    transform 0.15s ease;
-
-  &:hover {
-    background: #1d4ed8;
-  }
-
-  &:active {
-    transform: scale(0.96);
-  }
+// Back to where the officer came from: the house ghost link above the title.
+.btn-back {
+  @include ui.btn-back;
 }
 
 .filter-dropdown {
   position: relative;
 }
 
+// The flow picker: a secondary button (house style), not a blue one.
 .filter-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  border-radius: 0.5rem;
-  padding: 0.5rem 0.9rem;
-  font-size: 0.83rem;
-  font-weight: 700;
-  cursor: pointer;
-  background: #eaf1ff;
-  border: 1px solid #cfe0fd;
-  color: #2563eb;
-  transition:
-    background 0.2s ease,
-    transform 0.15s ease;
-
-  &:hover {
-    background: #dce9ff;
-  }
-
-  &:active {
-    transform: scale(0.97);
-  }
+  @include ui.btn-base;
+  @include ui.btn-secondary;
 }
 
 @keyframes panel-in {

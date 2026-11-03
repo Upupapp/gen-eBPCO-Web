@@ -148,13 +148,27 @@ button {
   font-family: inherit;
 }
 
-// A button that cannot be used has to look it. The element in the selector
-// outranks each page's scoped `.btn-primary` / `.btn-outline`; a page that
-// styles its own `:disabled` still wins.
+// A button that cannot be used has to look it: a muted fill (house style,
+// 2026-11-03), never a half-transparent copy of the live colour. The element
+// in the selector outranks each page's scoped `.btn-primary` / `.btn-outline`;
+// a page that styles its own `:disabled` still wins. Values mirror
+// $color-bg-muted / $color-border-strong / $color-ink-100 (_tokens.scss).
 button.btn-primary:disabled,
-button.btn-outline:disabled {
-  opacity: 0.5;
+button.btn-outline:disabled,
+button.btn-secondary:disabled,
+button.modal-btn:disabled {
+  background: #f4f4f7;
+  border-color: #e6e6ec;
+  color: #9a9ea8;
+  box-shadow: none;
   cursor: not-allowed;
+  transform: none;
+}
+
+// Checkboxes and radios in the brand red, not the browser's blue.
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: #c81e2c;
 }
 
 // A slim, on-brand scrollbar everywhere the app scrolls — the sidebar's own

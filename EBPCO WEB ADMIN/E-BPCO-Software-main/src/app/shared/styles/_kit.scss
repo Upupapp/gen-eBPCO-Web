@@ -5,6 +5,7 @@
 // (the 2026-11-03 redesign found every window drawing these differently, or
 // as plain paragraphs).
 @use 'tokens' as *;
+@use 'mixins' as ui;
 
 // ── Stepper: numbered steps joined by a line; done steps turn green ─────────
 .stepper {
@@ -42,10 +43,10 @@
     }
 
     &.done {
-      color: $color-ink-500;
+      color: $color-ink-600;
 
       &::after {
-        background: $color-success;
+        background: $color-success-700;
       }
     }
 
@@ -64,14 +65,14 @@
     border-radius: 50%;
     border: 1.5px solid $color-border-strong;
     background: $color-surface;
-    color: $color-ink-300;
+    color: $color-ink-400;
     font-size: 0.74rem;
     font-weight: 700;
   }
 
   li.done .step-dot {
-    background: $color-success;
-    border-color: $color-success;
+    background: $color-success-700;
+    border-color: $color-success-700;
     color: $color-surface;
   }
 
@@ -411,23 +412,33 @@
 }
 
 // ── Nothing to show yet ────────────────────────────────────────────────────
+// An `app-icon` (shown in a 48px tinted circle), a `strong` title and one
+// `span` sentence. A component that needs only this uses the mixin.
 .empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 1.75rem 1rem;
-  text-align: center;
-  color: $color-ink-200;
+  @include ui.empty-state;
+}
 
-  strong {
-    font-size: 0.88rem;
-    color: $color-ink-700;
+// ── A callout: one tinted note with an icon ────────────────────────────────
+// `<div class="callout warning"><app-icon name="alert-triangle" [size]="18" />
+// <span>…</span></div>`. Info by default; also success, warning, danger,
+// neutral. The body text stays ink; only the icon takes the tone.
+.callout {
+  @include ui.callout;
+
+  &.success {
+    @include ui.callout-tone(success);
   }
 
-  span {
-    font-size: 0.8rem;
-    color: $color-ink-300;
+  &.warning {
+    @include ui.callout-tone(warning);
+  }
+
+  &.danger {
+    @include ui.callout-tone(danger);
+  }
+
+  &.neutral {
+    @include ui.callout-tone(neutral);
   }
 }
 

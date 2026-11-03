@@ -147,34 +147,7 @@
   margin: 0 auto;
 }
 
-.log-back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  // Padding (offset by a matching negative margin) grows the tap target
-  // to a comfortable size without shifting the link's visual position or
-  // adding to the layout's own spacing rhythm.
-  border: none;
-  background: none;
-  padding: 0.4rem 0.3rem;
-  margin: -0.4rem 0 0.7rem -0.3rem;
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: $color-ink-300;
-  cursor: pointer;
-  transition: color $ease-fast;
-
-  &:hover {
-    color: $color-brand-600;
-  }
-
-  &:focus-visible {
-    outline: 2px solid $color-brand-focus-ring;
-    outline-offset: 3px;
-    border-radius: $radius-sm;
-  }
-}
+// "Back to System Logs" is the shared `.btn-back` (_data-table.scss).
 
 .log-record-head {
   display: flex;
@@ -414,16 +387,6 @@
   transition:
     color $ease-fast,
     transform $ease-fast;
-}
-
-.btn-outline[disabled] {
-  opacity: 0.45;
-  cursor: not-allowed;
-
-  &:hover {
-    border-color: $color-border-strong;
-    color: $color-ink-600;
-  }
 }
 
 .filter-count {

@@ -1,10 +1,11 @@
+@use '../../shared/styles/mixins' as ui;
+@use '../../shared/styles/tokens' as *;
+
 :host {
   display: block;
 }
 
-.requests-page {
-  padding: 20px 24px 32px;
-}
+// No padding of its own: the admin layout frames every page alike.
 
 .page-head {
   display: flex;
@@ -27,42 +28,31 @@
   line-height: 1.5;
 }
 
+// The page's notes are the house callout (_mixins.scss): neutral while
+// loading, amber for a deployment without the endpoint, red for a failure.
 .state-note {
-  display: flex;
-  gap: 9px;
-  align-items: flex-start;
-  padding: 12px 14px;
-  border: 1px solid var(--border, #e2e2e6);
-  border-radius: 8px;
-  background: var(--surface-muted, #f4f6fa);
-  color: var(--text-secondary, #4a5568);
-  font-size: 13.5px;
-  line-height: 1.5;
-
-  app-icon {
-    flex-shrink: 0;
-    margin-top: 1px;
-    color: #8b8f9b;
-  }
+  @include ui.callout;
+  @include ui.callout-tone(neutral);
 
   &.warn {
-    background: #fff8e6;
-    border-color: #f0d999;
-    color: #7a5b00;
-
-    app-icon {
-      color: #b8860b;
-    }
+    @include ui.callout-tone(warning);
   }
 
   &.error {
-    background: #fdecec;
-    border-color: #f0c2c2;
-    color: #8a2020;
+    @include ui.callout-tone(danger);
+  }
+}
 
-    app-icon {
-      color: #a52222;
-    }
+// Nobody waiting: the house empty state, on a card like the requests.
+.empty-state {
+  @include ui.empty-state;
+  border: 1px solid $color-border;
+  border-radius: 12px;
+  background: $color-surface;
+
+  > app-icon {
+    background: ui.tone(success, bg);
+    color: ui.tone(success, text);
   }
 }
 
@@ -300,99 +290,31 @@
   }
 }
 
-// This page used `.btn-primary`/`.btn-secondary` throughout its template —
-// on Refresh, Cancel, Reject, and every approve/reject action in the
-// decision panel — but neither class was ever actually defined here, so
-// every one of those rendered as a bare, unstyled browser button. Matched
-// to the `.btn-primary`/`.btn-outline` pair the rest of the app already
-// uses (see applications.scss), so this page stops being the one place
-// buttons look like nothing was applied at all.
+// This page does not import _data-table.scss, so it builds the house buttons
+// from the shared mixins: primary, secondary, and an outlined Reject.
+.btn-primary,
+.btn-secondary,
+.btn-danger {
+  @include ui.btn-base;
+}
+
 .btn-primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  border-radius: 0.5rem;
-  padding: 0.55rem 1rem;
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 700;
-  cursor: pointer;
-  background: #2563eb;
-  border: 1px solid #2563eb;
-  color: #fff;
-  transition:
-    background 0.2s ease,
-    transform 0.15s ease;
-
-  &:hover {
-    background: #1d4ed8;
-  }
-
-  &:active {
-    transform: scale(0.96);
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: default;
-    transform: none;
-  }
+  @include ui.btn-primary;
 }
 
 .btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  border-radius: 0.5rem;
-  padding: 0.55rem 0.9rem;
-  font: inherit;
-  font-size: 0.83rem;
-  font-weight: 700;
-  cursor: pointer;
-  background: #fff;
-  border: 1px solid #e2e2e6;
-  color: #454a58;
-  transition:
-    background 0.2s ease,
-    color 0.2s ease,
-    border-color 0.2s ease;
-
-  &:hover {
-    border-color: #2563eb;
-    color: #2563eb;
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: default;
-  }
+  @include ui.btn-secondary;
 }
 
 .btn-danger {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.55rem 0.9rem;
-  border: 1px solid #d94b4b;
-  border-radius: 0.5rem;
-  background: #fff;
-  color: #a52222;
-  font: inherit;
-  font-size: 0.83rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    background 0.2s ease,
-    border-color 0.2s ease;
+  @include ui.btn-danger-outline;
+}
 
-  &:hover {
-    background: #fdecec;
-    border-color: #a52222;
-  }
-
+.btn-primary,
+.btn-secondary,
+.btn-danger {
   &:disabled {
-    opacity: 0.6;
-    cursor: default;
+    @include ui.btn-disabled;
   }
 }
 

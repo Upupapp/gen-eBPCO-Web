@@ -27,7 +27,7 @@ import { Icon } from '../icon/icon';
   template: `
     @if (capabilities.isViewOnly()) {
       <div class="view-only-notice" role="note">
-        <app-icon name="info" [size]="16" />
+        <app-icon name="info" [size]="18" />
         <span>{{ capabilities.viewOnlyReason() }}</span>
       </div>
     }

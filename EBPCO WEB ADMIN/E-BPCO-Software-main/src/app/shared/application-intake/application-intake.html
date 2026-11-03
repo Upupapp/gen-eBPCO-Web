@@ -23,8 +23,14 @@
           [attr.aria-selected]="stepIndex() === i"
           (click)="goToStep(i)"
         >
-          <span class="step-num">{{ i + 1 }}</span>
-          {{ step.label }}
+          <span class="step-num" aria-hidden="true">
+            @if (stepIndex() > i) {
+              <app-icon name="check" [size]="13" />
+            } @else {
+              {{ i + 1 }}
+            }
+          </span>
+          <span class="step-label">{{ step.label }}</span>
         </button>
       }
     </div>

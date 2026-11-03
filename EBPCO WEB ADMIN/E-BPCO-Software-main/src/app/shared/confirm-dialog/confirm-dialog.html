@@ -1,10 +1,22 @@
 <div class="modal-backdrop" (click)="cancelled.emit()">
-  <div class="modal-box" (click)="$event.stopPropagation()" role="alertdialog" aria-modal="true">
+  <div class="modal-box confirm-box" (click)="$event.stopPropagation()" role="alertdialog" aria-modal="true">
     <button type="button" class="modal-close" aria-label="Close" (click)="cancelled.emit()">&#10005;</button>
-    <h2>{{ title() }}</h2>
-    @if (message()) {
-      <p>{{ message() }}</p>
-    }
+    <div class="confirm-head">
+      <span
+        class="confirm-icon"
+        [class.danger]="tone() === 'danger'"
+        [class.archive]="tone() === 'archive'"
+        aria-hidden="true"
+      >
+        <app-icon [name]="icon()" [size]="20" />
+      </span>
+      <div class="confirm-text">
+        <h2>{{ title() }}</h2>
+        @if (message()) {
+          <p>{{ message() }}</p>
+        }
+      </div>
+    </div>
 
     @if (reasonLabel(); as label) {
       <label class="modal-reason-label" for="confirm-reason">{{ label }}</label>
@@ -18,11 +30,17 @@
         (ngModelChange)="touched.set(false)"
       ></textarea>
       @if (touched() && valueCheck() !== null && valueProblem(); as problem) {
-        <p class="modal-reason-error" role="alert">{{ problem }}</p>
+        <p class="modal-reason-error" role="alert">
+          <app-icon name="alert-circle" [size]="14" />
+          <span>{{ problem }}</span>
+        </p>
       } @else if (touched() && valueCheck() === null && reasonTooShort()) {
         <p class="modal-reason-error" role="alert">
-          Please give a reason. It is stored with the record and is what anyone
-          reading this later will have.
+          <app-icon name="alert-circle" [size]="14" />
+          <span>
+            Please give a reason. It is stored with the record and is what anyone
+            reading this later will have.
+          </span>
         </p>
       }
     }

@@ -219,9 +219,9 @@
                   </div>
                 </div>
               </td>
-              <td>{{ row.location }}</td>
+              <td><span class="cell-truncate" [attr.title]="row.location || null">{{ row.location }}</span></td>
               <td>{{ row.type }}</td>
-              <td>{{ row.dateSubmitted }}</td>
+              <td class="date">{{ row.dateSubmitted }}</td>
               <!-- Who the application is waiting on — the server's own answer
                    (officer positions), with the position beneath the name. -->
               <td>
@@ -250,7 +250,7 @@
                   lifecycleStatus directly instead of touching that shared type.
                 -->
                 @if (row.lifecycleStatus === 'Draft') {
-                  <span class="status-pill info">Draft</span>
+                  <span class="status-pill neutral">Draft</span>
                 } @else {
                   <span class="status-pill" [class]="pillClass(row)">{{
                     pillLabel(row)
@@ -331,6 +331,10 @@
     <span>Loading the record…</span>
   </div>
 } @else if (view() === 'detail' && selectedDetail(); as detail) {
+  <button type="button" class="btn-back" (click)="goBack()">
+    <app-icon name="arrow-left" [size]="16" />
+    Back to {{ history.previousLabel('Applications') }}
+  </button>
   <div class="detail-head">
     <div class="detail-title">
       <h1>{{ editing() ? 'Edit Application' : 'Application Details' }}</h1>
@@ -389,7 +393,6 @@
           Edit
         </button>
       }
-      <button type="button" class="btn-primary" (click)="goBack()">Back to {{ history.previousLabel('Applications') }}</button>
       <div class="menu-wrap">
         <button
           type="button"
@@ -547,42 +550,42 @@
           <!-- Migration 067: whether this is a private individual's property or a business's. -->
           @if (detail.applyingAs) {
             <div>
-              <dt>Applying as :</dt>
+              <dt>Applying as</dt>
               <dd>{{ detail.applyingAs }}</dd>
             </div>
           }
           @if (detail.propertyOwner) {
             <div>
-              <dt>Property owner :</dt>
+              <dt>Property owner</dt>
               <dd>{{ detail.propertyOwner }}</dd>
             </div>
           }
           <!-- A residential application has no business: "Applying as" above says so. -->
           @if (detail.row.applyingAs !== 'residential') {
             <div>
-              <dt>Business / Project :</dt>
+              <dt>Business / Project</dt>
               <dd>{{ detail.businessLabel }}</dd>
             </div>
           }
           <div>
-            <dt>City/Municipality :</dt>
+            <dt>City/Municipality</dt>
             <dd>{{ detail.applicantAddress.city ?? 'Not on file' }}</dd>
           </div>
           <div>
-            <dt>Region :</dt>
+            <dt>Region</dt>
             <dd>{{ detail.region }}</dd>
           </div>
           <div>
-            <dt>Type :</dt>
+            <dt>Type</dt>
             <dd>{{ detail.row.type }}</dd>
           </div>
           <!-- Migration 070: picked up at the office, or delivered by courier. -->
           <div>
-            <dt>Receive by :</dt>
+            <dt>Receive by</dt>
             <dd id="application-receive-by">{{ receiveByText() }}</dd>
           </div>
           <div>
-            <dt>Email :</dt>
+            <dt>Email</dt>
             <dd>
               {{ detail.email }}
               <!--
@@ -615,7 +618,7 @@
               provider, so a mobile "Verified" badge here was never backed
               by anything a citizen could have actually done.
             -->
-            <dt>Phone :</dt>
+            <dt>Phone</dt>
             <dd>{{ detail.phone }}</dd>
           </div>
           <!--
@@ -624,12 +627,12 @@
             2026-10-03). The project's own location sits below it.
           -->
           <div>
-            <dt>Applicant's barangay :</dt>
+            <dt>Applicant's barangay</dt>
             <dd>{{ detail.barangay }}</dd>
           </div>
           @if (detail.row.location) {
             <div>
-              <dt>Project location :</dt>
+              <dt>Project location</dt>
               <dd>{{ detail.row.location }}</dd>
             </div>
           }
@@ -654,10 +657,10 @@
     </div>
 
     <div class="detail-main">
-      <div class="tab-row">
+      <div class="tab-nav">
         <button
           type="button"
-          class="tab-pill"
+          class="tab-btn"
           [class.active]="detailTab() === 'timeline'"
           (click)="selectDetailTab('timeline')"
         >
@@ -665,7 +668,7 @@
         </button>
         <button
           type="button"
-          class="tab-pill"
+          class="tab-btn"
           [class.active]="detailTab() === 'documents'"
           (click)="selectDetailTab('documents')"
         >
@@ -673,7 +676,7 @@
         </button>
         <button
           type="button"
-          class="tab-pill"
+          class="tab-btn"
           [class.active]="detailTab() === 'permit'"
           (click)="selectDetailTab('permit')"
         >
@@ -681,7 +684,7 @@
         </button>
         <button
           type="button"
-          class="tab-pill"
+          class="tab-btn"
           [class.active]="detailTab() === 'comments'"
           (click)="selectDetailTab('comments')"
         >
@@ -694,28 +697,37 @@
           @case ('timeline') {
             <h2>Activity Summary</h2>
             <p class="summary-line">
-              This Application Is Currently At
+              This application is currently at
               <strong>{{ offSequenceStatus() ?? detail.row.lifecycleStatus }}</strong>
             </p>
 
             <h3>Lifecycle Progress</h3>
             <ol class="lifecycle-stepper">
-              @for (step of lifecycleStepper(); track step.status) {
+              @for (step of lifecycleStepper(); track step.status; let i = $index) {
                 <li
                   [class.is-past]="step.isPast"
                   [class.is-current]="step.isCurrent"
+                  [attr.aria-current]="step.isCurrent ? 'step' : null"
                 >
+                  <span class="step-dot" aria-hidden="true">
+                    @if (step.isPast) {
+                      <app-icon name="check" [size]="12" />
+                    } @else {
+                      {{ i + 1 }}
+                    }
+                  </span>
                   {{ step.status }}
                 </li>
               }
             </ol>
             @if (offSequenceStatus(); as off) {
               <p class="off-sequence-note">
-                Off the standard happy path — currently <strong>{{ off }}</strong>.
+                <app-icon name="alert-triangle" [size]="18" />
+                <span>Off the standard happy path — currently <strong>{{ off }}</strong>.</span>
               </p>
             }
 
-            <h3>Quick Information :</h3>
+            <h3>Quick information</h3>
             <div class="quick-info">
               <ul>
                 <li>
@@ -1270,6 +1282,10 @@
     </div>
   </div>
 } @else if (view() === 'info' && selectedDetail(); as detail) {
+  <button type="button" class="btn-back" (click)="backFromInfo()">
+    <app-icon name="arrow-left" [size]="16" />
+    Back
+  </button>
   <div class="detail-head">
     <div class="detail-title">
       <h1>{{ editing() ? 'Edit Application' : 'Application Details' }}</h1>
@@ -1277,10 +1293,9 @@
     </div>
     <div class="header-actions">
       <button type="button" class="btn-outline" (click)="exportDetail()">
-        <app-icon name="download" [size]="15" />
+        <app-icon name="download" [size]="16" />
         Export
       </button>
-      <button type="button" class="btn-primary" (click)="backFromInfo()">Back</button>
       <div class="menu-wrap">
         <button
           type="button"
@@ -1562,7 +1577,10 @@
       This application ID doesn't match any record. It may have been removed, or the link may be out
       of date.
     </p>
-    <button type="button" class="btn-primary" (click)="goBack()">Back to {{ history.previousLabel('Applications') }}</button>
+    <button type="button" class="btn-outline" (click)="goBack()">
+      <app-icon name="arrow-left" [size]="16" />
+      Back to {{ history.previousLabel('Applications') }}
+    </button>
   </div>
 }
 

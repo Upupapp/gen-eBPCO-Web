@@ -2,93 +2,59 @@
 // screen that shows an imported record or a match uses, so "Imported · before
 // eBPCO", "Linked to account" and a match's strength read the same everywhere.
 @use 'tokens' as *;
+@use 'mixins' as ui;
 
+// The house chip (_mixins.scss), violet: a record from before eBPCO.
 .imported-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.2rem 0.6rem;
-  border-radius: $radius-pill;
-  background: $color-violet-bg-soft;
-  border: 1px solid $color-violet-bg;
-  color: $color-violet;
-  font-size: 0.72rem;
-  font-weight: 700;
-  white-space: nowrap;
+  @include ui.chip-shape;
+  @include ui.chip-tone(violet);
 }
 
+// The house chip (24px, 0 10px, 12px/600) in the house tones.
 .chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.2rem 0.6rem;
-  border-radius: $radius-pill;
-  font-size: 0.72rem;
-  font-weight: 700;
-  white-space: nowrap;
-  background: $color-bg-muted;
-  color: $color-ink-500;
+  @include ui.chip-shape;
 
   &.linked,
   &.strong,
   &.yes {
-    background: $color-success-bg;
-    color: $color-success;
+    @include ui.chip-tone(success);
   }
 
   &.possible,
   &.pending {
-    background: $color-warning-bg;
-    color: $color-warning;
+    @include ui.chip-tone(warning);
   }
 
   &.no,
   &.rejected {
-    background: $color-danger-bg;
-    color: $color-danger;
+    @include ui.chip-tone(danger);
   }
 
   &.info {
-    background: $color-info-bg-soft;
-    color: $color-info-700;
+    @include ui.chip-tone(info);
   }
 }
 
+// The house callout (_mixins.scss): info by default; body text stays ink,
+// only the icon takes the tone.
 .records-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.55rem;
-  padding: 0.65rem 0.85rem;
-  border-radius: $radius-md;
-  font-size: 0.83rem;
-  line-height: 1.45;
-  background: $color-info-bg-soft;
-  color: $color-info-700;
-  margin: 0 0 1rem;
+  @include ui.callout;
 
   &.warning {
-    background: $color-warning-bg-soft;
-    color: $color-warning;
+    @include ui.callout-tone(warning);
   }
 
   &.error {
-    background: $color-danger-bg-soft;
-    color: $color-danger;
+    @include ui.callout-tone(danger);
   }
 
   &.success {
-    background: $color-success-bg-soft;
-    color: $color-success-strong;
-  }
-
-  app-icon {
-    flex-shrink: 0;
-    margin-top: 0.1rem;
+    @include ui.callout-tone(success);
   }
 }
 
 .records-muted {
-  color: $color-ink-300;
+  color: $color-ink-400;
   font-size: 0.82rem;
   margin: 0;
 }
@@ -173,7 +139,7 @@
   p {
     margin: 0.25rem 0 0;
     font-size: 0.82rem;
-    color: $color-ink-300;
+    color: $color-ink-400;
   }
 }
 
@@ -196,7 +162,7 @@
   background: none;
   border: none;
   font-size: 1.1rem;
-  color: $color-ink-050;
+  color: $color-ink-400;
   cursor: pointer;
   padding: 0.2rem 0.35rem;
 
@@ -247,11 +213,11 @@
 
   th {
     text-align: left;
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.03em;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: $color-ink-050;
+    color: $color-ink-400;
     padding: 0.5rem 0.6rem;
     border-bottom: 1px solid $color-border;
     white-space: nowrap;

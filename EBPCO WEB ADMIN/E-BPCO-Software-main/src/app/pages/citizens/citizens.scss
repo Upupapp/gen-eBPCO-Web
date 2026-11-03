@@ -3,6 +3,7 @@
 @use '../../shared/styles/detail-view';
 @use '../../shared/styles/menu-popover';
 @use '../../shared/styles/modal';
+@use '../../shared/styles/mixins' as ui;
 @use '../../shared/styles/tokens' as *;
 
 :host {
@@ -12,18 +13,11 @@
 // Same visual treatment as `queue-load-notice.scss` (not reused directly:
 // that component reads `ApplicationStore`, which this page deliberately
 // never injects — see citizens.ts's own module comment).
+// The house callout (_mixins.scss), warning: the register could not be read.
 .load-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.6rem;
+  @include ui.callout;
+  @include ui.callout-tone(warning);
   margin: 0 0 1.25rem;
-  padding: 0.7rem 0.9rem;
-  border-radius: $radius-md;
-  background: rgba(217, 119, 6, 0.08);
-  color: #b45309;
-  font-size: 0.82rem;
-  font-weight: 600;
-  line-height: 1.4;
 }
 
 .card {
@@ -100,24 +94,6 @@
     width: 100%;
     justify-content: center;
   }
-}
-
-.btn-outline.danger {
-  border-color: $color-danger;
-  color: $color-danger;
-
-  &:hover {
-    background: $color-danger-bg-soft;
-    border-color: $color-danger;
-    color: $color-danger;
-  }
-}
-
-.btn-outline:disabled,
-.btn-primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none;
 }
 
 // ── Forms (Correct a Detail, Erase) ──────────────────────────────────────

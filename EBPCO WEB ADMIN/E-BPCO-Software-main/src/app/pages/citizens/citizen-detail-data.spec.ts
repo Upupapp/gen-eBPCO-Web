@@ -4,9 +4,10 @@ import {
 } from './citizen-detail-data';
 
 describe('statusPillClass', () => {
-  it('maps the API\'s "active"/"disabled" onto the pill\'s own "active"/"inactive" vocabulary', () => {
+  it('maps the API\'s "active"/"disabled" onto the house tone map: Active green, Disabled red, Erased neutral', () => {
     expect(statusPillClass('active')).toBe('active');
-    expect(statusPillClass('disabled')).toBe('inactive');
+    expect(statusPillClass('disabled')).toBe('disabled');
+    expect(statusPillClass('disabled', true)).toBe('neutral');
   });
 });
 

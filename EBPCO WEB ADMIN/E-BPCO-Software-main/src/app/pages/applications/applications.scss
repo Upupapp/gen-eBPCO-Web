@@ -3,6 +3,8 @@
 @use '../../shared/styles/modal';
 @use '../../shared/styles/menu-popover';
 @use '../../shared/styles/record-banner';
+@use '../../shared/styles/tabs';
+@use '../../shared/styles/mixins' as ui;
 @use '../../shared/styles/tokens' as *;
 
 // The shared `.kpi-grid > app-kpi-card` rule (`_kpi-grid.scss`) sizes each
@@ -156,18 +158,11 @@ h3 {
   }
 }
 
+// The reference, which an applicant quotes and an officer searches. The
+// internal id under it (`.id-reference`) is hidden in a list by
+// _data-table.scss: the detail shows it.
 .id-cell {
   font-weight: 700;
-}
-
-// The internal id, under the permit reference. The reference is what an
-// applicant quotes and an officer searches, so it leads; the id is what the
-// URL uses.
-.id-reference {
-  display: block;
-  font-size: 0.76rem;
-  font-weight: 500;
-  color: $color-ink-300;
 }
 
 // Applicant (a person) and Business/Project (the permit's real owner —
@@ -208,55 +203,7 @@ h3 {
   max-width: 220px;
 }
 
-/* Buttons */
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  border-radius: 0.5rem;
-  padding: 0.55rem 1rem;
-  font-size: 0.85rem;
-  font-weight: 700;
-  cursor: pointer;
-  background: #2563eb;
-  border: 1px solid #2563eb;
-  color: #fff;
-  transition:
-    background 0.2s ease,
-    transform 0.15s ease;
-
-  &:hover {
-    background: #1d4ed8;
-  }
-
-  &:active {
-    transform: scale(0.96);
-  }
-}
-
-.btn-outline {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  border-radius: 0.5rem;
-  padding: 0.55rem 0.9rem;
-  font-size: 0.83rem;
-  font-weight: 700;
-  cursor: pointer;
-  background: #fff;
-  border: 1px solid #e2e2e6;
-  color: #454a58;
-  transition:
-    background 0.2s ease,
-    color 0.2s ease,
-    border-color 0.2s ease;
-
-  &:hover {
-    border-color: #2563eb;
-    color: #2563eb;
-  }
-}
-
+/* Buttons: .btn-primary / .btn-outline come from _data-table.scss. */
 .icon-btn.more {
   width: 38px;
   height: 38px;
@@ -478,22 +425,26 @@ h3 {
   flex-direction: column;
   gap: 0.6rem;
 
+  // Key–value (DESIGN-SPEC): a quiet 12px label, a strong value.
   div {
     display: flex;
+    align-items: baseline;
     justify-content: space-between;
-    gap: 0.5rem;
+    gap: 0.75rem;
     font-size: 0.85rem;
   }
 
   dt {
-    font-weight: 700;
-    color: #1f2430;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: $color-ink-400;
     white-space: nowrap;
   }
 
   dd {
     margin: 0;
-    color: #8b8f9b;
+    font-weight: 600;
+    color: $color-ink-900;
     text-align: right;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -524,37 +475,19 @@ h3 {
 
     span {
       font-size: 0.75rem;
-      color: #8b8f9b;
+      color: $color-ink-400;
     }
   }
 }
 
+// Opens the full record: a secondary button across the card (house style),
+// not a second blue primary beside the page's own actions.
 .app-info-btn {
+  @include ui.btn-base;
+  @include ui.btn-secondary;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
   width: calc(100% - 2rem);
   margin: 1rem;
-  border: none;
-  border-radius: 0.5rem;
-  padding: 0.75rem;
-  font-size: 0.88rem;
-  font-weight: 700;
-  background: #2563eb;
-  color: #fff;
-  cursor: pointer;
-  transition:
-    background 0.2s ease,
-    transform 0.15s ease;
-
-  &:hover {
-    background: #1d4ed8;
-  }
-
-  &:active {
-    transform: scale(0.97);
-  }
 }
 
 /* Tabs */
@@ -565,41 +498,10 @@ h3 {
   min-width: 0;
 }
 
-.tab-row {
-  display: flex;
-  gap: 0.75rem;
-}
-
-.tab-pill {
-  flex: 1;
-  border: none;
-  border-radius: 0.5rem;
-  padding: 0.85rem;
-  font-size: 0.95rem;
-  font-weight: 700;
-  background: #fff;
-  border: 1px solid #eeeef2;
-  color: #1f2430;
-  cursor: pointer;
-  transition:
-    background 0.2s ease,
-    color 0.2s ease,
-    transform 0.15s ease;
-
-  &:hover {
-    border-color: #2563eb;
-    color: #2563eb;
-  }
-
-  &.active {
-    background: #2563eb;
-    border-color: #2563eb;
-    color: #fff;
-  }
-
-  &:active {
-    transform: scale(0.98);
-  }
+// The record's tabs: the shared underline tabs (_tabs.scss); `.detail-main`'s
+// own gap already spaces them from the card below.
+.detail-main > .tab-nav {
+  margin-bottom: 0;
 }
 
 .tab-content {
@@ -705,45 +607,65 @@ h3 {
   padding: 0;
   list-style: none;
 
+  // The house stepper's marks (DESIGN-SPEC "Stepper", as _kit.scss draws
+  // them), on a list that wraps because it has fifteen steps: done = a green
+  // circle with a check, current = a brand circle with a soft brand ring and
+  // the label in bold, upcoming = a plain numbered circle.
   li {
-    padding: 0.3rem 0.7rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px 3px 3px;
     border-radius: $radius-pill;
-    // Upcoming steps: a real (if muted) fill, not a near-white background —
-    // was $color-bg-subtle (#fafafc) with $color-ink-300 text on top, which
-    // read as barely-there outlined pills rather than a solid stepper.
-    border: 1px solid $color-border-strong;
-    background: $color-border-strong;
-    color: $color-ink-500;
-    font-size: 0.76rem;
-    font-weight: 700;
+    border: 1px solid $color-border;
+    background: $color-surface;
+    color: $color-ink-400;
+    font-size: 0.75rem;
+    font-weight: 600;
     white-space: nowrap;
 
-    // Past and current steps: solid saturated fills with white text, the
-    // same treatment this codebase already uses for a genuinely solid pill
-    // elsewhere (shared/filter-panel/filter-panel.scss's `.filter-badge`)
-    // — not another pastel tint. This is what "not solid" was reporting.
     &.is-past {
-      background: $color-success;
-      border-color: $color-success;
-      color: $color-surface;
+      color: $color-ink-600;
     }
 
     &.is-current {
-      background: $color-brand-600;
-      border-color: $color-brand-600;
-      color: $color-surface;
+      border-color: $color-brand-border;
+      color: $color-ink-900;
+      font-weight: 700;
     }
+  }
+
+  .step-dot {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1.5px solid $color-border-strong;
+    background: $color-surface;
+    color: $color-ink-400;
+    font-size: 0.66rem;
+    font-weight: 700;
+  }
+
+  li.is-past .step-dot {
+    border-color: $color-success-700;
+    background: $color-success-700;
+    color: $color-surface;
+  }
+
+  li.is-current .step-dot {
+    border-color: $color-brand-600;
+    background: $color-brand-600;
+    color: $color-surface;
+    box-shadow: 0 0 0 3px $color-brand-100;
   }
 }
 
 .off-sequence-note {
+  @include ui.callout;
+  @include ui.callout-tone(warning);
   margin: 0 0 0.75rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: $radius-sm;
-  background: $color-warning-bg-soft;
-  color: $color-warning;
-  font-size: 0.82rem;
-  font-weight: 600;
 }
 
 .strong-cell {
@@ -984,17 +906,10 @@ tr.missing-row {
 }
 
 .resubmit-btn {
+  @include ui.btn-base;
+  @include ui.btn-sm;
+  @include ui.btn-secondary;
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  border: none;
-  border-radius: 1rem;
-  padding: 0.45rem 1.1rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  background: $color-info-bg;
-  color: $color-info;
-  cursor: pointer;
 
   input[type='file'] {
     position: absolute;
@@ -1002,11 +917,6 @@ tr.missing-row {
     opacity: 0;
     cursor: pointer;
   }
-}
-
-.preview-btn.danger-text {
-  background: $color-danger-bg;
-  color: $color-danger;
 }
 
 .permit-result-panel {
@@ -1146,33 +1056,18 @@ tr.missing-row {
   color: $color-success;
 }
 
+// A document row's actions: small secondary buttons (house style).
 .preview-btn {
-  border: none;
-  border-radius: 1rem;
-  padding: 0.45rem 1.1rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  background: #2563eb;
-  color: #fff;
-  cursor: pointer;
-  transition:
-    background 0.2s ease,
-    transform 0.15s ease;
+  @include ui.btn-base;
+  @include ui.btn-sm;
+  @include ui.btn-secondary;
 
-  &:hover {
-    background: #1d4ed8;
+  &.danger-text {
+    @include ui.btn-danger-outline;
   }
 
-  &:active {
-    transform: scale(0.95);
-  }
-
-  &:disabled,
-  &:disabled:hover {
-    background: #e5e7eb;
-    color: #6b7280;
-    cursor: not-allowed;
-    transform: none;
+  &:disabled {
+    @include ui.btn-disabled;
   }
 }
 
@@ -1205,15 +1100,19 @@ tr.missing-row {
 
 .send-btn {
   border: none;
-  background: #2563eb;
-  color: #fff;
+  background: $color-brand-600;
+  color: $color-surface;
   font-weight: 700;
   padding: 0.85rem 1.5rem;
   cursor: pointer;
   transition: background 0.2s ease;
 
-  &:hover {
-    background: #1d4ed8;
+  &:hover:not(:disabled) {
+    background: $color-brand-700;
+  }
+
+  &:disabled {
+    @include ui.btn-disabled;
   }
 }
 
@@ -1716,17 +1615,6 @@ tr.missing-row {
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-
-.status-pill.for-review {
-  background: #fef3c7;
-  color: #b45309;
-}
-.status-pill.reject,
-.status-pill.missing,
-.status-pill.return {
-  background: #fdeceb;
-  color: #991b1b;
 }
 
 .review-heading {
@@ -2302,16 +2190,6 @@ tr.missing-row {
 
     &:last-child {
       margin-left: 0;
-    }
-  }
-
-  .btn-outline.danger {
-    border-color: $color-danger;
-    color: $color-danger;
-
-    &:hover {
-      background: $color-danger;
-      color: $color-surface;
     }
   }
 }

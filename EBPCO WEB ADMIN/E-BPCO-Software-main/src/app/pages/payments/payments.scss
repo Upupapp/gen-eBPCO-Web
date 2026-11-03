@@ -250,53 +250,16 @@ h3 {
   color: $color-ink-300;
 }
 
-// ---- Status pills for the payment-workflow vocabulary ------------------------
-// `.status-pill`'s base shape (padding/radius/font) comes from
-// shared/styles/_data-table.scss — this only adds the tone mapping for
-// values that vocabulary doesn't already know about, plus the `.small`
-// secondary-badge size used for a line item's verification status.
-
-.status-pill {
-  white-space: nowrap;
-
-  &.draft,
-  &.for-approval {
-    background: $color-info-bg;
-    color: $color-info;
-  }
-  &.issued,
-  &.conditional {
-    background: $color-info-bg-soft;
-    color: $color-info-700;
-  }
-  &.partially-paid {
-    background: $color-warning-bg;
-    color: $color-warning;
-  }
-  &.superseded,
-  &.voided,
-  &.not-applicable {
-    background: $color-bg-muted;
-    color: $color-ink-300;
-  }
-  &.required,
-  &.national-law-verified,
-  &.local-charter-verified {
-    background: $color-success-bg;
-    color: $color-success;
-  }
-  &.pending-lgu-validation,
-  &.sample-reference-only,
-  &.pending-castilla-verification {
-    background: $color-warning-bg;
-    color: $color-warning;
-  }
-
-  &.small {
-    padding: 0.15rem 0.5rem;
-    font-size: 0.66rem;
-    margin-left: 0.4rem;
-  }
+// ---- Status pills ----------------------------------------------------------
+// Shape and tone come from the shared `.status-pill` (the house status → tone
+// map in _mixins.scss covers this vocabulary too: Draft and Superseded
+// neutral, For Approval in progress, Issued and Partially Paid waiting,
+// verified fee sources green). Only the `.small` secondary badge size is local.
+.status-pill.small {
+  min-height: 20px;
+  padding: 0 8px;
+  font-size: 0.6875rem;
+  margin-left: 0.4rem;
 }
 
 .line-excluded {
@@ -395,19 +358,6 @@ h3 {
   // made the two visibly disagree.
   th:last-child {
     text-align: left;
-  }
-
-  // `.txn-actions-cell` (shared with the Assessments/Transactions list
-  // tables) sets `display: flex` on the <td> itself — fine for those two
-  // tables, whose actions never grow past ~1 line, but here the "More
-  // actions" menu can make this ONE row visibly tall while every sibling
-  // cell stays single-line, and `vertical-align` has no effect on a flex
-  // box. Restoring the plain table-cell display lets `vertical-align:
-  // middle` (above) actually center this cell's content against the rest
-  // of the row — the inner `.txn-actions` div is still its own flex
-  // container, so the buttons themselves keep their row/wrap/gap layout.
-  .txn-actions-cell {
-    display: table-cell;
   }
 }
 

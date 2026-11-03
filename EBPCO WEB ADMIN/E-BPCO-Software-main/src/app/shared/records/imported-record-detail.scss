@@ -144,12 +144,3 @@
   margin-top: 1rem;
 }
 
-.btn-outline.danger {
-  border-color: #f3c2c2;
-  color: $color-danger;
-
-  &:hover:not(:disabled) {
-    background: $color-danger-bg-soft;
-    border-color: $color-danger;
-  }
-}

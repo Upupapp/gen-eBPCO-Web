@@ -1,10 +1,13 @@
 @if (mark(); as m) {
+  <button type="button" class="btn-back" (click)="back.emit()">
+    <app-icon name="arrow-left" [size]="16" />
+    {{ backLabel() }}
+  </button>
   <div class="detail-head">
     <div class="detail-title">
       <h1>Record before eBPCO</h1>
       <app-imported-badge [reference]="m.permitNumber" [importRef]="m.importRef" />
     </div>
-    <button type="button" class="btn-primary" (click)="back.emit()">{{ backLabel() }}</button>
   </div>
 
   <section class="imported-banner" aria-labelledby="imported-banner-title">

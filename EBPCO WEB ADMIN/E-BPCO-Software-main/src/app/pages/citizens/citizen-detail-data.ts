@@ -10,14 +10,14 @@
 import { AccountVerificationStatus, CitizenAuditEntry, RegisteredAs } from '../../core/api/staff-citizens.api';
 
 /**
- * `_data-table.scss`'s `.status-pill` recognises `active`/`inactive`
- * (among others) as its two-tone vocabulary — not `active`/`disabled`,
- * which is the API's own wire value. Kept as a one-line map rather than
- * changing the CSS (which several other screens' pills already rely on)
- * or the API (`'disabled'` is the honest word for what the column means).
+ * The `.status-pill` tone for the account, by the house status → tone map
+ * (shared/styles/_mixins.scss): Active green, Disabled red — the same red as a
+ * disabled staff account — and an erased account neutral, because nothing is
+ * wrong with it and nothing can be done to it.
  */
-export function statusPillClass(status: 'active' | 'disabled'): 'active' | 'inactive' {
-  return status === 'active' ? 'active' : 'inactive';
+export function statusPillClass(status: 'active' | 'disabled', erased = false): 'active' | 'disabled' | 'neutral' {
+  if (erased) return 'neutral';
+  return status === 'active' ? 'active' : 'disabled';
 }
 
 /**
@@ -79,33 +79,14 @@ export function formatTimestamp(iso: string): string {
 }
 
 /**
- * The shared `.status-pill` tone for an application's raw lifecycle status —
- * green once approved, red when refused or sent back, blue on arrival, amber
- * while it is being worked on, grey for a draft or one the citizen withdrew
- * (the same grey "Cancelled" the citizen sees in their own portal).
+ * The shared `.status-pill` class for an application's raw lifecycle status:
+ * the status itself, slugified ("Revision Required" → `revision-required`).
+ * The house status → tone map (shared/styles/_mixins.scss) colours it, so an
+ * application's status is the same colour here as in Applications, Permit
+ * Release and the citizen's own portal.
  */
 export function lifecyclePillClass(status: string): string {
-  switch (status) {
-    case 'Approved':
-    case 'Permit Generated':
-    case 'Ready for Release':
-    case 'Out for Delivery':
-    case 'Released':
-    case 'Completed':
-      return 'approved';
-    case 'Rejected':
-    case 'Revision Required':
-      return 'rejected';
-    case 'Submitted':
-    case 'Received':
-      return 'info';
-    case 'Draft':
-    case 'Cancelled':
-    case 'Expired':
-      return 'neutral';
-    default:
-      return 'pending';
-  }
+  return status.toLowerCase().replace(/\s+/g, '-');
 }
 
 /** A date alone, for a column where the time of day adds noise. */

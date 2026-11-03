@@ -61,6 +61,12 @@
     padding: 0.35rem 0.4rem;
     font-size: 0.74rem;
   }
+
+  // One 38px toolbar row (house style): the buttons are 38px already.
+  .filter-select,
+  .search-box {
+    min-height: 38px;
+  }
 }
 
 .search-box {
@@ -289,16 +295,6 @@
 @media (max-width: 900px) {
   .role-grid {
     grid-template-columns: 1fr;
-  }
-}
-
-.btn-outline[disabled] {
-  opacity: 0.45;
-  cursor: not-allowed;
-
-  &:hover {
-    border-color: $color-border-strong;
-    color: $color-ink-600;
   }
 }
 
@@ -611,31 +607,6 @@
   @media (max-width: 700px) {
     flex-direction: column;
     align-items: flex-start;
-  }
-}
-
-.btn-outline.danger {
-  color: $color-danger;
-  border-color: $color-danger-bg;
-}
-
-.btn-danger {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.55rem 0.9rem;
-  border: 0;
-  border-radius: $radius-md;
-  background: $color-danger;
-  color: $color-surface;
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: filter $ease-fast;
-
-  &:hover {
-    filter: brightness(0.92);
   }
 }
 

@@ -136,53 +136,57 @@
                     row.status ?? '—'
                   }}</span>
                 </td>
-                <td>{{ row.lastActive ?? '—' }}</td>
-                <td class="actions-cell" (click)="$event.stopPropagation()">
-                  <!-- View opens the account read-only; Edit opens its form.
-                       They used to open the same screen. -->
-                  <button
-                    type="button"
-                    class="icon-btn view"
-                    [attr.aria-label]="'View ' + row.name"
-                    title="View — read-only"
-                    (click)="openDetail(row)"
-                  >
-                    <app-icon name="eye" [size]="14" />
-                  </button>
-                  @if (mayManage(row)) {
+                <td class="date">{{ row.lastActive ?? '—' }}</td>
+                <td (click)="$event.stopPropagation()">
+                  <!-- The flex row is a div inside the cell, never the <td>
+                       itself (a flex <td> breaks the row's border). -->
+                  <div class="actions-cell">
+                    <!-- View opens the account read-only; Edit opens its form.
+                         They used to open the same screen. -->
                     <button
                       type="button"
-                      class="icon-btn edit"
-                      [attr.aria-label]="'Edit ' + row.name"
-                      title="Edit — position, stages, forms and access"
-                      (click)="openEdit(row)"
+                      class="icon-btn view"
+                      [attr.aria-label]="'View ' + row.name"
+                      title="View — read-only"
+                      (click)="openDetail(row)"
                     >
-                      <app-icon name="edit" [size]="14" />
+                      <app-icon name="eye" [size]="14" />
                     </button>
-                    @if (!isSelf(row)) {
-                      @if (row.status === 'Inactive') {
-                        <button
-                          type="button"
-                          class="icon-btn"
-                          [attr.aria-label]="'Enable ' + row.name"
-                          title="Enable"
-                          (click)="requestEnable(row)"
-                        >
-                          <app-icon name="check" [size]="14" />
-                        </button>
-                      } @else {
-                        <button
-                          type="button"
-                          class="icon-btn del"
-                          [attr.aria-label]="'Disable ' + row.name"
-                          title="Disable"
-                          (click)="requestDisable(row)"
-                        >
-                          <app-icon name="slash" [size]="14" />
-                        </button>
+                    @if (mayManage(row)) {
+                      <button
+                        type="button"
+                        class="icon-btn edit"
+                        [attr.aria-label]="'Edit ' + row.name"
+                        title="Edit — position, stages, forms and access"
+                        (click)="openEdit(row)"
+                      >
+                        <app-icon name="edit" [size]="14" />
+                      </button>
+                      @if (!isSelf(row)) {
+                        @if (row.status === 'Inactive') {
+                          <button
+                            type="button"
+                            class="icon-btn"
+                            [attr.aria-label]="'Enable ' + row.name"
+                            title="Enable"
+                            (click)="requestEnable(row)"
+                          >
+                            <app-icon name="check" [size]="14" />
+                          </button>
+                        } @else {
+                          <button
+                            type="button"
+                            class="icon-btn del"
+                            [attr.aria-label]="'Disable ' + row.name"
+                            title="Disable"
+                            (click)="requestDisable(row)"
+                          >
+                            <app-icon name="slash" [size]="14" />
+                          </button>
+                        }
                       }
                     }
-                  }
+                  </div>
                 </td>
               </tr>
             } @empty {
@@ -269,6 +273,10 @@
     }
   </section>
 } @else if (view() === 'detail' && selectedUser(); as row) {
+  <button type="button" class="btn-back" (click)="backToList()">
+    <app-icon name="arrow-left" [size]="16" />
+    Back to List
+  </button>
   <div class="detail-head">
     <div class="detail-title">
       <h1>{{ row.name }}</h1>
@@ -278,11 +286,10 @@
       <span class="status-pill" [class]="(row.status ?? 'unknown').toLowerCase()">{{ row.status ?? '—' }}</span>
       @if (mayManage(row)) {
         <button type="button" class="btn-primary" (click)="openEdit(row)">
-          <app-icon name="edit" [size]="15" />
+          <app-icon name="edit" [size]="16" />
           Edit
         </button>
       }
-      <button type="button" class="btn-outline" (click)="backToList()">Back to List</button>
     </div>
   </div>
 
@@ -317,23 +324,23 @@
 
         <dl class="info-list">
           <div>
-            <dt>Email :</dt>
+            <dt>Email</dt>
             <dd>{{ row.email }}</dd>
           </div>
           <div>
-            <dt>Position :</dt>
+            <dt>Position</dt>
             <dd>{{ row.position }}</dd>
           </div>
           <div>
-            <dt>Team role :</dt>
+            <dt>Team role</dt>
             <dd>{{ row.teamRole === 'lead' ? 'Team lead' : row.teamRole === 'member' ? 'Team member' : '—' }}</dd>
           </div>
           <div>
-            <dt>Office :</dt>
+            <dt>Office</dt>
             <dd>{{ row.office ?? '—' }}</dd>
           </div>
           <div>
-            <dt>Authenticator :</dt>
+            <dt>Authenticator</dt>
             <dd>{{ row.mfaEnrolled ? 'Set up' : row.mfaRequired ? 'Required — not set up yet' : 'Not required' }}</dd>
           </div>
         </dl>
@@ -548,7 +555,7 @@
         }
 
         @case ('security') {
-          <h3>Signed-In Sessions</h3>
+          <h3>Signed-in sessions</h3>
           <p class="role-desc">
             Live sessions for this account, read from the server. Ending one signs that device out immediately.
           </p>
@@ -650,6 +657,10 @@
     </div>
   </div>
 } @else if ((view() === 'edit' && selectedUser()) || view() === 'create') {
+  <button type="button" class="btn-back" (click)="backToList()">
+    <app-icon name="arrow-left" [size]="16" />
+    Back to List
+  </button>
   <div class="detail-head">
     <div class="detail-title">
       <h1>{{ view() === 'create' ? 'Add Staff Account' : 'Edit Staff Account' }}</h1>
@@ -658,11 +669,10 @@
     <div class="header-actions">
       @if (view() === 'edit' && selectedUser(); as row) {
         <button type="button" class="btn-outline" (click)="openDetail(row)">
-          <app-icon name="eye" [size]="15" />
+          <app-icon name="eye" [size]="16" />
           View
         </button>
       }
-      <button type="button" class="btn-outline" (click)="backToList()">Back to List</button>
     </div>
   </div>
 

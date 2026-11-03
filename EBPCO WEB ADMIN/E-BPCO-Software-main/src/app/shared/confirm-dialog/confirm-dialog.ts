@@ -1,6 +1,8 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+import { Icon } from '../icon/icon';
+
 /**
  * A single reusable confirmation prompt, built on the app's existing
  * `.modal-backdrop` / `.modal-box` classes. Callers own their open/closed
@@ -18,7 +20,7 @@ import { FormsModule } from '@angular/forms';
  */
 @Component({
   selector: 'app-confirm-dialog',
-  imports: [FormsModule],
+  imports: [FormsModule, Icon],
   templateUrl: './confirm-dialog.html',
   styleUrl: './confirm-dialog.scss',
 })
@@ -48,6 +50,18 @@ export class ConfirmDialog {
 
   protected readonly reason = signal('');
   protected readonly touched = signal(false);
+
+  /** The 40px tile beside the title: a warning for a delete, a filing box for an archive. */
+  protected readonly icon = computed(() => {
+    switch (this.tone()) {
+      case 'danger':
+        return 'alert-triangle';
+      case 'archive':
+        return 'archive';
+      default:
+        return 'info';
+    }
+  });
 
   protected readonly reasonTooShort = computed(
     () => this.reason().trim().length < this.reasonMinLength(),

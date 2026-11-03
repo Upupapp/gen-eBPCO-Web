@@ -35,7 +35,7 @@ import { Icon } from '../icon/icon';
   template: `
     @if (message(); as text) {
       <div class="assigned-forms-notice" [class.warn]="capabilities.hasNoForms()" role="note">
-        <app-icon [name]="capabilities.hasNoForms() ? 'alert-triangle' : 'info'" [size]="16" />
+        <app-icon [name]="capabilities.hasNoForms() ? 'alert-triangle' : 'info'" [size]="18" />
         <span>{{ text }}</span>
       </div>
     }

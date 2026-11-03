@@ -10,14 +10,14 @@
       </p>
     </div>
     <button type="button" class="btn-secondary" (click)="reload()" [disabled]="loading()">
-      <app-icon name="refresh" [size]="14" />
+      <app-icon name="refresh" [size]="16" />
       {{ loading() ? 'Loading…' : 'Refresh' }}
     </button>
   </div>
 
   @if (notice(); as message) {
     <div class="state-note warn" role="status">
-      <app-icon name="alert-triangle" [size]="16" />
+      <app-icon name="alert-triangle" [size]="18" />
       <span>{{ message }}</span>
       <button type="button" class="notice-dismiss" (click)="dismissNotice()">Dismiss</button>
     </div>
@@ -31,7 +31,7 @@
       queue, and must not be rendered as one.
     -->
     <div class="state-note warn" role="status">
-      <app-icon name="alert-triangle" [size]="16" />
+      <app-icon name="alert-triangle" [size]="18" />
       <span>
         This deployment cannot receive access requests yet, so none can be
         listed here. Accounts must be created directly in Users &amp; Roles
@@ -40,16 +40,17 @@
     </div>
   } @else if (failure(); as message) {
     <div class="state-note error" role="alert">
-      <app-icon name="alert-triangle" [size]="16" />
+      <app-icon name="alert-triangle" [size]="18" />
       <span>
         Access requests could not be loaded, so this page is not a picture of
         who is waiting. {{ message }}
       </span>
     </div>
   } @else if (pendingCount() === 0) {
-    <div class="state-note" role="status">
-      <app-icon name="info" [size]="16" />
-      <span>No requests are waiting. The server was asked and answered.</span>
+    <div class="empty-state" role="status">
+      <app-icon name="user-check" [size]="22" />
+      <strong>No requests are waiting</strong>
+      <span>The server was asked and answered.</span>
     </div>
   } @else {
     <p class="count-line">

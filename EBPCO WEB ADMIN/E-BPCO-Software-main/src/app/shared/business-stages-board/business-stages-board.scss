@@ -1,5 +1,6 @@
 @use 'sass:color';
 @use '../styles/tokens' as *;
+@use '../styles/mixins' as ui;
 @use '../styles/modal';
 
 // A note's minimum rendered height (name + business name + ID + permit
@@ -399,26 +400,10 @@ h2 {
   color: $color-ink-300;
 }
 
+// The house chip and its one status → tone map (_mixins.scss).
 .status-pill {
-  display: inline-block;
-  padding: 0.3rem 0.75rem;
-  border-radius: $radius-pill;
-  font-size: 0.76rem;
-  font-weight: 700;
-  white-space: nowrap;
-
-  &.under-review {
-    background: $color-warning-bg;
-    color: $color-warning;
-  }
-  &.approved {
-    background: $color-success-bg;
-    color: $color-success;
-  }
-  &.rejected {
-    background: $color-danger-bg;
-    color: $color-danger;
-  }
+  @include ui.chip-shape;
+  @include ui.chip-tones;
 }
 
 .icon-btn {
@@ -936,37 +921,15 @@ $stage-colors: (
   }
 }
 
-// "Retry" and "Reset Filter" above used `.btn-outline` — the same class the
-// rest of the app styles via `shared/styles/_data-table.scss` — but this
-// component never imports that partial, so neither button had any style
-// applied at all: bare browser-default buttons. Matched to that shared
-// definition exactly, rather than importing the whole (table-specific)
-// partial for two buttons.
+// "Retry" and "Reset Filter" above use `.btn-outline`. This component does
+// not import the (table-specific) _data-table.scss for two buttons, so it
+// builds the same secondary button from the shared mixins.
 .btn-outline {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  border-radius: $radius-md;
-  padding: 0.55rem 0.9rem;
-  font-size: 0.83rem;
-  font-weight: 700;
-  cursor: pointer;
-  background: $color-surface;
-  border: 1px solid $color-border-strong;
-  color: $color-ink-600;
-  transition:
-    transform $ease-fast,
-    background $ease-base,
-    color $ease-base,
-    border-color $ease-base;
+  @include ui.btn-base;
+  @include ui.btn-secondary;
 
-  &:hover {
-    border-color: $color-brand-600;
-    color: $color-brand-600;
-  }
-
-  &:active {
-    transform: scale(0.96);
+  &:disabled {
+    @include ui.btn-disabled;
   }
 }
 

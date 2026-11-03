@@ -1,29 +1,91 @@
 @use '../styles/modal';
+@use '../styles/mixins' as ui;
+@use '../styles/tokens' as *;
 
 :host {
   display: contents;
 }
 
+// DESIGN-SPEC "Dialog": a confirm is 440px, a 40px tone tile beside a
+// left-aligned title and message, and the footer's buttons on the right.
+.confirm-box {
+  max-width: 440px;
+}
+
+.confirm-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.confirm-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: $color-brand-100;
+  color: $color-brand-600;
+
+  &.danger {
+    background: ui.tone(danger, bg);
+    color: ui.tone(danger, text);
+  }
+
+  &.archive {
+    background: ui.tone(warning, bg);
+    color: ui.tone(warning, text);
+  }
+}
+
+.confirm-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-top: 2px;
+
+  h2 {
+    margin-bottom: 4px;
+  }
+}
+
 .modal-reason-label {
   display: block;
-  margin-top: 4px;
+  margin-top: 18px;
   font-size: 13px;
   font-weight: 600;
+  color: $color-ink-700;
 }
 
 .modal-reason {
   width: 100%;
   margin-top: 6px;
-  padding: 9px 11px;
-  border: 1px solid var(--border, #d8dee9);
+  padding: 9px 12px;
+  border: 1px solid $color-border-strong;
   border-radius: 8px;
   font: inherit;
+  font-size: 14px;
+  color: $color-ink-700;
   resize: vertical;
+
+  &:focus-visible {
+    outline: none;
+    border-color: $color-brand-600;
+    box-shadow: 0 0 0 3px $color-brand-focus-ring;
+  }
 }
 
-.modal-reason-error {
+.modal-box .modal-reason-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
   margin: 7px 0 0;
-  color: #8a2020;
-  font-size: 12.5px;
+  color: $color-danger-700;
+  font-size: 12px;
   line-height: 1.45;
+
+  app-icon {
+    flex: none;
+    margin-top: 1px;
+  }
 }

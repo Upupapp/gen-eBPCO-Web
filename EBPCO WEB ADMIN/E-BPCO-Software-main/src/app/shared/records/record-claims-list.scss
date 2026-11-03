@@ -1,5 +1,6 @@
 @use '../styles/data-table';
 @use '../styles/records';
+@use '../styles/mixins' as ui;
 @use '../styles/tokens' as *;
 
 :host {
@@ -151,24 +152,9 @@
   margin-top: 0.75rem;
 }
 
-.empty {
-  padding: 1rem 0;
-}
-
-.btn-outline.danger {
-  border-color: #f3c2c2;
-  color: $color-danger;
-
-  &:hover:not(:disabled) {
-    background: $color-danger-bg-soft;
-    border-color: $color-danger;
-  }
-}
-
-.btn-outline:disabled,
-.btn-primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+// Nothing to decide: the house empty state (_mixins.scss).
+.empty-state {
+  @include ui.empty-state;
 }
 
 .sr-only {

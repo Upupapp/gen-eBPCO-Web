@@ -36,11 +36,12 @@
   align-items: center;
   gap: 0.9rem;
 
+  // The default (38px) size beside a text link, not the 44px sign-in button.
   .btn-primary {
     width: auto;
-    height: 38px;
-    padding: 0 1.1rem;
-    font-size: 0.85rem;
+    min-height: 38px;
+    padding: 0 14px;
+    font-size: 0.875rem;
   }
 }
 
@@ -51,7 +52,7 @@
   padding: 0;
   font-size: 0.78rem;
   font-weight: 700;
-  color: #2563eb;
+  color: #c81e2c;
   cursor: pointer;
 
   &:hover {

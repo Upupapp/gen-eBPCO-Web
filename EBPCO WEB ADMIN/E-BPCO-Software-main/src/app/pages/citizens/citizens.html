@@ -21,12 +21,12 @@
   />
   @if (listUnavailable()) {
     <div class="load-notice" role="alert">
-      <app-icon name="alert-triangle" [size]="16" />
+      <app-icon name="alert-triangle" [size]="18" />
       <span>This deployment's citizen register endpoint isn't reachable.</span>
     </div>
   } @else if (listError(); as text) {
     <div class="load-notice" role="alert">
-      <app-icon name="alert-triangle" [size]="16" />
+      <app-icon name="alert-triangle" [size]="18" />
       <span>{{ text }}</span>
     </div>
   }
@@ -149,8 +149,8 @@
                     accountVerificationLabel(row.accountVerification)
                   }}</span>
                 </td>
-                <td><span class="status-pill" [class]="statusPillClass(row.status)">{{ statusLabel(row) }}</span></td>
-                <td>{{ formatTimestamp(row.registeredAt) }}</td>
+                <td><span class="status-pill" [class]="statusPillClass(row.status, !!row.erasedAt)">{{ statusLabel(row) }}</span></td>
+                <td class="date">{{ formatTimestamp(row.registeredAt) }}</td>
                 <td>{{ row.businessCount }}</td>
                 <td>{{ row.applicationCount }}</td>
                 <td (click)="$event.stopPropagation()">
@@ -187,29 +187,38 @@
   </section>
 } @else if (detailLoading()) {
   <div class="load-notice" role="status">
-    <app-icon name="alert-triangle" [size]="16" />
+    <app-icon name="alert-triangle" [size]="18" />
     <span>Loading citizen…</span>
   </div>
 } @else if (detailNotFound()) {
+  <button type="button" class="btn-back" (click)="goBack()">
+    <app-icon name="arrow-left" [size]="16" />
+    Back to {{ history.previousLabel('Citizens') }}
+  </button>
   <div class="load-notice" role="alert">
-    <app-icon name="alert-triangle" [size]="16" />
+    <app-icon name="alert-triangle" [size]="18" />
     <span>No such citizen account.</span>
   </div>
-  <button type="button" class="btn-outline" (click)="goBack()">Back to {{ history.previousLabel('Citizens') }}</button>
 } @else if (detailUnavailable() || detailError(); as text) {
+  <button type="button" class="btn-back" (click)="goBack()">
+    <app-icon name="arrow-left" [size]="16" />
+    Back to {{ history.previousLabel('Citizens') }}
+  </button>
   <div class="load-notice" role="alert">
-    <app-icon name="alert-triangle" [size]="16" />
+    <app-icon name="alert-triangle" [size]="18" />
     <span>{{ detailUnavailable() ? "This deployment's citizen register endpoint isn't reachable." : text }}</span>
   </div>
-  <button type="button" class="btn-outline" (click)="goBack()">Back to {{ history.previousLabel('Citizens') }}</button>
 } @else if (detail(); as row) {
+  <button type="button" class="btn-back" (click)="goBack()">
+    <app-icon name="arrow-left" [size]="16" />
+    Back to {{ history.previousLabel('Citizens') }}
+  </button>
   <app-view-only-notice />
 
   <div class="detail-head">
     <h1>{{ row.firstName }} {{ row.lastName }}</h1>
     <div class="header-actions">
-      <span class="status-pill" [class]="statusPillClass(row.status)">{{ statusLabel(row) }}</span>
-      <button type="button" class="btn-primary" (click)="goBack()">Back to {{ history.previousLabel('Citizens') }}</button>
+      <span class="status-pill" [class]="statusPillClass(row.status, !!row.erasedAt)">{{ statusLabel(row) }}</span>
     </div>
   </div>
 
@@ -226,18 +235,18 @@
 
       <div class="record-info">
         <h2>{{ row.firstName }} {{ row.lastName }}</h2>
-        <span class="status-pill" [class]="statusPillClass(row.status)">{{ statusLabel(row) }}</span>
+        <span class="status-pill" [class]="statusPillClass(row.status, !!row.erasedAt)">{{ statusLabel(row) }}</span>
 
         <dl class="info-list">
-          <div><dt>Email:</dt><dd>{{ row.email }}</dd></div>
-          <div><dt>Mobile:</dt><dd>{{ row.mobileNumber ?? '—' }}</dd></div>
-          <div><dt>Registered:</dt><dd>{{ formatTimestamp(row.registeredAt) }}</dd></div>
-          <div><dt>Verification:</dt><dd>{{ accountVerificationLabel(verificationStatus()) }}</dd></div>
+          <div><dt>Email</dt><dd>{{ row.email }}</dd></div>
+          <div><dt>Mobile</dt><dd>{{ row.mobileNumber ?? '—' }}</dd></div>
+          <div><dt>Registered</dt><dd>{{ formatTimestamp(row.registeredAt) }}</dd></div>
+          <div><dt>Verification</dt><dd>{{ accountVerificationLabel(verificationStatus()) }}</dd></div>
           @if (row.erasedAt) {
-            <div><dt>Erased:</dt><dd>{{ formatTimestamp(row.erasedAt) }}</dd></div>
+            <div><dt>Erased</dt><dd>{{ formatTimestamp(row.erasedAt) }}</dd></div>
           } @else if (row.status === 'disabled') {
-            <div><dt>Disabled:</dt><dd>{{ row.disabledAt ? formatTimestamp(row.disabledAt) : '—' }}</dd></div>
-            <div><dt>Reason:</dt><dd>{{ row.disabledReason ?? '—' }}</dd></div>
+            <div><dt>Disabled</dt><dd>{{ row.disabledAt ? formatTimestamp(row.disabledAt) : '—' }}</dd></div>
+            <div><dt>Reason</dt><dd>{{ row.disabledReason ?? '—' }}</dd></div>
           }
         </dl>
       </div>
@@ -555,7 +564,7 @@
         @case ('records') {
           @if (earlierRecordsError(); as message) {
             <div class="load-notice" role="alert">
-              <app-icon name="alert-triangle" [size]="16" />
+              <app-icon name="alert-triangle" [size]="18" />
               <span>{{ message }}</span>
             </div>
           } @else if (earlierRecords(); as records) {

@@ -1,0 +1,334 @@
+// The house style's building blocks (DESIGN-SPEC.md, 2026-11-03) as mixins.
+//
+// This file emits no CSS. A page or a shared component can @use it and get
+// the one look for a button, a chip, a callout or an empty state without
+// importing classes it never renders (and without growing past its style
+// budget). The shared classes themselves are built from these: buttons and
+// `.status-pill` in _data-table.scss, `.modal-btn` in _modal.scss, `.chip`
+// in _records.scss, `.callout` and `.empty-state` in _kit.scss.
+@use 'sass:map';
+@use 'tokens' as *;
+
+/// One part of a tone from $tones: bg, text, border or soft.
+@function tone($name, $part) {
+  @return map.get(map.get($tones, $name), $part);
+}
+
+// ── Buttons ─────────────────────────────────────────────────────────────────
+// 38px by default, 32px small, 44px large (sign-in only); radius 8; 14px/600;
+// a 16px icon with a 6px gap. Disabled is a muted fill, never `opacity`: a
+// stylesheet that builds buttons from these adds ONE `:disabled` rule with
+// `btn-disabled` after its variants, so it wins over every one of them.
+
+@mixin btn-disabled {
+  background: $color-bg-muted;
+  border-color: $color-border-strong;
+  color: $color-ink-100;
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+
+@mixin btn-base {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background $ease-base,
+    border-color $ease-base,
+    color $ease-base,
+    transform $ease-fast;
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+@mixin btn-sm {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 0.8125rem;
+}
+
+@mixin btn-lg {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 0.9375rem;
+}
+
+// One per region: the action the screen is for.
+@mixin btn-primary {
+  background: $color-brand-600;
+  border-color: $color-brand-600;
+  color: $color-surface;
+
+  &:hover:not(:disabled) {
+    background: $color-brand-700;
+    border-color: $color-brand-700;
+  }
+}
+
+@mixin btn-secondary {
+  background: $color-surface;
+  border-color: $color-border-strong;
+  color: $color-ink-700;
+
+  &:hover:not(:disabled) {
+    border-color: $color-brand-600;
+    color: $color-brand-600;
+  }
+}
+
+@mixin btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: $color-ink-600;
+
+  &:hover:not(:disabled) {
+    background: $color-bg-muted;
+    color: $color-ink-900;
+  }
+}
+
+// A destructive action on a page: outlined, never filled.
+@mixin btn-danger-outline {
+  background: $color-surface;
+  border-color: tone(danger, border);
+  color: $color-danger-700;
+
+  &:hover:not(:disabled) {
+    background: tone(danger, bg);
+    border-color: $color-danger-700;
+  }
+}
+
+// Solid danger: only the confirm button of a destructive confirm dialog.
+@mixin btn-danger {
+  background: $color-danger-700;
+  border-color: $color-danger-700;
+  color: $color-surface;
+
+  &:hover:not(:disabled) {
+    background: #991b1b;
+    border-color: #991b1b;
+  }
+}
+
+// Back: a ghost link with an arrow, above the page or record title.
+@mixin btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px;
+  margin: 0 0 0.6rem -8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: $color-ink-500;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  transition:
+    background $ease-fast,
+    color $ease-fast;
+
+  &:hover {
+    background: $color-bg-muted;
+    color: $color-ink-900;
+  }
+}
+
+// ── Chips ───────────────────────────────────────────────────────────────────
+// 24px, 0 10px, 12px/600, fully round. With no tone class a chip is neutral:
+// a category (permit type, office, who may apply) is a neutral chip.
+
+@mixin chip-tone($name) {
+  background: tone($name, bg);
+  color: tone($name, text);
+}
+
+@mixin chip-shape {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  vertical-align: middle;
+  @include chip-tone(neutral);
+}
+
+// The one status → tone map (DESIGN-SPEC "Status → tone"), so a status has
+// the same colour on every screen. The classes are the status words as the
+// templates slugify them ("Revision Required" → .revision-required), plus
+// .info / .progress / .warning / .neutral for a helper that picks a tone.
+// Anything not listed stays neutral: Draft, Withdrawn, Cancelled, Archived,
+// Inactive, Not Yet Available, Superseded, Voided, and every category.
+@mixin chip-tones {
+  &.info,
+  &.submitted,
+  &.received,
+  &.uploaded {
+    @include chip-tone(info);
+  }
+
+  &.progress,
+  &.document-verification,
+  &.under-evaluation,
+  &.under-review,
+  &.for-approval,
+  &.payment-under-verification,
+  &.awaiting-preparation {
+    @include chip-tone(progress);
+  }
+
+  &.warning,
+  &.pending,
+  &.revision-required,
+  &.assessed,
+  &.payment-submitted,
+  &.pending-verification,
+  &.partially-paid,
+  &.issued,
+  &.pending-lgu-validation,
+  &.sample-reference-only,
+  &.pending-castilla-verification {
+    @include chip-tone(warning);
+  }
+
+  &.approved,
+  &.accepted,
+  &.paid,
+  &.active,
+  &.verified,
+  &.payment-verified,
+  &.permit-generated,
+  &.ready-for-release,
+  &.released,
+  &.completed,
+  &.national-law-verified,
+  &.local-charter-verified,
+  &.castilla-official-form-verified {
+    @include chip-tone(success);
+  }
+
+  &.out-for-delivery,
+  &.imported {
+    @include chip-tone(violet);
+  }
+
+  &.rejected,
+  &.expired,
+  &.overdue,
+  &.disabled,
+  &.missing,
+  &.critical {
+    @include chip-tone(danger);
+  }
+
+  &.neutral {
+    @include chip-tone(neutral);
+  }
+}
+
+// ── Callouts ────────────────────────────────────────────────────────────────
+// A tinted box with an 18px icon in the tone's colour; the body text is never
+// coloured. Put `app-icon` first, then the text (and an optional action).
+
+@mixin callout-tone($name) {
+  border-color: tone($name, border);
+  background: tone($name, soft);
+
+  > app-icon,
+  > .callout-icon {
+    color: tone($name, text);
+  }
+}
+
+@mixin callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  margin: 0 0 1rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: $color-ink-600;
+  font-size: 0.84375rem;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: left;
+  @include callout-tone(info);
+
+  > app-icon,
+  > .callout-icon {
+    flex: none;
+    margin-top: 1px;
+  }
+
+  strong,
+  .callout-title {
+    color: $color-ink-900;
+    font-weight: 600;
+  }
+}
+
+// ── Empty state ─────────────────────────────────────────────────────────────
+// Centred: a 48px tinted circle with a 22px icon, a 15px title and one
+// sentence. Markup: an `app-icon` (or `.empty-icon`), a `strong`, a `span`.
+
+@mixin empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 40px 16px;
+  text-align: center;
+  color: $color-ink-400;
+
+  > app-icon,
+  > .empty-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 8px;
+    border-radius: 50%;
+    background: $color-bg-muted;
+    color: $color-ink-400;
+  }
+
+  > strong {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: $color-ink-900;
+  }
+
+  > span,
+  > p {
+    margin: 0;
+    max-width: 46ch;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: $color-ink-400;
+  }
+}

@@ -1,9 +1,12 @@
 @use 'tokens' as *;
 
-// Compact underline tab-nav — shared by system-logs and user-roles (and any
-// future page that needs a simple content-switcher row).
+// Compact underline tab-nav — the one tab style (house style, 2026-11-03):
+// system logs, user roles, archive, payments, permit release and the
+// application record. One line always; a bar too long for its width scrolls
+// sideways rather than wrapping.
 .tab-nav {
   display: flex;
+  flex-wrap: nowrap;
   gap: 1.25rem;
   border-bottom: 1px solid $color-border;
   margin-bottom: 1.25rem;
@@ -11,6 +14,7 @@
 }
 
 .tab-btn {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;

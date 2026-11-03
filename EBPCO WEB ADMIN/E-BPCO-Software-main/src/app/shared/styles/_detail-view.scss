@@ -106,6 +106,8 @@
   }
 }
 
+// Key–value (DESIGN-SPEC): a quiet 12px label, a strong value — never a
+// value fainter than its label. Labels carry no colon.
 .info-list {
   margin: 1.25rem 0 0;
   text-align: left;
@@ -115,21 +117,26 @@
 
   div {
     display: flex;
+    align-items: baseline;
     justify-content: space-between;
     gap: 0.75rem;
     font-size: 0.85rem;
   }
 
   dt {
-    font-weight: 700;
-    color: $color-ink-900;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: $color-ink-400;
     flex-shrink: 0;
   }
 
   dd {
     margin: 0;
-    color: $color-ink-200;
+    font-weight: 600;
+    color: $color-ink-900;
     text-align: right;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -157,7 +164,7 @@
 
     span {
       font-size: 0.75rem;
-      color: $color-ink-200;
+      color: $color-ink-400;
     }
   }
 }
@@ -208,24 +215,27 @@
 
   th {
     text-align: left;
-    font-size: 0.76rem;
-    font-weight: 700;
-    color: $color-ink-100;
-    padding: 0.6rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: $color-ink-400;
+    background: $color-bg-subtle;
+    padding: 10px 14px;
     border-bottom: 1px solid $color-border;
     white-space: nowrap;
   }
 
   td {
-    padding: 0.7rem 0.75rem;
-    font-size: 0.85rem;
+    padding: 12px 14px;
+    font-size: 0.875rem;
     color: $color-ink-700;
-    border-bottom: 1px solid $color-bg-subtle;
-    white-space: nowrap;
+    border-bottom: 1px solid $color-border;
+    vertical-align: middle;
   }
 
   .muted {
-    color: $color-ink-100;
+    color: $color-ink-400;
   }
 }
 
@@ -276,7 +286,7 @@
     .label {
       font-size: 0.85rem;
       font-weight: 600;
-      color: $color-ink-300;
+      color: $color-ink-400;
     }
 
     &.done .dot {
@@ -318,7 +328,7 @@
 
   span {
     font-size: 0.78rem;
-    color: $color-ink-200;
+    color: $color-ink-400;
   }
 }
 
@@ -343,9 +353,10 @@
   padding: 0.7rem 0.9rem;
   font-size: 0.85rem;
   font-weight: 700;
-  color: $color-ink-300;
+  color: $color-ink-400;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
   border-bottom: 2px solid transparent;
   transition:
     color $ease-fast,
@@ -369,28 +380,29 @@
 .info-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 0.9rem 1.5rem;
+  gap: 16px 24px;
   margin: 0;
 
+  // Label 4px above its value (DESIGN-SPEC "Key–value").
   div {
     display: flex;
     flex-direction: column;
-    gap: 0.2rem;
+    gap: 4px;
+    min-width: 0;
   }
 
   dt {
-    font-size: 0.74rem;
-    font-weight: 700;
-    color: $color-ink-100;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: $color-ink-400;
   }
 
   dd {
     margin: 0;
-    font-size: 0.88rem;
+    font-size: 0.875rem;
     font-weight: 600;
     color: $color-ink-900;
+    overflow-wrap: anywhere;
   }
 
   @media (max-width: 640px) {
@@ -489,14 +501,14 @@
 
   .timeline-feed-time {
     font-size: 0.74rem;
-    color: $color-ink-100;
+    color: $color-ink-400;
     white-space: nowrap;
   }
 
   .timeline-feed-detail {
     margin: 0.2rem 0 0;
     font-size: 0.82rem;
-    color: $color-ink-300;
+    color: $color-ink-500;
     line-height: 1.45;
   }
 }
@@ -518,11 +530,11 @@
   }
 
   th {
-    font-size: 0.72rem;
-    font-weight: 700;
-    color: $color-ink-100;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: $color-ink-400;
     text-transform: uppercase;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.04em;
     white-space: nowrap;
 
     &:first-child {
