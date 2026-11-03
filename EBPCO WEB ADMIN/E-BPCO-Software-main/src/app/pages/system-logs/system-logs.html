@@ -1,5 +1,6 @@
 <app-topbar
   title="System Logs"
+  searchPlaceholder="Search the log entries"
   [searchTerm]="searchTerm()"
   (searchChange)="searchTerm.set($event); onSearchChange()"
 />

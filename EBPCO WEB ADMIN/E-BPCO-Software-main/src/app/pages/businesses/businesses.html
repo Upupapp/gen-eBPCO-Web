@@ -1,6 +1,7 @@
 <app-topbar
   title="Businesses"
   [crumb]="view() === 'detail' ? (selectedBusiness()?.code ?? null) : null"
+  searchPlaceholder="Search business, owner or city"
   [searchTerm]="searchTerm()"
   (searchChange)="searchTerm.set($event); onSearchChange()"
 />

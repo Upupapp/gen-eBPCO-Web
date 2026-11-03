@@ -3,6 +3,7 @@
 @use '../styles/records';
 @use '../styles/kit';
 @use '../styles/tokens' as *;
+@use '../styles/mixins' as ui;
 
 // ── The window ─────────────────────────────────────────────────────────────
 // A fixed height, so the header and stepper stay put from step to step; the body scrolls.
@@ -463,9 +464,10 @@ code {
   font: inherit;
   font-size: 0.82rem;
   color: $color-ink-700;
-  background: $color-surface;
+  background-color: $color-surface;
   min-width: 210px;
   max-width: 290px;
+  @include ui.select-chevron;
 
   &:focus-visible {
     outline: 2px solid $color-brand-focus-ring;
@@ -474,7 +476,7 @@ code {
 
   &.unchosen {
     border-color: $color-warning;
-    background: $color-warning-bg-soft;
+    background-color: $color-warning-bg-soft; // not `background`: that would drop the chevron
   }
 }
 

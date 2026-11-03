@@ -220,7 +220,7 @@ export class Dashboard {
       label: 'In evaluation',
       value: String(this.store.pendingUnderReview()),
       trend: monthlyTrend(this.store.pendingUnderReviewMonthly(), false),
-      footnote: 'Submitted to Under Evaluation, before the fee',
+      footnote: 'In Under Evaluation, before fee',
     },
     {
       icon: 'wallet',

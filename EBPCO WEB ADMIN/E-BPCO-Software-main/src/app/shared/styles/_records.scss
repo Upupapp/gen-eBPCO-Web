@@ -87,6 +87,10 @@
       border-color: $color-brand-600;
     }
   }
+
+  select {
+    @include ui.select-chevron;
+  }
 }
 
 .records-progress {

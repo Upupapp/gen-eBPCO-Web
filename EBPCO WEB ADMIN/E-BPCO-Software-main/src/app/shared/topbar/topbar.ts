@@ -88,7 +88,7 @@ export class Topbar {
   // into it; pages without one just get a working, typeable/clearable
   // input instead of dead markup.
   readonly searchTerm = input<string>('');
-  readonly searchPlaceholder = input<string>('Search here...');
+  readonly searchPlaceholder = input<string>('Search this page');
   readonly searchChange = output<string>();
 
   private readonly localSearch = signal('');

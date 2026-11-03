@@ -1,6 +1,7 @@
 <app-topbar
   title="Payments"
   [crumb]="applicationId() ? 'Payment assessment' : activeTab() === 'transactions' && queueView() === 'detail' ? (selectedPayment()?.referenceNumber ?? null) : null"
+  searchPlaceholder="Search by reference or name"
   [searchTerm]="searchTerm()"
   (searchChange)="searchTerm.set($event); onSearchChange()"
 />

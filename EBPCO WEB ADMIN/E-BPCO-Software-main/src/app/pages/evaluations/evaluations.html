@@ -1,5 +1,6 @@
 <app-topbar
   title="Evaluations"
+  searchPlaceholder="Search by reference or name"
   [searchTerm]="searchTerm()"
   (searchChange)="searchTerm.set($event); onSearchChange()"
 />

@@ -1,6 +1,7 @@
 <app-topbar
   title="Applications"
   [crumb]="(view() === 'detail' || view() === 'info') ? (selectedDetail()?.meta?.referenceNumber || selectedDetail()?.row?.id || null) : view() === 'imported' ? 'Record before eBPCO' : null"
+  searchPlaceholder="Search by reference or name"
   [searchTerm]="searchTerm()"
   (searchChange)="searchTerm.set($event); onSearchChange()"
 />

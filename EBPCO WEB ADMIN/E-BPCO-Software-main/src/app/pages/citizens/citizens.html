@@ -1,6 +1,7 @@
 <app-topbar
   title="Citizens"
   [crumb]="id() ? (detail() ? detail()!.firstName + ' ' + detail()!.lastName : 'Citizen') : null"
+  searchPlaceholder="Search name, email or mobile"
   [searchTerm]="searchTerm()"
   (searchChange)="searchTerm.set($event); onSearchChange()"
 />

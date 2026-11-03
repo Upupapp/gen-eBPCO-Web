@@ -1,6 +1,7 @@
 <app-topbar
   title="Permit Release"
   [crumb]="activeTab() === 'release' && view() === 'detail' ? (selectedRow()?.referenceNumber || selectedRow()?.id || null) : null"
+  searchPlaceholder="Search by reference or name"
   [searchTerm]="searchTerm()"
   (searchChange)="searchTerm.set($event); onSearchChange()"
 />
