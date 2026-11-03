@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 import { QueueLoader } from '../../core/domain/queue-loader';
@@ -18,10 +18,13 @@ import { Sidebar } from '../../shared/sidebar/sidebar';
  * page added later inherits it. `ensureLoaded` is idempotent, so this costs one
  * request per session rather than one per navigation.
  *
- * Deliberately not awaited: the shell renders immediately and every surface
- * already states which of the three states it is in — seed, failed, or loaded.
- * Blocking the shell on a request would trade an honest interim reading for a
- * blank screen.
+ * Not awaited, but the first answer is waited for on screen: until it lands
+ * the content area shows "Loading the office's applications…" (with the
+ * sidebar) instead of pages built from the seed. Owner, 3 Nov 2026: every
+ * officer met "These are sample applications" and made-up figures for about a
+ * second on each sign-in. If the server takes longer than `PATIENCE_MS` the
+ * pages show anyway, each stating its state (seed, failed or loaded) as before,
+ * so a slow server never leaves a blank screen.
  */
 @Component({
   selector: 'app-admin-layout',
@@ -30,10 +33,17 @@ import { Sidebar } from '../../shared/sidebar/sidebar';
   styleUrl: './admin-layout.scss',
 })
 export class AdminLayout {
+  static readonly PATIENCE_MS = 12_000;
+
+  private readonly loader = inject(QueueLoader);
+  private readonly patienceOut = signal(false);
+  /** The first answer for this officer is on its way, and not for too long. */
+  protected readonly waiting = computed(() => this.loader.awaitingFirst() && !this.patienceOut());
+
   constructor() {
-    const loader = inject(QueueLoader);
     const live = inject(LiveRefresh);
-    void loader.ensureLoaded();
+    void this.loader.ensureLoaded();
+    const patience = setTimeout(() => this.patienceOut.set(true), AdminLayout.PATIENCE_MS);
 
     // Every screen refreshes on one pulse (see LiveRefresh): on a timer while
     // the tab is visible, and at once when the officer comes back to it.
@@ -46,6 +56,7 @@ export class AdminLayout {
     };
     document.addEventListener('visibilitychange', onVisible);
     inject(DestroyRef).onDestroy(() => {
+      clearTimeout(patience);
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     });

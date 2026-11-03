@@ -94,6 +94,35 @@ describe('QueueLoader', () => {
 
     expect(calls).toBe(2);
   });
+
+  it('is awaiting the first answer while it is on its way, and only then', async () => {
+    let answer!: () => void;
+    const { loader } = setup(() => new Promise((resolve) => {
+      answer = () => resolve({ rows: [], nextCursor: null });
+    }));
+    expect(loader.awaitingFirst()).toBe(false);
+
+    // The shell shows its loading panel instead of pages built from the seed.
+    const first = loader.ensureLoaded();
+    expect(loader.awaitingFirst()).toBe(true);
+    answer();
+    await first;
+    expect(loader.awaitingFirst()).toBe(false);
+
+    // A page's own reload (a filter change) keeps its rows on screen.
+    const again = loader.reload();
+    expect(loader.awaitingFirst()).toBe(false);
+    answer();
+    await again;
+  });
+
+  it('stops awaiting when the first load fails, so the failure notice can show', async () => {
+    const { loader } = setup(() => Promise.reject(new Error('down')));
+
+    await loader.ensureLoaded();
+
+    expect(loader.awaitingFirst()).toBe(false);
+  });
 });
 
 /**

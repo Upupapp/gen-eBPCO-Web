@@ -1,6 +1,16 @@
 <div class="admin-shell">
   <app-sidebar class="admin-sidebar" />
-  <main class="admin-content">
-    <router-outlet />
+  <main class="admin-content" [attr.aria-busy]="waiting() ? 'true' : null">
+    @if (waiting()) {
+      <div class="shell-loading" role="status">
+        <span class="shell-spinner" aria-hidden="true"></span>
+        <p class="shell-loading-title">Loading the office's applications…</p>
+        <p class="shell-loading-sub">Every figure here comes from the server. This takes a moment.</p>
+      </div>
+    }
+    <!-- Kept rendered while waiting, only hidden, so the page is ready the moment the answer lands. -->
+    <div class="page-host" [class.is-waiting]="waiting()">
+      <router-outlet />
+    </div>
   </main>
 </div>

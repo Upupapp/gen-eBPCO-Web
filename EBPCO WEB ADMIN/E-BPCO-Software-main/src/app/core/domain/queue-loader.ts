@@ -68,6 +68,16 @@ export class QueueLoader {
   /** True once the server has answered, however it answered. */
   readonly loaded = computed(() => !this.store.isSeedData());
 
+  private readonly _awaitingFirst = signal(false);
+  /**
+   * True while this officer's first answer is on its way: what the store holds
+   * is the seed, or nothing yet. The shell shows a loading panel instead of
+   * pages built from it (owner, 3 Nov 2026: officers saw "These are sample
+   * applications" and made-up figures for a second on every sign-in).
+   * A page's own `reload()` (a filter change) never sets it.
+   */
+  readonly awaitingFirst = this._awaitingFirst.asReadonly();
+
   /** Loads once. Repeat calls join the request in flight, or return. */
   async ensureLoaded(): Promise<void> {
     const account = this.session.accountId();
@@ -81,6 +91,7 @@ export class QueueLoader {
       return;
     }
     if (this.inFlight !== null) return this.inFlight;
+    this._awaitingFirst.set(true);
     return this.reload();
   }
 
@@ -91,6 +102,7 @@ export class QueueLoader {
     this.inFlight = this.run().finally(() => {
       this.inFlight = null;
       this._loading.set(false);
+      this._awaitingFirst.set(false);
     });
     return this.inFlight;
   }
