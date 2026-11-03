@@ -1,0 +1,454 @@
+// The shared building blocks of a step-by-step window or a dense page: a
+// stepper, stat tiles, choice cards, a drop area, file badges, a card around
+// a table, progress, a done banner and an empty state. One look for all of
+// them, so a screen that needs one @uses this rather than inventing its own
+// (the 2026-11-03 redesign found every window drawing these differently, or
+// as plain paragraphs).
+@use 'tokens' as *;
+
+// ── Stepper: numbered steps joined by a line; done steps turn green ─────────
+.stepper {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  margin: 0;
+  padding: 0.85rem 1.5rem;
+  border-bottom: 1px solid $color-border;
+  background: $color-bg-subtle;
+  overflow-x: auto;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1 1 0;
+    min-width: max-content;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: $color-ink-400;
+
+    &:not(:last-child)::after {
+      content: '';
+      flex: 1 1 auto;
+      min-width: 1.25rem;
+      height: 2px;
+      margin: 0 0.6rem;
+      border-radius: 2px;
+      background: $color-border-strong;
+    }
+
+    &:last-child {
+      flex: 0 0 auto;
+    }
+
+    &.done {
+      color: $color-ink-500;
+
+      &::after {
+        background: $color-success;
+      }
+    }
+
+    &.current {
+      color: $color-ink-900;
+      font-weight: 700;
+    }
+  }
+
+  .step-dot {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.65rem;
+    height: 1.65rem;
+    border-radius: 50%;
+    border: 1.5px solid $color-border-strong;
+    background: $color-surface;
+    color: $color-ink-300;
+    font-size: 0.74rem;
+    font-weight: 700;
+  }
+
+  li.done .step-dot {
+    background: $color-success;
+    border-color: $color-success;
+    color: $color-surface;
+  }
+
+  li.current .step-dot {
+    background: $color-brand-600;
+    border-color: $color-brand-600;
+    color: $color-surface;
+    box-shadow: 0 0 0 4px $color-brand-100;
+  }
+
+  .step-label {
+    white-space: nowrap;
+  }
+}
+
+// ── Stat tiles: a number with its icon and label ───────────────────────────
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.7rem;
+  margin: 0 0 1rem;
+}
+
+.stat-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid $color-border;
+  border-radius: $radius-lg;
+  background: $color-surface;
+  box-shadow: $shadow-card;
+
+  strong {
+    display: block;
+    font-size: 1.4rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: $color-ink-900;
+    font-variant-numeric: tabular-nums;
+  }
+
+  span:not(.stat-icon) {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: $color-ink-400;
+  }
+
+  .stat-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: $radius-md;
+    background: $color-bg-muted;
+    color: $color-ink-400;
+  }
+
+  &.ok .stat-icon {
+    background: $color-success-bg;
+    color: $color-success;
+  }
+
+  &.warn .stat-icon {
+    background: $color-warning-bg;
+    color: $color-warning;
+  }
+
+  &.bad .stat-icon {
+    background: $color-danger-bg;
+    color: $color-danger;
+  }
+
+  &.info .stat-icon {
+    background: $color-info-bg-soft;
+    color: $color-info;
+  }
+
+  // Nothing in this tile: no colour.
+  &.zero .stat-icon {
+    background: $color-bg-muted;
+    color: $color-ink-100;
+  }
+}
+
+// ── Choice cards: a radio or checkbox as a card ────────────────────────────
+.choice-card {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 200px;
+  padding: 0.7rem 0.95rem;
+  border: 1.5px solid $color-border-strong;
+  border-radius: $radius-lg;
+  background: $color-surface;
+  cursor: pointer;
+  transition: border-color $ease-fast, background $ease-fast;
+
+  input {
+    accent-color: $color-brand-600;
+    margin: 0;
+  }
+
+  strong {
+    display: block;
+    font-size: 0.85rem;
+    color: $color-ink-900;
+  }
+
+  small {
+    display: block;
+    font-size: 0.74rem;
+    color: $color-ink-300;
+  }
+
+  &:hover {
+    border-color: $color-brand-border;
+  }
+
+  &.selected {
+    border-color: $color-brand-600;
+    background: $color-brand-50;
+  }
+}
+
+// ── A drop area for a file ─────────────────────────────────────────────────
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 1.9rem 1.5rem;
+  border: 2px dashed $color-ink-100;
+  border-radius: $radius-xl;
+  background: $color-bg-subtle;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color $ease-fast, background $ease-fast;
+
+  &:hover,
+  &.dragging {
+    border-color: $color-brand-600;
+    background: $color-brand-50;
+  }
+
+  // Once a file is chosen: a slim one-line "Replace the file" bar.
+  &.has-file {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 0.7rem 1rem;
+    border-width: 1.5px;
+
+    .dropzone-icon {
+      margin: 0;
+      box-shadow: none;
+    }
+
+    .dropzone-title {
+      font-size: 0.85rem;
+    }
+  }
+
+  .dropzone-icon {
+    display: grid;
+    place-items: center;
+    width: 3.1rem;
+    height: 3.1rem;
+    margin-bottom: 0.35rem;
+    border-radius: 50%;
+    background: $color-surface;
+    color: $color-brand-600;
+    box-shadow: 0 4px 12px rgba(20, 20, 40, 0.08);
+  }
+
+  &.has-file .dropzone-icon {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .dropzone-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: $color-ink-900;
+  }
+
+  .dropzone-hint {
+    font-size: 0.8rem;
+    color: $color-ink-400;
+  }
+
+  .dropzone-note {
+    font-size: 0.74rem;
+    color: $color-ink-300;
+  }
+}
+
+// ── A file's type, as a coloured badge ─────────────────────────────────────
+.file-badge {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.6rem;
+  height: 2.1rem;
+  padding: 0 0.4rem;
+  border-radius: $radius-sm;
+  background: $color-ink-500;
+  color: $color-surface;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+
+  &.xlsx {
+    background: $color-success-strong;
+  }
+
+  &.csv {
+    background: $color-info;
+  }
+}
+
+// ── A card around a table ──────────────────────────────────────────────────
+.table-card {
+  border: 1px solid $color-border;
+  border-radius: $radius-lg;
+  background: $color-surface;
+  overflow-x: auto;
+  margin: 0 0 1rem;
+
+  table {
+    width: 100%;
+  }
+
+  th {
+    background: $color-bg-subtle;
+  }
+
+  th,
+  td {
+    vertical-align: middle;
+  }
+
+  tr > :first-child {
+    padding-left: 1rem;
+  }
+
+  tr > :last-child {
+    padding-right: 1rem;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// ── Progress ───────────────────────────────────────────────────────────────
+.progress-card {
+  border: 1px solid $color-border;
+  border-radius: $radius-lg;
+  padding: 0.9rem 1rem;
+  margin: 0 0 1rem;
+  background: $color-surface;
+
+  .progress-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.82rem;
+    color: $color-ink-600;
+  }
+
+  &.big {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.25rem;
+
+    .progress-main {
+      flex: 1 1 auto;
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    .progress-top {
+      margin: 0;
+      font-size: 0.92rem;
+      color: $color-ink-900;
+    }
+  }
+
+  .progress-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: $color-info-bg-soft;
+    color: $color-info;
+  }
+}
+
+// ── A finished step ────────────────────────────────────────────────────────
+.done-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: 1rem 1.1rem;
+  margin: 0 0 1rem;
+  border-radius: $radius-lg;
+  background: $color-success-bg-soft;
+  border: 1px solid $color-success-bg;
+
+  .done-icon {
+    color: $color-success;
+    flex: none;
+  }
+
+  h3 {
+    margin: 0 0 0.2rem;
+    font-size: 0.98rem;
+    color: $color-ink-900;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.82rem;
+    color: $color-ink-600;
+  }
+}
+
+// ── Nothing to show yet ────────────────────────────────────────────────────
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 1.75rem 1rem;
+  text-align: center;
+  color: $color-ink-200;
+
+  strong {
+    font-size: 0.88rem;
+    color: $color-ink-700;
+  }
+
+  span {
+    font-size: 0.8rem;
+    color: $color-ink-300;
+  }
+}
+
+// ── A column or field name, as a chip ──────────────────────────────────────
+.column-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: $radius-pill;
+  border: 1px solid $color-info-bg;
+  background: $color-info-bg-soft;
+  color: $color-info-700;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.plain {
+    border-color: $color-border-strong;
+    background: $color-surface;
+    color: $color-ink-600;
+    font-weight: 500;
+  }
+}

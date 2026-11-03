@@ -773,18 +773,27 @@
 
 // ---- Permit delivery (migration 070) ----------------------------------------
 
-// The Receive by column: plain for a pick-up, the delivery tone for a courier.
+// The Receive by column: both values are pills of the status pills' shape,
+// so the column reads as one column (owner, 3 Nov 2026: "Pick up" in plain
+// text beside a "Delivery" pill looked unaligned). Neutral for a pick-up, the
+// delivery violet for a courier, each with its icon.
 .receive-by {
-  font-size: 0.82rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.75rem 0.3rem 0.6rem;
+  border-radius: $radius-pill;
+  border: 1px solid $color-border-strong;
+  background: $color-bg-muted;
+  color: $color-ink-600;
+  font-size: 0.76rem;
+  font-weight: 700;
   white-space: nowrap;
 
   &.is-delivery {
-    display: inline-block;
-    padding: 0.2rem 0.6rem;
-    border-radius: 999px;
-    background: #f5f3ff;
+    border-color: transparent;
+    background: $color-violet-bg;
     color: #6d28d9;
-    font-weight: 700;
   }
 }
 

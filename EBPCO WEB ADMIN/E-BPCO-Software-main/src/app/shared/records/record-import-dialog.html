@@ -1,7 +1,8 @@
 <div class="modal-backdrop" (document:keydown.escape)="close()">
-  <div class="records-dialog" role="dialog" aria-modal="true" aria-labelledby="record-import-title">
+  <div class="records-dialog import-dialog" role="dialog" aria-modal="true" aria-labelledby="record-import-title">
     <div class="records-dialog-head">
-      <div>
+      <span class="head-icon" aria-hidden="true"><app-icon name="imports" [size]="20" /></span>
+      <div class="head-text">
         <h2 id="record-import-title">Import records before eBPCO</h2>
         <p>The {{ what() }} the Municipality kept before eBPCO. Imported records are marked “Imported · before eBPCO” and stay out of the working queue and its figures.</p>
       </div>
@@ -14,14 +15,21 @@
     </nav>
 
     @if (tab() === 'new') {
-      <ol class="step-bar" aria-label="Steps">
+      <ol class="stepper" aria-label="Steps">
         @for (s of steps; track s.key; let i = $index) {
           <li
-            [class.current]="step() === s.key"
-            [class.done]="stepIndex(step()) > i"
+            [class.current]="step() === s.key && step() !== 'summary'"
+            [class.done]="stepIndex(step()) > i || step() === 'summary'"
             [attr.aria-current]="step() === s.key ? 'step' : null"
           >
-            <span class="step-num">{{ i + 1 }}</span>{{ s.label }}
+            <span class="step-dot">
+              @if (stepIndex(step()) > i || step() === 'summary') {
+                <app-icon name="check" [size]="13" />
+              } @else {
+                {{ i + 1 }}
+              }
+            </span>
+            <span class="step-label">{{ s.label }}</span>
           </li>
         }
       </ol>
@@ -29,20 +37,70 @@
       <div class="records-dialog-body">
         @switch (step()) {
           @case ('intro') {
-            <h3>What to import</h3>
-            @if (kind() === 'permits') {
-              <p class="lead">
-                Only permits, clearances and certificates the Municipality has already <strong>issued</strong>.
-                Papers still in progress are finished on paper, or filed anew in eBPCO.
-              </p>
-            } @else {
-              <p class="lead">Only businesses the Municipality has already registered.</p>
-            }
-            <ul class="notes">
-              @for (n of templateNotes(); track n) {
-                <li>{{ n }}</li>
+            <section class="template-block">
+              <div class="template-text">
+                <h3 class="block-title">Start from a template</h3>
+                <p>The columns eBPCO reads, with one example row. Your own register's columns can also be matched in step 3.</p>
+              </div>
+              <div class="template-actions">
+                <button type="button" class="download-tile" (click)="downloadTemplateXlsx()">
+                  <span class="file-badge xlsx">XLSX</span>
+                  <span class="download-text"><strong>Template (Excel)</strong><small>Opens in Excel or LibreOffice</small></span>
+                  <app-icon name="download" [size]="16" />
+                </button>
+                <button type="button" class="download-tile" (click)="downloadTemplateCsv()">
+                  <span class="file-badge csv">CSV</span>
+                  <span class="download-text"><strong>Template (CSV)</strong><small>Plain text, any spreadsheet</small></span>
+                  <app-icon name="download" [size]="16" />
+                </button>
+              </div>
+            </section>
+
+            <div class="scope-row">
+              <div class="scope-card include">
+                <span class="scope-icon"><app-icon name="check-circle" [size]="18" /></span>
+                <div>
+                  <h3>Import</h3>
+                  <p>{{ guide().include }}</p>
+                </div>
+              </div>
+              @if (guide().exclude; as exclude) {
+                <div class="scope-card exclude">
+                  <span class="scope-icon"><app-icon name="x-circle" [size]="18" /></span>
+                  <div>
+                    <h3>Leave out</h3>
+                    <p>{{ exclude }}</p>
+                  </div>
+                </div>
               }
-            </ul>
+            </div>
+
+            <section class="guide-block">
+              <h3 class="block-title">Columns your file needs</h3>
+              <div class="column-chips">
+                @for (c of requiredColumns(); track c) {
+                  <span class="column-chip">{{ c }}</span>
+                }
+              </div>
+              <p class="block-note">Other columns can stay blank when the register does not say.</p>
+            </section>
+
+            <section class="guide-block">
+              <h3 class="block-title">How eBPCO reads them</h3>
+              <div class="format-grid">
+                @for (f of guide().formats; track f.title) {
+                  <div class="format-card">
+                    <span class="format-icon"><app-icon [name]="f.icon" [size]="16" /></span>
+                    <div class="format-text">
+                      <strong>{{ f.title }}</strong>
+                      <p>{{ f.text }}</p>
+                      <code>{{ f.example }}</code>
+                    </div>
+                  </div>
+                }
+              </div>
+            </section>
+
             <div class="records-notice">
               <app-icon name="info" [size]="16" />
               <span>
@@ -50,59 +108,69 @@
                 officer links them (from the record, or from the citizen's page) — never on its own.
               </span>
             </div>
-            <h3>Download a template</h3>
-            <p class="records-muted">The columns eBPCO reads, with one example row. Your own register's columns can also be matched in step 3.</p>
-            <div class="button-row">
-              <button type="button" class="btn-outline" (click)="downloadTemplateXlsx()">
-                <app-icon name="download" [size]="14" />
-                Template (Excel)
-              </button>
-              <button type="button" class="btn-outline" (click)="downloadTemplateCsv()">
-                <app-icon name="download" [size]="14" />
-                Template (CSV)
-              </button>
-            </div>
+
           }
 
           @case ('upload') {
-            <h3>Choose the file</h3>
-            <p class="records-muted">Excel (.xlsx, .xls), OpenDocument (.ods) or CSV. It is read on this computer; only the rows are sent, after you check the columns.</p>
-            <div class="file-pick">
-              <label class="btn-outline file-label" for="record-import-file">
-                <app-icon name="imports" [size]="15" />
-                {{ fileName() ? 'Choose another file' : 'Choose a file' }}
-              </label>
-              <input
-                id="record-import-file"
-                class="file-input"
-                type="file"
-                accept=".xlsx,.xls,.ods,.csv"
-                [disabled]="reading()"
-                (change)="onFile($event)"
-              />
-              @if (fileName(); as name) {
-                <span class="file-name">{{ name }}</span>
+            <label
+              class="dropzone"
+              for="record-import-file"
+              [class.dragging]="dragging()"
+              [class.has-file]="!!fileName()"
+              (dragover)="onDragOver($event)"
+              (dragleave)="dragging.set(false)"
+              (drop)="onDrop($event)"
+            >
+              <span class="dropzone-icon"><app-icon name="upload" [size]="fileName() ? 18 : 26" /></span>
+              <span class="dropzone-title">
+                {{ reading() ? 'Reading the file…' : fileName() ? 'Replace the file' : 'Choose a file' }}
+              </span>
+              <span class="dropzone-hint">or drop it here · Excel (.xlsx, .xls), OpenDocument (.ods) or CSV</span>
+              @if (!fileName()) {
+                <span class="dropzone-note">It is read on this computer; only the rows are sent, after you check the columns.</span>
               }
-            </div>
-            @if (reading()) {
-              <p class="records-muted" role="status">Reading the file…</p>
-            }
+            </label>
+            <input
+              id="record-import-file"
+              class="file-input"
+              type="file"
+              accept=".xlsx,.xls,.ods,.csv"
+              [disabled]="reading()"
+              (change)="onFile($event)"
+            />
+
             @if (readError(); as message) {
               <div class="records-notice error" role="alert">
                 <app-icon name="alert-triangle" [size]="16" />
                 <span>{{ message }}</span>
               </div>
             }
-            @if (sheetNames().length > 1) {
-              <div class="records-field sheet-pick">
-                <label for="record-import-sheet">Sheet</label>
-                <select id="record-import-sheet" [ngModel]="sheetName()" (ngModelChange)="selectSheet($event)">
-                  @for (n of sheetNames(); track n) {
-                    <option [value]="n">{{ n }}</option>
+
+            @if (fileName(); as name) {
+              <div class="file-card">
+                <span class="file-badge" [class.csv]="fileType(name) === 'CSV'" [class.xlsx]="fileType(name) !== 'CSV'">{{ fileType(name) }}</span>
+                <div class="file-card-text">
+                  <strong class="file-name">{{ name }}</strong>
+                  @if (sheet(); as data) {
+                    <span>
+                      {{ data.rows.length.toLocaleString() }} row{{ data.rows.length === 1 ? '' : 's' }} ·
+                      {{ data.headers.length }} column{{ data.headers.length === 1 ? '' : 's' }}
+                    </span>
                   }
-                </select>
+                </div>
+                @if (sheetNames().length > 1) {
+                  <div class="records-field sheet-pick">
+                    <label for="record-import-sheet">Sheet</label>
+                    <select id="record-import-sheet" [ngModel]="sheetName()" (ngModelChange)="selectSheet($event)">
+                      @for (n of sheetNames(); track n) {
+                        <option [value]="n">{{ n }}</option>
+                      }
+                    </select>
+                  </div>
+                }
               </div>
             }
+
             @if (sheet(); as data) {
               @if (data.headers.length === 0 || data.rows.length === 0) {
                 <div class="records-notice warning" role="alert">
@@ -118,37 +186,53 @@
                   </span>
                 </div>
               } @else {
-                <div class="records-notice success" role="status">
-                  <app-icon name="check-circle" [size]="16" />
-                  <span>
-                    {{ data.rows.length.toLocaleString() }} row{{ data.rows.length === 1 ? '' : 's' }} found under
-                    {{ data.headers.length }} column{{ data.headers.length === 1 ? '' : 's' }}
-                    (header row: {{ data.headers.slice(0, 4).join(', ') }}{{ data.headers.length > 4 ? ', …' : '' }}).
-                  </span>
+                <div class="header-preview">
+                  <span class="header-preview-label">Header row</span>
+                  @for (h of data.headers.slice(0, 8); track $index) {
+                    <span class="column-chip plain">{{ h }}</span>
+                  }
+                  @if (data.headers.length > 8) {
+                    <span class="column-chip plain more">+{{ data.headers.length - 8 }} more</span>
+                  }
                 </div>
               }
             }
           }
 
           @case ('map') {
-            <h3>Which column is which</h3>
-            <p class="records-muted">Guessed from your headers. Check each one; required fields are marked *.</p>
+            <div class="step-intro">
+              <h3>Which column is which</h3>
+              <p class="records-muted">Guessed from your headers. Check each one; required fields are marked.</p>
+            </div>
             @if (missing().length > 0) {
               <div class="records-notice warning" role="alert">
                 <app-icon name="alert-triangle" [size]="16" />
                 <span>Still needed: {{ missing().join(', ') }}.</span>
               </div>
             }
-            <div class="table-scroll">
+            <div class="table-card">
               <table class="records-table map-table">
                 <thead>
                   <tr><th>eBPCO field</th><th>Column in your file</th><th>First value</th></tr>
                 </thead>
                 <tbody>
                   @for (f of fields(); track f.key) {
-                    <tr [class.virtual]="f.virtual">
+                    <tr [class.virtual]="f.virtual" [class.unmapped]="(mapping()[f.key] ?? -1) < 0">
                       <td>
-                        <label [attr.for]="'map-' + f.key">{{ f.label }}@if (f.required) {<span class="req" aria-hidden="true"> *</span>}</label>
+                        <div class="field-name">
+                          <span
+                            class="map-state"
+                            [class.ok]="(mapping()[f.key] ?? -1) >= 0"
+                            [class.needed]="f.required && (mapping()[f.key] ?? -1) < 0"
+                            aria-hidden="true"
+                          >
+                            <app-icon [name]="(mapping()[f.key] ?? -1) >= 0 ? 'check' : f.required ? 'alert-circle' : 'slash'" [size]="12" />
+                          </span>
+                          <label [attr.for]="'map-' + f.key">{{ f.label }}</label>
+                          @if (f.required) {
+                            <span class="req-chip">Required</span>
+                          }
+                        </div>
                         @if (f.key === fullNameKey) {
                           <span class="field-hint">For a register that keeps the whole name in one column, written “SURNAME, Given names M.”. Used only when Surname and Given Name are not in columns of their own.</span>
                         }
@@ -169,7 +253,13 @@
                           <span class="field-hint">Not used: Surname and Given Name have their own columns.</span>
                         }
                       </td>
-                      <td class="sample">{{ sampleOf(mapping()[f.key] ?? -1) }}</td>
+                      <td class="sample">
+                        @if (sampleOf(mapping()[f.key] ?? -1); as value) {
+                          <code>{{ value }}</code>
+                        } @else {
+                          <span class="none">—</span>
+                        }
+                      </td>
                     </tr>
                   }
                 </tbody>
@@ -177,27 +267,29 @@
             </div>
 
             @if (kind() === 'permits' && types().length > 0) {
-              <h3>The register's permit types</h3>
-              <p class="records-muted">
-                Choose the eBPCO permit type each value means. Rows of a type you leave out are held back and listed in
-                the summary.
-              </p>
+              <div class="step-intro">
+                <h3>The register's permit types</h3>
+                <p class="records-muted">
+                  Choose the eBPCO permit type each value means. Rows of a type you leave out are held back and listed in
+                  the summary.
+                </p>
+              </div>
               @if (typesUnchosen() > 0) {
                 <div class="records-notice warning" role="alert">
                   <app-icon name="alert-triangle" [size]="16" />
                   <span>Choose a permit type (or Leave out) for {{ typesUnchosen() }} value{{ typesUnchosen() === 1 ? '' : 's' }}.</span>
                 </div>
               }
-              <div class="table-scroll">
+              <div class="table-card">
                 <table class="records-table">
                   <thead>
-                    <tr><th>In the register</th><th>Rows</th><th>eBPCO permit type</th></tr>
+                    <tr><th>In the register</th><th class="num">Rows</th><th>eBPCO permit type</th></tr>
                   </thead>
                   <tbody>
                     @for (t of types(); track t.key) {
                       <tr>
-                        <td><label [attr.for]="'type-' + $index">{{ t.value || '(blank)' }}</label></td>
-                        <td>{{ t.count.toLocaleString() }}</td>
+                        <td><label [attr.for]="'type-' + $index"><code>{{ t.value || '(blank)' }}</code></label></td>
+                        <td class="num">{{ t.count.toLocaleString() }}</td>
                         <td>
                           <select
                             [id]="'type-' + $index"
@@ -221,42 +313,51 @@
             }
 
             @if (dateEvidence() !== 'none') {
-              <h3>How the dates are written</h3>
-              @if (dateEvidence() === 'MDY' || dateEvidence() === 'DMY') {
-                <p class="records-muted">
-                  Some dates can only be read {{ dateEvidence() === 'DMY' ? 'day first' : 'month first' }}; check the choice below.
-                </p>
-              } @else {
-                <p class="records-muted">Dates like 03/04/2019 can be read two ways. Philippine registers usually write the month first.</p>
-              }
+              <div class="step-intro">
+                <h3>How the dates are written</h3>
+                @if (dateEvidence() === 'MDY' || dateEvidence() === 'DMY') {
+                  <p class="records-muted">
+                    Some dates can only be read {{ dateEvidence() === 'DMY' ? 'day first' : 'month first' }}; check the choice below.
+                  </p>
+                } @else {
+                  <p class="records-muted">Dates like 03/04/2019 can be read two ways. Philippine registers usually write the month first.</p>
+                }
+              </div>
               <fieldset class="date-order">
                 <legend class="sr-only">Date order</legend>
-                <label>
+                <label class="choice-card" [class.selected]="dateOrder() === 'MDY'">
                   <input type="radio" name="date-order" [checked]="dateOrder() === 'MDY'" (change)="setDateOrder('MDY')" />
-                  Month first (MM/DD/YYYY)
+                  <span><strong>Month first</strong><small>MM/DD/YYYY</small></span>
                 </label>
-                <label>
+                <label class="choice-card" [class.selected]="dateOrder() === 'DMY'">
                   <input type="radio" name="date-order" [checked]="dateOrder() === 'DMY'" (change)="setDateOrder('DMY')" />
-                  Day first (DD/MM/YYYY)
+                  <span><strong>Day first</strong><small>DD/MM/YYYY</small></span>
                 </label>
               </fieldset>
             }
             @if (dateExamples().length > 0) {
-              <p class="date-examples">
+              <div class="date-examples">
+                <span class="header-preview-label">Read as</span>
                 @for (e of dateExamples(); track $index) {
-                  <span><code>{{ e.from }}</code> → <strong>{{ e.to }}</strong></span>
+                  <span class="date-example"><code>{{ e.from }}</code><app-icon name="chevron-right" [size]="12" /><strong>{{ e.to }}</strong></span>
                 }
-              </p>
+              </div>
             }
           }
 
           @case ('check') {
-            <h3>Check the rows</h3>
+            <div class="step-intro">
+              <h3>Check the rows</h3>
+              <p class="records-muted">A dry run: nothing has been imported yet.</p>
+            </div>
             @if (checking()) {
-              <p class="records-muted" role="status">
-                Checking {{ checkProgress().done.toLocaleString() }} of {{ checkProgress().total.toLocaleString() }} rows…
-              </p>
-              <div class="records-progress" aria-hidden="true"><span [style.width.%]="percent(checkProgress())"></span></div>
+              <div class="progress-card" role="status">
+                <div class="progress-top">
+                  <span>Checking {{ checkProgress().done.toLocaleString() }} of {{ checkProgress().total.toLocaleString() }} rows…</span>
+                  <strong>{{ percent(checkProgress()) | number: '1.0-0' }}%</strong>
+                </div>
+                <div class="records-progress" aria-hidden="true"><span [style.width.%]="percent(checkProgress())"></span></div>
+              </div>
             }
             @if (checkError(); as message) {
               <div class="records-notice error" role="alert">
@@ -265,13 +366,24 @@
               </div>
             }
             @if (checked() || checkAnswers().size > 0) {
-              <p class="records-muted">A dry run: nothing has been imported yet.</p>
-              <div class="records-counts">
-                <div class="ok"><strong>{{ counts().ready.toLocaleString() }}</strong><span>Ready</span></div>
-                <div class="warn"><strong>{{ counts().skipped.toLocaleString() }}</strong><span>Already on file</span></div>
-                <div class="bad"><strong>{{ counts().error.toLocaleString() }}</strong><span>Problems</span></div>
+              <div class="stat-row">
+                <div class="stat-tile ok" [class.zero]="counts().ready === 0">
+                  <span class="stat-icon"><app-icon name="check-circle" [size]="18" /></span>
+                  <div><strong>{{ counts().ready.toLocaleString() }}</strong><span>Ready</span></div>
+                </div>
+                <div class="stat-tile warn" [class.zero]="counts().skipped === 0">
+                  <span class="stat-icon"><app-icon name="copy" [size]="18" /></span>
+                  <div><strong>{{ counts().skipped.toLocaleString() }}</strong><span>Already on file</span></div>
+                </div>
+                <div class="stat-tile bad" [class.zero]="counts().error === 0">
+                  <span class="stat-icon"><app-icon name="alert-triangle" [size]="18" /></span>
+                  <div><strong>{{ counts().error.toLocaleString() }}</strong><span>Problems</span></div>
+                </div>
                 @if (counts().leftOut > 0) {
-                  <div><strong>{{ counts().leftOut.toLocaleString() }}</strong><span>Left out (type)</span></div>
+                  <div class="stat-tile neutral">
+                    <span class="stat-icon"><app-icon name="slash" [size]="18" /></span>
+                    <div><strong>{{ counts().leftOut.toLocaleString() }}</strong><span>Left out (type)</span></div>
+                  </div>
                 }
               </div>
               @if (noCommaCount() > 0) {
@@ -284,57 +396,72 @@
                 </div>
               }
               @if (problemRows().length > 0 || problemFilter() !== 'held' || problemSearch()) {
-                <div class="problem-tools">
-                  <div class="records-field">
-                    <label for="problem-filter">Show</label>
-                    <select id="problem-filter" [ngModel]="problemFilter()" (ngModelChange)="problemFilter.set($event)">
-                      <option value="held">Every row held back</option>
-                      <option value="error">Problems</option>
-                      <option value="skipped">Already on file</option>
-                      <option value="left-out">Left out</option>
-                    </select>
+                <div class="table-card">
+                  <div class="problem-tools">
+                    <div class="records-field">
+                      <label for="problem-filter">Show</label>
+                      <select id="problem-filter" [ngModel]="problemFilter()" (ngModelChange)="problemFilter.set($event)">
+                        <option value="held">Every row held back</option>
+                        <option value="error">Problems</option>
+                        <option value="skipped">Already on file</option>
+                        <option value="left-out">Left out</option>
+                      </select>
+                    </div>
+                    <div class="records-field grow">
+                      <label for="problem-search">Find</label>
+                      <input
+                        id="problem-search"
+                        type="search"
+                        placeholder="Row number or words in the message"
+                        [ngModel]="problemSearch()"
+                        (ngModelChange)="problemSearch.set($event)"
+                      />
+                    </div>
                   </div>
-                  <div class="records-field grow">
-                    <label for="problem-search">Find</label>
-                    <input
-                      id="problem-search"
-                      type="search"
-                      placeholder="Row number or words in the message"
-                      [ngModel]="problemSearch()"
-                      (ngModelChange)="problemSearch.set($event)"
-                    />
+                  <div class="table-scroll problems">
+                    <table class="records-table">
+                      <thead><tr><th class="num row-col">Row</th><th class="what-col">What</th><th>Message</th></tr></thead>
+                      <tbody>
+                        @for (p of shownProblems(); track p.rowNumber) {
+                          <tr>
+                            <td class="num">{{ p.rowNumber }}</td>
+                            <td><span class="chip" [class.no]="p.outcome === 'error'" [class.pending]="p.outcome === 'skipped'">{{ outcomeLabel[p.outcome] }}</span></td>
+                            <td>{{ p.message }}</td>
+                          </tr>
+                        } @empty {
+                          <tr><td colspan="3" class="records-muted">No rows match.</td></tr>
+                        }
+                      </tbody>
+                    </table>
                   </div>
-                </div>
-                <div class="table-scroll problems">
-                  <table class="records-table">
-                    <thead><tr><th>Row</th><th>What</th><th>Message</th></tr></thead>
-                    <tbody>
-                      @for (p of shownProblems(); track p.rowNumber) {
-                        <tr>
-                          <td>{{ p.rowNumber }}</td>
-                          <td><span class="chip" [class.no]="p.outcome === 'error'" [class.pending]="p.outcome === 'skipped'">{{ outcomeLabel[p.outcome] }}</span></td>
-                          <td>{{ p.message }}</td>
-                        </tr>
-                      } @empty {
-                        <tr><td colspan="3" class="records-muted">No rows match.</td></tr>
-                      }
-                    </tbody>
-                  </table>
                 </div>
                 @if (problemRows().length > shownProblems().length) {
                   <p class="records-muted">Showing the first {{ shownProblems().length }} of {{ problemRows().length.toLocaleString() }}. Narrow with Find, or fix the file and check again.</p>
                 }
+              } @else if (counts().ready > 0) {
+                <div class="records-notice success" role="status">
+                  <app-icon name="check-circle" [size]="16" />
+                  <span>Every row can be imported.</span>
+                </div>
               }
             }
           }
 
           @case ('import') {
-            <h3>Importing{{ importRef() ? ' · ' + importRef() : '' }}</h3>
-            <p class="records-muted" role="status">
-              {{ importProgress().done.toLocaleString() }} of {{ importProgress().total.toLocaleString() }} rows sent.
-              @if (importing()) { Keep this window open until it finishes. }
-            </p>
-            <div class="records-progress" aria-hidden="true"><span [style.width.%]="percent(importProgress())"></span></div>
+            <div class="progress-card big" role="status">
+              <span class="progress-icon"><app-icon name="imports" [size]="22" /></span>
+              <div class="progress-main">
+                <div class="progress-top">
+                  <strong>Importing{{ importRef() ? ' · ' + importRef() : '' }}</strong>
+                  <strong>{{ percent(importProgress()) | number: '1.0-0' }}%</strong>
+                </div>
+                <div class="records-progress" aria-hidden="true"><span [style.width.%]="percent(importProgress())"></span></div>
+                <p class="records-muted">
+                  {{ importProgress().done.toLocaleString() }} of {{ importProgress().total.toLocaleString() }} rows sent.
+                  @if (importing()) { Keep this window open until it finishes. }
+                </p>
+              </div>
+            </div>
             @if (importError(); as message) {
               <div class="records-notice error import-error" role="alert">
                 <app-icon name="alert-triangle" [size]="16" />
@@ -345,15 +472,30 @@
 
           @case ('summary') {
             @if (summary(); as s) {
-              <h3>{{ s.ref }} is done</h3>
-              <div class="records-counts">
-                <div class="ok"><strong>{{ s.counts.imported.toLocaleString() }}</strong><span>Imported</span></div>
-                <div class="warn"><strong>{{ s.counts.skipped.toLocaleString() }}</strong><span>Skipped (already on file)</span></div>
-                <div class="bad"><strong>{{ (s.counts.error + counts().leftOut).toLocaleString() }}</strong><span>Held back</span></div>
+              <div class="done-banner">
+                <span class="done-icon"><app-icon name="check-circle" [size]="22" /></span>
+                <div>
+                  <h3>{{ s.ref }} is done</h3>
+                  <p>The records are in, marked “Imported · before eBPCO”. Link them to citizens from each record or from the citizen's page.</p>
+                </div>
+              </div>
+              <div class="stat-row">
+                <div class="stat-tile ok" [class.zero]="s.counts.imported === 0">
+                  <span class="stat-icon"><app-icon name="check-circle" [size]="18" /></span>
+                  <div><strong>{{ s.counts.imported.toLocaleString() }}</strong><span>Imported</span></div>
+                </div>
+                <div class="stat-tile warn" [class.zero]="s.counts.skipped === 0">
+                  <span class="stat-icon"><app-icon name="copy" [size]="18" /></span>
+                  <div><strong>{{ s.counts.skipped.toLocaleString() }}</strong><span>Skipped (already on file)</span></div>
+                </div>
+                <div class="stat-tile bad" [class.zero]="s.counts.error + counts().leftOut === 0">
+                  <span class="stat-icon"><app-icon name="alert-triangle" [size]="18" /></span>
+                  <div><strong>{{ (s.counts.error + counts().leftOut).toLocaleString() }}</strong><span>Held back</span></div>
+                </div>
               </div>
               <div class="summary-grid">
                 @if (summaryTypes().length > 0) {
-                  <div>
+                  <div class="summary-card">
                     <h4>By permit type</h4>
                     <table class="records-table">
                       <tbody>
@@ -365,7 +507,7 @@
                   </div>
                 }
                 @if (summaryYears().length > 0) {
-                  <div>
+                  <div class="summary-card">
                     <h4>By year {{ kind() === 'permits' ? 'issued' : 'registered' }}</h4>
                     <ul class="year-bars">
                       @for (y of summaryYears(); track y.year) {
@@ -379,63 +521,67 @@
                   </div>
                 }
               </div>
-              @if (heldBackCount() > 0) {
-                <button type="button" class="btn-outline" (click)="downloadHeldBack()">
-                  <app-icon name="download" [size]="14" />
-                  Download rows held back (CSV)
-                </button>
-              }
             }
           }
         }
       </div>
 
       <div class="records-dialog-foot">
-        @switch (step()) {
-          @case ('intro') {
-            <button type="button" class="btn-outline" (click)="close()">Cancel</button>
-            <button type="button" class="btn-primary" (click)="goTo('upload')">Next: choose the file</button>
-          }
-          @case ('upload') {
-            <button type="button" class="btn-outline" [disabled]="busy()" (click)="goTo('intro')">Back</button>
-            <button
-              type="button"
-              class="btn-primary"
-              [disabled]="busy() || !readyToMap()"
-              (click)="goTo('map')"
-            >
-              Next: the columns
+        <div class="foot-left">
+          @if (step() === 'summary' && heldBackCount() > 0) {
+            <button type="button" class="btn-outline" (click)="downloadHeldBack()">
+              <app-icon name="download" [size]="14" />
+              Download rows held back (CSV)
             </button>
           }
-          @case ('map') {
-            <button type="button" class="btn-outline" (click)="goTo('upload')">Back</button>
-            <button type="button" class="btn-primary" [disabled]="!canCheck()" (click)="runCheck()">Check the rows</button>
-          }
-          @case ('check') {
-            <button type="button" class="btn-outline" [disabled]="busy()" (click)="goTo('map')">Back to the columns</button>
-            @if (checkError()) {
-              <button type="button" class="btn-outline" [disabled]="busy()" (click)="runCheck()">Check again</button>
+        </div>
+        <div class="foot-actions">
+          @switch (step()) {
+            @case ('intro') {
+              <button type="button" class="btn-outline" (click)="close()">Cancel</button>
+              <button type="button" class="btn-primary" (click)="goTo('upload')">Next: choose the file</button>
             }
-            <button
-              type="button"
-              class="btn-primary"
-              [disabled]="busy() || !checked() || counts().ready === 0"
-              (click)="confirming.set(true)"
-            >
-              Import {{ counts().ready.toLocaleString() }} record{{ counts().ready === 1 ? '' : 's' }}
-            </button>
-          }
-          @case ('import') {
-            @if (importError() && !importing()) {
-              <button type="button" class="btn-outline" (click)="close()">Close (finish later)</button>
-              <button type="button" class="btn-primary" (click)="startImport()">Try again</button>
+            @case ('upload') {
+              <button type="button" class="btn-outline" [disabled]="busy()" (click)="goTo('intro')">Back</button>
+              <button
+                type="button"
+                class="btn-primary"
+                [disabled]="busy() || !readyToMap()"
+                (click)="goTo('map')"
+              >
+                Next: the columns
+              </button>
+            }
+            @case ('map') {
+              <button type="button" class="btn-outline" (click)="goTo('upload')">Back</button>
+              <button type="button" class="btn-primary" [disabled]="!canCheck()" (click)="runCheck()">Check the rows</button>
+            }
+            @case ('check') {
+              <button type="button" class="btn-outline" [disabled]="busy()" (click)="goTo('map')">Back to the columns</button>
+              @if (checkError()) {
+                <button type="button" class="btn-outline" [disabled]="busy()" (click)="runCheck()">Check again</button>
+              }
+              <button
+                type="button"
+                class="btn-primary"
+                [disabled]="busy() || !checked() || counts().ready === 0"
+                (click)="confirming.set(true)"
+              >
+                Import {{ counts().ready.toLocaleString() }} record{{ counts().ready === 1 ? '' : 's' }}
+              </button>
+            }
+            @case ('import') {
+              @if (importError() && !importing()) {
+                <button type="button" class="btn-outline" (click)="close()">Close (finish later)</button>
+                <button type="button" class="btn-primary" (click)="startImport()">Try again</button>
+              }
+            }
+            @case ('summary') {
+              <button type="button" class="btn-outline" (click)="newImport()">Import another file</button>
+              <button type="button" class="btn-primary" (click)="close()">Close</button>
             }
           }
-          @case ('summary') {
-            <button type="button" class="btn-outline" (click)="newImport()">Import another file</button>
-            <button type="button" class="btn-primary" (click)="close()">Close</button>
-          }
-        }
+        </div>
       </div>
     } @else {
       <div class="records-dialog-body">
@@ -447,7 +593,7 @@
             <span>{{ message }}</span>
           </div>
         } @else {
-          <div class="table-scroll">
+          <div class="table-card">
             <table class="records-table past-table">
               <thead>
                 <tr><th>Ref</th><th>File</th><th>By</th><th>When</th><th>Rows</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr>
@@ -460,11 +606,11 @@
                     <td>{{ i.createdBy }}</td>
                     <td>{{ formatWhen(i.createdAt) }}</td>
                     <td class="counts">
-                      <span>{{ i.counts.imported.toLocaleString() }} imported</span>
-                      <span>{{ i.counts.skipped.toLocaleString() }} skipped</span>
-                      <span>{{ i.counts.error.toLocaleString() }} problems</span>
+                      <span><b>{{ i.counts.imported.toLocaleString() }}</b> imported</span>
+                      <span><b>{{ i.counts.skipped.toLocaleString() }}</b> skipped</span>
+                      <span><b>{{ i.counts.error.toLocaleString() }}</b> problems</span>
                       @if (i.linkedRecords > 0) {
-                        <span>{{ i.linkedRecords.toLocaleString() }} linked</span>
+                        <span><b>{{ i.linkedRecords.toLocaleString() }}</b> linked</span>
                       }
                     </td>
                     <td>
@@ -473,9 +619,11 @@
                         <span class="undone-by">{{ formatWhen(i.undoneAt) }}{{ i.undoneBy ? ' · ' + i.undoneBy : '' }}</span>
                       }
                     </td>
-                    <td class="actions">
+                    <td>
+                      <div class="actions">
                       @if (i.counts.error + i.counts.skipped > 0) {
                         <button type="button" class="btn-outline small" [disabled]="pastWorking() === i.id" (click)="downloadPastHeldBack(i)">
+                          <app-icon name="download" [size]="13" />
                           Held back (CSV)
                         </button>
                       }
@@ -496,10 +644,19 @@
                           <span class="blocked">{{ i.undoBlockedBecause }}</span>
                         }
                       }
+                      </div>
                     </td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="7" class="records-muted">No {{ kind() === 'permits' ? 'permit' : 'business' }} imports yet.</td></tr>
+                  <tr>
+                    <td colspan="7">
+                      <div class="empty-state">
+                        <app-icon name="imports" [size]="22" />
+                        <strong>No {{ kind() === 'permits' ? 'permit' : 'business' }} imports yet</strong>
+                        <span>Imports you make from the New import tab are listed here, with Undo.</span>
+                      </div>
+                    </td>
+                  </tr>
                 }
               </tbody>
             </table>
@@ -507,11 +664,14 @@
         }
       </div>
       <div class="records-dialog-foot">
-        <button type="button" class="btn-outline" (click)="loadPast()">
-          <app-icon name="refresh" [size]="14" />
-          Refresh
-        </button>
-        <button type="button" class="btn-primary" (click)="close()">Close</button>
+        <div class="foot-left"></div>
+        <div class="foot-actions">
+          <button type="button" class="btn-outline" (click)="loadPast()">
+            <app-icon name="refresh" [size]="14" />
+            Refresh
+          </button>
+          <button type="button" class="btn-primary" (click)="close()">Close</button>
+        </div>
       </div>
     }
   </div>

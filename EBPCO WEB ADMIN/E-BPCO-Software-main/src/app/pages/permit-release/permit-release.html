@@ -162,7 +162,7 @@
                     class="receive-by"
                     [class.is-delivery]="row.receiveBy === 'delivery'"
                     [attr.data-receive-by]="row.receiveBy"
-                    >{{ row.receiveByLabel }}</span
+                    ><app-icon [name]="row.receiveBy === 'delivery' ? 'truck' : 'building'" [size]="13" />{{ row.receiveByLabel }}</span
                   >
                 </td>
                 <td>{{ row.approvalStatus }}</td>

@@ -304,6 +304,38 @@ const ICONS: Record<string, Shape[]> = {
       d: 'M17 13l-3.4 7a1.6 1.6 0 0 1-3-1v-3.5H7a1.6 1.6 0 0 1-1.55-1.98l1.3-5.5A1.6 1.6 0 0 1 8.3 7H17',
     },
   ],
+  // Records brought in from a file: an arrow down into a tray. Four buttons
+  // asked for this name before it existed and showed an empty slot (UI audit,
+  // 3 Nov 2026).
+  imports: [
+    { tag: 'path', d: 'M12 4v10.5' },
+    { tag: 'path', d: 'M7.8 10.3 12 14.5l4.2-4.2' },
+    { tag: 'path', d: 'M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3' },
+  ],
+  upload: [
+    { tag: 'path', d: 'M12 15.5V5' },
+    { tag: 'path', d: 'M7.8 9.2 12 5l4.2 4.2' },
+    { tag: 'path', d: 'M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3' },
+  ],
+  'map-pin': [
+    { tag: 'path', d: 'M12 20.5s-6.2-5.4-6.2-10.6a6.2 6.2 0 0 1 12.4 0c0 5.2-6.2 10.6-6.2 10.6Z' },
+    { tag: 'circle', cx: 12, cy: 9.9, r: 2.2 },
+  ],
+  'arrow-left': [
+    { tag: 'line', x1: 19, y1: 12, x2: 5.5, y2: 12 },
+    { tag: 'path', d: 'M11 6.5 5.5 12l5.5 5.5' },
+  ],
+  'file-spreadsheet': [
+    { tag: 'path', d: 'M14 3.5H7.2a1.6 1.6 0 0 0-1.6 1.6v13.8a1.6 1.6 0 0 0 1.6 1.6h9.6a1.6 1.6 0 0 0 1.6-1.6V7.9Z' },
+    { tag: 'path', d: 'M14 3.5v4.4h4.4' },
+    { tag: 'line', x1: 8.6, y1: 12, x2: 15.4, y2: 12 },
+    { tag: 'line', x1: 8.6, y1: 15.4, x2: 15.4, y2: 15.4 },
+    { tag: 'line', x1: 12, y1: 10.2, x2: 12, y2: 17.4 },
+  ],
+  tag: [
+    { tag: 'path', d: 'M3.8 12.4V4.8a1 1 0 0 1 1-1h7.6l7.8 7.8a1.4 1.4 0 0 1 0 2l-6.6 6.6a1.4 1.4 0 0 1-2 0Z' },
+    { tag: 'circle', cx: 8.3, cy: 8.3, r: 1.3 },
+  ],
 };
 
 @Component({

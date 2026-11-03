@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { Icon } from '../icon/icon';
@@ -20,6 +21,44 @@ import { OpenedWorkbook, downloadTemplateXlsx, openWorkbook } from './sheet-read
 type Tab = 'new' | 'past';
 type Step = 'intro' | 'upload' | 'map' | 'check' | 'import' | 'summary';
 type ProblemFilter = 'held' | 'error' | 'skipped' | 'left-out';
+
+/** One "how eBPCO reads it" card on the Template step. */
+interface GuideFormat {
+  readonly icon: string;
+  readonly title: string;
+  readonly text: string;
+  readonly example: string;
+}
+
+/** The Template step as cards rather than paragraphs: what goes in, what stays out, and how columns are read. */
+interface ImportGuide {
+  readonly include: string;
+  readonly exclude: string | null;
+  readonly formats: readonly GuideFormat[];
+}
+
+const GUIDES: Readonly<Record<ImportKind, ImportGuide>> = {
+  permits: {
+    include: 'Permits, clearances and certificates the Municipality has already issued, one row each.',
+    exclude: 'Papers still in progress. Finish them on paper, or file them anew in eBPCO.',
+    formats: [
+      { icon: 'calendar', title: 'Dates', text: 'Best as YYYY-MM-DD. 03/15/2019 also works: you choose month-first or day-first in step 3.', example: '2019-03-15' },
+      { icon: 'map', title: 'Barangay', text: "One of Castilla's 34 barangays, spelled as in eBPCO. Capitals do not matter.", example: 'San Rafael' },
+      { icon: 'file-check', title: 'Permit type', text: "eBPCO's name, or the register's own label: BP, CO and Bldg are matched in step 3.", example: 'Building Permit' },
+      { icon: 'user', title: 'A name in one column', text: 'Surname first, then a comma.', example: 'DELA CRUZ, MARIA S.' },
+    ],
+  },
+  businesses: {
+    include: 'Businesses the Municipality has already registered, one row each.',
+    exclude: null,
+    formats: [
+      { icon: 'calendar', title: 'Dates', text: 'Best as YYYY-MM-DD. 01/10/2018 also works: you choose month-first or day-first in step 3.', example: '2018-01-10' },
+      { icon: 'building', title: 'Category', text: 'Retail, Food Service, Services, Manufacturing, Construction, Transport, Agriculture or Other. Anything else is filed under Other.', example: 'Retail' },
+      { icon: 'check-circle', title: 'Status', text: 'Active or Inactive. A blank status is Active.', example: 'Active' },
+      { icon: 'user', title: "An owner's name in one column", text: 'Surname first, then a comma.', example: 'DELA CRUZ, MARIA S.' },
+    ],
+  },
+};
 
 const STEPS: readonly { readonly key: Step; readonly label: string }[] = [
   { key: 'intro', label: 'Template' },
@@ -44,7 +83,7 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
  */
 @Component({
   selector: 'app-record-import-dialog',
-  imports: [FormsModule, Icon, ConfirmDialog],
+  imports: [DecimalPipe, FormsModule, Icon, ConfirmDialog],
   templateUrl: './record-import-dialog.html',
   styleUrl: './record-import-dialog.scss',
 })
@@ -71,6 +110,15 @@ export class RecordImportDialog {
 
   protected readonly what = computed(() => (this.kind() === 'permits' ? 'permit register' : 'business registry'));
   protected readonly fields = computed(() => fieldsFor(this.kind()));
+  protected readonly guide = computed(() => GUIDES[this.kind()]);
+  /** The required columns, named without their format note ("Date Issued", not "Date Issued (YYYY-MM-DD)"). */
+  protected readonly requiredColumns = computed(() => this.fields()
+    .filter((f) => f.required && !f.virtual)
+    .map((f) => f.label.replace(/\s*\(.*\)$/, '')));
+  /** The type a file name says it is, for its badge: XLSX, XLS, ODS or CSV. */
+  protected fileType(name: string): string {
+    return (/\.(xlsx|xls|ods|csv)$/i.exec(name)?.[1] ?? 'File').toUpperCase();
+  }
 
   // ── The file ───────────────────────────────────────────────────────────────
 
@@ -84,11 +132,30 @@ export class RecordImportDialog {
   protected readonly tooMany = computed(() => (this.sheet()?.rows.length ?? 0) > MAX_IMPORT_ROWS);
   protected readonly readyToMap = computed(() => (this.sheet()?.rows.length ?? 0) > 0 && !this.tooMany());
 
+  /** A file dragged over the drop area: the area lights up. */
+  protected readonly dragging = signal(false);
+
   protected async onFile(event: Event): Promise<void> {
     const inputEl = event.target as HTMLInputElement;
     const file = inputEl.files?.[0];
     inputEl.value = '';
     if (!file) return;
+    await this.takeFile(file);
+  }
+
+  protected onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    if (!this.reading()) this.dragging.set(true);
+  }
+
+  protected async onDrop(event: DragEvent): Promise<void> {
+    event.preventDefault();
+    this.dragging.set(false);
+    const file = event.dataTransfer?.files?.[0];
+    if (file && !this.reading()) await this.takeFile(file);
+  }
+
+  private async takeFile(file: File): Promise<void> {
     this.resetFromFile();
     if (!/\.(xlsx|xls|ods|csv)$/i.test(file.name)) {
       this.readError.set('Choose an Excel (.xlsx, .xls), OpenDocument (.ods) or CSV (.csv) file.');
