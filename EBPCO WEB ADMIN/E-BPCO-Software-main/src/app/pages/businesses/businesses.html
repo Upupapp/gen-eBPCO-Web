@@ -117,13 +117,12 @@
                 (change)="toggleSelectAll()"
               />
             </th>
-            <th>Business ID</th>
-            <th>BUSINESS NAME</th>
-            <th>CATEGORY</th>
-            <th>CONTACT PERSON</th>
-            <th>DATE CREATED</th>
-            <th>STATUS</th>
-            <th>ACTION</th>
+            <th>Business name</th>
+            <th>Category</th>
+            <th>Contact person</th>
+            <th>Date created</th>
+            <th>Status</th>
+            <th>Action</th>
           </tr>
         </thead>
         <tbody>
@@ -140,7 +139,6 @@
                   (change)="toggleRowSelected(row)"
                 />
               </td>
-              <td class="id-cell">{{ row.id }}</td>
               <td>
                 <div class="applicant-cell">
                   <app-avatar
@@ -218,7 +216,7 @@
             </tr>
           } @empty {
             <tr class="table-empty-row">
-              <td colspan="8">No businesses match your search.</td>
+              <td colspan="7">No businesses match your search.</td>
             </tr>
           }
         </tbody>

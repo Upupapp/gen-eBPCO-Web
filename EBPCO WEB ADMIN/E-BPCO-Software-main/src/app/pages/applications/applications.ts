@@ -148,11 +148,14 @@ interface LifecycleStep {
  * (round 2): the stepper shows these, the current step is named in a chip,
  * and the full list stays one click away. `last` is the phase's last step.
  */
+// The same five phases, with the same boundaries, as the Citizen Portal's
+// tracker (its STAGE_OF): a phase is current while its work is in progress, so
+// a submitted application is in Review and an approved one in Release.
 const LIFECYCLE_PHASES: ReadonlyArray<{ label: string; last: ApplicationLifecycleStatus }> = [
-  { label: 'Filing', last: 'Received' },
+  { label: 'Submitted', last: 'Draft' },
   { label: 'Review', last: 'Under Evaluation' },
-  { label: 'Payment', last: 'Payment Verified' },
-  { label: 'Approval', last: 'Permit Generated' },
+  { label: 'Payment', last: 'Payment Under Verification' },
+  { label: 'Approval', last: 'For Approval' },
   { label: 'Release', last: 'Completed' },
 ];
 
@@ -778,7 +781,7 @@ export class Applications {
     let idx = LIFECYCLE_SEQUENCE.indexOf(status);
     if (status === 'Out for Delivery') idx = LIFECYCLE_SEQUENCE.indexOf('Ready for Release');
     if (status === 'Revision Required') idx = LIFECYCLE_SEQUENCE.indexOf('Document Verification');
-    if (status === 'Completed') idx = LIFECYCLE_SEQUENCE.length;
+    if (status === 'Completed' || status === 'Released') idx = LIFECYCLE_SEQUENCE.length;
     let start = 0;
     return LIFECYCLE_PHASES.map((phase): LifecyclePhase => {
       const end = LIFECYCLE_SEQUENCE.indexOf(phase.last);

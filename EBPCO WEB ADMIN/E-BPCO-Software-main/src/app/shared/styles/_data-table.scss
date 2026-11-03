@@ -133,6 +133,11 @@ td.num {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+
+  // A list with many columns: the location gives way first.
+  &.narrow {
+    max-width: 150px;
+  }
 }
 
 // A list shows the reference only; the internal UUID belongs to the detail.

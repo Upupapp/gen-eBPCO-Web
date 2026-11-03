@@ -144,7 +144,7 @@
       queue failed to load. The store specs passed throughout: they never render
       the template. Found by running the portal and looking at it.
     -->
-    @if (loading()) {
+    @if (loading() && filteredRows().length === 0) {
       <div class="queue-status" role="status">
         <span>Loading the queue…</span>
       </div>
@@ -221,7 +221,7 @@
                   </div>
                 </div>
               </td>
-              <td><span class="cell-truncate" [attr.title]="row.location || null">{{ row.location }}</span></td>
+              <td><span class="cell-truncate narrow" [attr.title]="row.location || null">{{ row.location }}</span></td>
               <td class="date">{{ row.dateSubmitted | listDate }}</td>
               <td>
                 <div class="cell-stack">

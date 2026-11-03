@@ -389,7 +389,7 @@ describe('Permit release — delivery by courier', () => {
   it('shows how each permit is received in the queue: Pick up, or Delivery and the city', () => {
     const { fixture } = open();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('RECEIVE BY');
+    expect(el.textContent).toContain('Receive by');
     const cells = [...el.querySelectorAll('.receive-by')].map((cell) => cell.textContent?.trim());
     expect(cells).toContain('Delivery · Castilla');
     expect(cells).toContain('Pick up');

@@ -315,7 +315,15 @@ h3 {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  max-width: 240px;
+  max-width: 170px;
+
+  // The officer's name cut with an ellipsis rather than running under the action column.
+  > span:not(.mine-badge) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 .mine-badge {
@@ -403,7 +411,7 @@ h3 {
     font-size: 0.875rem;
     font-weight: 600;
     color: $color-ink-900;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 }
 
@@ -569,7 +577,7 @@ h3 {
     font-size: 0.875rem;
     font-weight: 600;
     color: $color-ink-900;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 }
 

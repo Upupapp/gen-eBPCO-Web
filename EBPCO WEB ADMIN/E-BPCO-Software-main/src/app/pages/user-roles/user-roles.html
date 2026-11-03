@@ -54,13 +54,13 @@
         </div>
 
         <select aria-label="Position filter" class="filter-select" [(ngModel)]="positionFilter" (ngModelChange)="onFilterChange()">
-          <option>All positions</option>
+          <option value="All Positions">All positions</option>
           @for (title of positionOptions; track title) {
             <option>{{ title }}</option>
           }
         </select>
         <select aria-label="Status filter" class="filter-select" [(ngModel)]="statusFilter" (ngModelChange)="onFilterChange()">
-          <option>All statuses</option>
+          <option value="All Statuses">All statuses</option>
           @for (status of statusOptions; track status) {
             <option>{{ status }}</option>
           }

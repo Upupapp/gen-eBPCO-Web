@@ -99,7 +99,7 @@
               <th>Application</th>
               <th>Applicant</th>
               <th>Location</th>
-              <th>RECEIVE BY</th>
+              <th>Receive by</th>
               <th>Status</th>
               <th>Action</th>
             </tr>
@@ -153,7 +153,7 @@
                     </div>
                   </div>
                 </td>
-                <td><span class="cell-truncate" [attr.title]="row.city || null">{{ row.city }}</span></td>
+                <td><span class="cell-truncate narrow" [attr.title]="row.city || null">{{ row.city }}</span></td>
                 <!-- Migration 070: picked up at the office, or delivered by courier to a city. -->
                 <td>
                   <span

@@ -223,10 +223,10 @@
                           <span
                             class="map-state"
                             [class.ok]="(mapping()[f.key] ?? -1) >= 0"
-                            [class.needed]="f.required && (mapping()[f.key] ?? -1) < 0"
+                            [class.needed]="missing().includes(f.label)"
                             aria-hidden="true"
                           >
-                            <app-icon [name]="(mapping()[f.key] ?? -1) >= 0 ? 'check' : f.required ? 'alert-circle' : 'slash'" [size]="12" />
+                            <app-icon [name]="(mapping()[f.key] ?? -1) >= 0 ? 'check' : missing().includes(f.label) ? 'alert-circle' : 'slash'" [size]="12" />
                           </span>
                           <label [attr.for]="'map-' + f.key">{{ f.label }}</label>
                           @if (f.required) {

@@ -624,6 +624,9 @@ $stage-colors: (
   // per-row height must match its real rendered height or a note visibly
   // overlaps/crowds the row below it.
   grid-auto-rows: minmax($note-min-height, auto);
+  // Rows keep their notes' height instead of stretching to fill the
+  // reserved three rows (notes were 130px in one column, 205px in another).
+  align-content: start;
   gap: 1rem;
   min-height: calc($note-min-height * 3 + 1rem * 2);
   margin-bottom: 0.9rem;
