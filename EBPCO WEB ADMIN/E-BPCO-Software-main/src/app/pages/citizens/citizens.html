@@ -347,7 +347,10 @@
             }
 
             <dl class="info-grid verify-facts">
-              <div><dt>Registered as</dt><dd>{{ registeredAsLabel(row.registeredAs) }}</dd></div>
+              <!-- Sign-up asked this from 21 Oct to 4 Nov 2026 only; each application says how it is filed. -->
+              @if (row.registeredAs) {
+                <div><dt>Registered as</dt><dd>{{ registeredAsLabel(row.registeredAs) }}</dd></div>
+              }
               @if (verificationDetail(); as v) {
                 <div><dt>ID type</dt><dd>{{ v.idType ?? '—' }}</dd></div>
                 <div><dt>ID number</dt><dd>{{ v.idNumber ?? '—' }}</dd></div>
