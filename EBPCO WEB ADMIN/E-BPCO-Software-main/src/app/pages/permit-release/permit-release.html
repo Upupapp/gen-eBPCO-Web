@@ -98,7 +98,6 @@
               </th>
               <th>Application</th>
               <th>Applicant</th>
-              <th>Location</th>
               <th>Receive by</th>
               <th>Status</th>
               <th>Action</th>
@@ -147,13 +146,12 @@
                       <span class="identity-name" [title]="row.applicant">{{ row.applicant }}</span>
                       <span
                         class="identity-business"
-                        [title]="row.businessName || 'Not provided'"
-                        >{{ row.businessName || 'Not provided' }}</span
+                        [title]="row.businessName || row.city || ''"
+                        >{{ row.businessName || row.city }}</span
                       >
                     </div>
                   </div>
                 </td>
-                <td><span class="cell-truncate narrow" [attr.title]="row.city || null">{{ row.city }}</span></td>
                 <!-- Migration 070: picked up at the office, or delivered by courier to a city. -->
                 <td>
                   <span
@@ -235,7 +233,7 @@
               </tr>
             } @empty {
               <tr class="table-empty-row">
-                <td colspan="7">No applications match your search.</td>
+                <td colspan="6">No applications match your search.</td>
               </tr>
             }
           </tbody>
