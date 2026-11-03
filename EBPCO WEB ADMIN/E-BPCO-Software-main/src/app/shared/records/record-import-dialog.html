@@ -93,7 +93,11 @@
                     <span class="format-icon"><app-icon [name]="f.icon" [size]="16" /></span>
                     <div class="format-text">
                       <strong>{{ f.title }}</strong>
-                      <p>{{ f.text }}</p>
+                      @if (withPattern(f.text); as line) {
+                        <p>{{ line.before }}<code class="inline-pattern">{{ line.pattern }}</code>{{ line.after }}</p>
+                      } @else {
+                        <p>{{ f.text }}</p>
+                      }
                       <code>{{ f.example }}</code>
                     </div>
                   </div>

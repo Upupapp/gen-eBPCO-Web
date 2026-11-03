@@ -172,6 +172,22 @@ describe('Permit release', () => {
     expect(text).toContain('The queue is down.');
   });
 
+  /** Live check, 4 Nov 2026: an empty queue said "No applications match your search." with nothing searched. */
+  it('says an empty queue has nothing to release, and offers nothing to print, export or select', () => {
+    const fixture = mount();
+    TestBed.inject(ApplicationStore).replaceApplications([]);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.table-empty-row')?.textContent).toContain('Nothing to release yet');
+    expect(el.textContent).not.toContain('match your search');
+    const button = (name: string) =>
+      [...el.querySelectorAll('button')].find((b) => b.textContent?.includes(name)) as HTMLButtonElement | undefined;
+    expect(button('Print permits')?.disabled).toBe(true);
+    expect(button('Export')?.disabled).toBe(true);
+    expect((el.querySelector('input[aria-label="Select all permit releases"]') as HTMLInputElement).disabled).toBe(true);
+  });
+
   it('offers no way to delete a record', () => {
     const el: HTMLElement = mount('Super Admin').nativeElement;
     const labels = [...el.querySelectorAll('button')].map((b) =>

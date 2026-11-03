@@ -887,6 +887,9 @@ export class PermitRelease implements OnInit {
     this.showPrintModal.set(true);
   }
 
+  /** Permits the bulk Print can print: the Ready for Release rows (see printPermit). */
+  protected readonly readyToPrint = computed(() => this.rows().filter((r) => r.displayStatus === 'Ready for Release').length);
+
   protected readonly printRows = computed(() => {
     const target = this.printTarget();
     if (target) return [target];

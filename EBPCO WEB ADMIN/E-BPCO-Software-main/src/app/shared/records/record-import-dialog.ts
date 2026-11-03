@@ -43,7 +43,7 @@ const GUIDES: Readonly<Record<ImportKind, ImportGuide>> = {
     include: 'Permits, clearances and certificates the Municipality has already issued, one row each.',
     exclude: 'Papers still in progress. Finish them on paper, or file them anew in eBPCO.',
     formats: [
-      { icon: 'calendar', title: 'Dates', text: 'Best as YYYY-MM-DD. 03/15/2019 also works: you choose month-first or day-first in step 3.', example: '2019-03-15' },
+      { icon: 'calendar', title: 'Dates', text: 'Write them as YYYY-MM-DD if you can; 03/15/2019 also works: you choose month-first or day-first in step 3.', example: '2019-03-15' },
       { icon: 'map', title: 'Barangay', text: "One of Castilla's 34 barangays, spelled as in eBPCO. Capitals do not matter.", example: 'San Rafael' },
       { icon: 'file-check', title: 'Permit type', text: "eBPCO's name, or the register's own label: BP, CO and Bldg are matched in step 3.", example: 'Building Permit' },
       { icon: 'user', title: 'A name in one column', text: 'Surname first, then a comma.', example: 'DELA CRUZ, MARIA S.' },
@@ -53,7 +53,7 @@ const GUIDES: Readonly<Record<ImportKind, ImportGuide>> = {
     include: 'Businesses the Municipality has already registered, one row each.',
     exclude: null,
     formats: [
-      { icon: 'calendar', title: 'Dates', text: 'Best as YYYY-MM-DD. 01/10/2018 also works: you choose month-first or day-first in step 3.', example: '2018-01-10' },
+      { icon: 'calendar', title: 'Dates', text: 'Write them as YYYY-MM-DD if you can; 01/10/2018 also works: you choose month-first or day-first in step 3.', example: '2018-01-10' },
       { icon: 'building', title: 'Category', text: 'Retail, Food Service, Services, Manufacturing, Construction, Transport, Agriculture or Other. Anything else is filed under Other.', example: 'Retail' },
       { icon: 'check-circle', title: 'Status', text: 'Active or Inactive. A blank status is Active.', example: 'Active' },
       { icon: 'user', title: "An owner's name in one column", text: 'Surname first, then a comma.', example: 'DELA CRUZ, MARIA S.' },
@@ -112,6 +112,16 @@ export class RecordImportDialog {
   protected readonly what = computed(() => (this.kind() === 'permits' ? 'permit register' : 'business registry'));
   protected readonly fields = computed(() => fieldsFor(this.kind()));
   protected readonly guide = computed(() => GUIDES[this.kind()]);
+
+  /**
+   * A guide line split around its date pattern, so the pattern shows as code: in plain text "Best as YYYY-MM-DD"
+   * read as "Best asYYYY-MM-DD" (live check, 4 Nov 2026). Null when the line has no pattern.
+   */
+  protected withPattern(text: string): { before: string; pattern: string; after: string } | null {
+    const pattern = 'YYYY-MM-DD';
+    const at = text.indexOf(pattern);
+    return at < 0 ? null : { before: text.slice(0, at), pattern, after: text.slice(at + pattern.length) };
+  }
   /** The required columns, named without their format note ("Date Issued", not "Date Issued (YYYY-MM-DD)"). */
   protected readonly requiredColumns = computed(() => this.fields()
     .filter((f) => f.required && !f.virtual)

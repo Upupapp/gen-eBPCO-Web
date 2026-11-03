@@ -63,11 +63,18 @@
               </select>
             </div>
           </app-filter-panel>
-          <button type="button" class="btn-outline" (click)="exportVisible()">
+          <button type="button" class="btn-outline" (click)="exportVisible()" [disabled]="filteredRows().length === 0">
             <app-icon name="download" [size]="15" />
             Export
           </button>
-          <button type="button" class="btn-primary" (click)="printPermit()">
+          <!-- Nothing to print when no permit is ready (it used to open, then say so in a toast). -->
+          <button
+            type="button"
+            class="btn-primary"
+            (click)="printPermit()"
+            [disabled]="readyToPrint() === 0"
+            [attr.title]="readyToPrint() === 0 ? 'No permits are ready for release right now' : null"
+          >
             <app-icon name="printer" [size]="15" />
             Print permits
           </button>
@@ -93,6 +100,7 @@
                   type="checkbox"
                   aria-label="Select all permit releases"
                   [checked]="allVisibleSelected()"
+                  [disabled]="filteredRows().length === 0"
                   (change)="toggleSelectAll()"
                 />
               </th>
@@ -233,7 +241,18 @@
               </tr>
             } @empty {
               <tr class="table-empty-row">
-                <td colspan="6">No applications match your search.</td>
+                <td colspan="6">
+                  @if (searchTerm().trim() || statusFilter() !== 'All') {
+                    No applications match your search.
+                  } @else {
+                    <!-- Live check, 4 Nov 2026: an empty queue said "match your search" with nothing searched. -->
+                    <div class="empty-state" role="status">
+                      <app-icon name="file-check" [size]="22" />
+                      <strong>Nothing to release yet</strong>
+                      <span>Approved, paid applications appear here when their permit is ready to prepare.</span>
+                    </div>
+                  }
+                </td>
               </tr>
             }
           </tbody>

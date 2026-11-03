@@ -856,14 +856,20 @@ $stage-colors: (
   text-overflow: ellipsis;
 }
 
+// Two lines for the permit type: the notes have room below it, and one line cut "Certificate of Occupancy" to
+// "Certificate of Occupa…" (live check, 4 Nov 2026). The name above stays one line, so notes keep one height.
 .note-type {
   min-width: 0;
   font-size: 0.68rem;
   font-weight: 600;
   color: $color-ink-500;
-  white-space: nowrap;
+  line-height: 1.3;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 // ---- View all footer ---------------------------------------------------

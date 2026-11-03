@@ -312,17 +312,23 @@ h3 {
 // "Assigned to": a line under the status chip (the officer · position).
 .assigned-line {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
   min-width: 0;
   max-width: 170px;
 
-  // The officer's name cut with an ellipsis rather than running under the action column.
+  // The officer · position wraps to a second line within the column rather than running under the action
+  // column; one line cut it to "Receiving Offi…", hiding who has the application (live check, 4 Nov 2026).
   > span:not(.mine-badge) {
     min-width: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.3;
+    white-space: normal; // .cell-sub (shared) keeps one line; this one may take two
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow-wrap: break-word;
   }
 }
 

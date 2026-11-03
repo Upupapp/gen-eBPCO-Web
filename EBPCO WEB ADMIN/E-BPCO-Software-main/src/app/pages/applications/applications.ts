@@ -470,11 +470,11 @@ export class Applications {
       this.selectedRow.set(null);
       this.view.set('imported');
       const mark = result.detail.summary.imported;
-      this.titleService.setTitle(`${mark.permitNumber ?? result.detail.summary.referenceNumber} — Record before eBPCO — E-BPCO Admin`);
+      this.titleService.setTitle(`${mark.permitNumber ?? result.detail.summary.referenceNumber} — Record before eBPCO — eBPCO Admin`);
       return;
     }
     this.view.set('not-found');
-    this.titleService.setTitle('Application not found — E-BPCO Admin');
+    this.titleService.setTitle('Application not found — eBPCO Admin');
   }
 
   /**
@@ -621,7 +621,7 @@ export class Applications {
     // routes that never set their own. Restored to the generic title the
     // moment this component itself goes away, regardless of where to.
     inject(DestroyRef).onDestroy(() => {
-      this.titleService.setTitle('E-BPCO Admin');
+      this.titleService.setTitle('eBPCO Admin');
     });
 
     effect(() => {
@@ -655,7 +655,7 @@ export class Applications {
         if (!id) {
           this.view.set('list');
           this.selectedRow.set(null);
-          this.titleService.setTitle('Applications — E-BPCO Admin');
+          this.titleService.setTitle('Applications — eBPCO Admin');
           return;
         }
         const row = this.store.getById(id);
@@ -677,7 +677,7 @@ export class Applications {
         this.view.set('detail');
         // The reference staff quote, never the internal id (QA TC-11).
         this.titleService.setTitle(
-          `${row.referenceNumber ? `${row.referenceNumber} — ` : ''}${row.applicant} — E-BPCO Admin`,
+          `${row.referenceNumber ? `${row.referenceNumber} — ` : ''}${row.applicant} — eBPCO Admin`,
         );
         // Real applicant contact info and the record's own real transition
         // history — neither is on the queue row. Fire-and-forget: the

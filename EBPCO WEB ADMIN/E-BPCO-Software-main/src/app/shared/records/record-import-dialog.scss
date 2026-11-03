@@ -207,6 +207,14 @@ h4 {
     margin-top: auto;
     align-self: flex-start;
   }
+
+  // The date pattern inside a guide line: the same code look, sized to sit in the sentence.
+  p code.inline-pattern {
+    margin: 0 0 0 0.1rem;
+    padding: 0.05rem 0.22rem;
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
 }
 
 code {

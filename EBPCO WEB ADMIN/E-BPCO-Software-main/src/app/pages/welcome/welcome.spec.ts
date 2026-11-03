@@ -15,10 +15,10 @@ describe('Welcome', () => {
     nativeElement = fixture.nativeElement;
   });
 
-  it('identifies the system as E-BPCO Administration in its one <h1>', () => {
+  it('identifies the system as eBPCO Administration in its one <h1>', () => {
     const h1s = nativeElement.querySelectorAll('h1');
     expect(h1s.length).toBe(1);
-    expect(h1s[0].textContent?.trim()).toBe('Welcome to E-BPCO Administration');
+    expect(h1s[0].textContent?.trim()).toBe('Welcome to eBPCO Administration');
   });
 
   it('states this is authorized-personnel access', () => {

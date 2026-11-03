@@ -736,3 +736,8 @@
 .modal-box .form-error {
   color: $color-danger;
 }
+
+// The queue's own empty state (nothing searched, nothing to release): the house empty state, inside the table.
+.table-empty-row .empty-state {
+  @include ui.empty-state;
+}
