@@ -6,6 +6,8 @@ import { AssessmentStore } from '../../core/domain/assessment-store';
 import { requirementsFor } from '../../core/domain/requirements-catalog';
 import { departmentName } from '../../core/domain/department.model';
 import { occupancyLabelOf } from '../../core/domain/occupancy';
+import { propertyRows } from '../../core/domain/property-address';
+import { NOT_RECORDED, permitValidityText } from '../../core/domain/permit-validity';
 import { formatDocDate, formatPHP } from './doc-format';
 import { agencyHeaderFor, documentTitleFor } from './user-portal-document-helpers';
 import { ApplicationDetail, StaffApplicationsApi } from '../../core/api/staff-applications.api';
@@ -67,6 +69,12 @@ export class UserPortalPermitPreview {
   readonly applicationId = input.required<string>();
 
   protected readonly formatPHP = formatPHP;
+  protected readonly notRecorded = NOT_RECORDED;
+
+  /** "Valid until": the date; a Certificate of Occupancy's "No fixed expiry (…)"; otherwise "Not recorded". */
+  protected validUntil(permitType: string | null | undefined, expiryDate: string | null | undefined): string {
+    return permitValidityText(permitType, expiryDate, (date) => formatDocDate(date));
+  }
 
   // ---- Real backend data --------------------------------------------------
   //
@@ -114,6 +122,15 @@ export class UserPortalPermitPreview {
     const row = this.row();
     return row ? this.store.getBusiness(row.businessId) : undefined;
   });
+  /**
+   * The "Property" section: the application's own project / property address
+   * (`location`), falling back to the business's only when the application has
+   * none. It read the business's address alone, so a Residential application
+   * printed "Not on file" in all four rows (recording, 4 Nov 2026).
+   */
+  protected readonly propertyFields = computed(() =>
+    propertyRows(this.detail()?.summary?.location ?? this.row()?.location, this.business()),
+  );
   /**
    * The owner's own address, as the citizen's copy of the same permit prints
    * it (QA TC-17, 2026-10-03: this copy read "Not on file" where the citizen's

@@ -82,10 +82,10 @@
                   @for (p of workspacePayments(); track p.id) {
                     <tr>
                       <td>{{ p.referenceNumber }}</td>
-                      <td>
+                      <td class="nowrap">
                         {{ p.method }}
-                        @if (gcashLine(p); as line) {
-                          <span class="gcash-line" data-testid="gcash-line">{{ line }}</span>
+                        @if (gcashTestMode(p)) {
+                          <span class="status-pill warning test-mode-chip" data-testid="gcash-test-chip">Test mode</span>
                         }
                       </td>
                       <td class="num">{{ formatPHP(p.amountCentavos) }}</td>
@@ -384,8 +384,8 @@
                 <dt>Method</dt>
                 <dd>
                   {{ p.method }}
-                  @if (gcashLine(p); as line) {
-                    <span class="gcash-line" data-testid="gcash-line">{{ line }}</span>
+                  @if (gcashTestMode(p)) {
+                    <span class="status-pill warning test-mode-chip" data-testid="gcash-test-chip">Test mode</span>
                   }
                 </dd>
               </div>

@@ -10,6 +10,7 @@ import {
   ApplicationLifecycleStatus,
   EvaluationStage,
   EVALUATION_STAGE_ORDER,
+  EVALUATION_STAGE_TITLES,
   canTransition,
 } from '../../core/domain/status.model';
 import { ToastService } from '../toast/toast.service';
@@ -126,7 +127,7 @@ export class BusinessStagesBoard {
   // be narrowed down to, say, only the businesses currently at OBO.
   protected readonly stageFilterOptions: StageFilterOption[] = [
     { value: 'All', label: 'All Permit Stages' },
-    ...EVALUATION_STAGE_ORDER.map((stage) => ({ value: stage, label: stage })),
+    ...EVALUATION_STAGE_ORDER.map((stage) => ({ value: stage, label: EVALUATION_STAGE_TITLES[stage] })),
   ];
 
   // Board (the drag-and-drop Kanban columns) is the default — List is a

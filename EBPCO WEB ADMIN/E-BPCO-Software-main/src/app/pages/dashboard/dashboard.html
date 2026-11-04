@@ -61,7 +61,7 @@
     <app-stacked-bar-chart [rows]="permitQueueRows()" />
   </section>
 
-  <section class="mid-row">
+  <section class="mid-row" [class.mid-row-single]="!overdueKnown()">
     <div class="card pending-card">
       <div class="card-head">
         <div class="pending-heading">
@@ -126,6 +126,8 @@
       </button>
     </div>
 
+    <!-- Shown only when the review state is known (the evaluation queue answered): never "unknown". -->
+    @if (overdueKnown()) {
     <div class="card overdue-card">
       <div class="card-head">
         <h2>Overdue reviews</h2>
@@ -164,25 +166,15 @@
             </div>
           </div>
         } @empty {
-          @if (overdueKnown()) {
-            <div class="empty-state" role="status">
-              <app-icon name="check-circle" [size]="22" />
-              <strong>Nothing overdue right now</strong>
-              <span>Applications waiting past their review time appear here.</span>
-            </div>
-          } @else {
-            <div class="empty-state unknown" role="status">
-              <app-icon name="clock" [size]="22" />
-              <strong>Overdue work unknown</strong>
-              <span>
-                These applications carry no review progress, so overdue work
-                cannot be identified from them.
-              </span>
-            </div>
-          }
+          <div class="empty-state" role="status">
+            <app-icon name="check-circle" [size]="22" />
+            <strong>Nothing overdue right now</strong>
+            <span>Applications waiting past their review time appear here.</span>
+          </div>
         }
       </div>
     </div>
+    }
   </section>
 
   <section class="mid-row">

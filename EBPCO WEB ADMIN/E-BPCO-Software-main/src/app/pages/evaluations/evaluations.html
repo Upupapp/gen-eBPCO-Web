@@ -677,7 +677,11 @@
                     <span class="doc-department">{{ r.departmentName }}</span>
                   }
                 </td>
-                <td>{{ r.required ? 'Required' : 'If applicable' }}</td>
+                <td>
+                  <span class="status-pill requirement-chip" [class.is-required]="r.required">{{
+                    r.required ? 'Required' : 'If applicable'
+                  }}</span>
+                </td>
                 <td class="wrap date">{{ formatDateTime(r.doc?.uploadedAt) }}</td>
                 <td>
                   <span

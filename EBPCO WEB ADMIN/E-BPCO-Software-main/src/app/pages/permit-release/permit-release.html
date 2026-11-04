@@ -979,52 +979,53 @@
       </p>
     }
 
-    <!--
-      Server migration 068. Saved on its own as soon as a box changes (a
-      narrower answer is confirmed first); read-only without
-      staff:administer. Hidden from an older server, which sends no answer.
-    -->
-    @if (showWhoMayApply()) {
-      <section class="summary-card who-may-apply" aria-labelledby="who-may-apply-title">
-        <div class="card-head">
-          <h2 id="who-may-apply-title">Who may apply</h2>
-          <span class="status-pill kinds-pill">{{ applicantKindsLabel(selectedApplicantKinds()) }}</span>
-        </div>
-        <div class="who-may-apply-options">
-          @for (option of applicantKindOptions; track option.kind) {
-            <label class="checkbox-field">
-              <input
-                type="checkbox"
-                [checked]="selectedApplicantKinds().includes(option.kind)"
-                [disabled]="!canConfigureRequirements() || savingApplicantKinds() || isLastOpenKind(option.kind)"
-                [attr.title]="isLastOpenKind(option.kind) ? 'At least one kind of applicant must be able to apply.' : null"
-                (change)="onApplicantKindChange(option.kind, $event)"
-              />
-              {{ option.label }}
-            </label>
-          }
-          @if (savingApplicantKinds()) {
-            <span class="who-may-apply-status">Saving…</span>
-          }
-        </div>
-        <p class="who-may-apply-note">
-          By law (PD 1096) every permit type is open to both. Restrict one only if a Castilla
-          ordinance requires it.
-        </p>
-      </section>
-    }
+    <!-- One column of cards (owner, 4 Nov 2026): the checklist gets the page's full width, Fee rules under it. -->
+    <div class="permit-type-detail-stack">
+      <!--
+        Server migration 068. Saved on its own as soon as a box changes (a
+        narrower answer is confirmed first); read-only without
+        staff:administer. Hidden from an older server, which sends no answer.
+      -->
+      @if (showWhoMayApply()) {
+        <section class="summary-card who-may-apply" aria-labelledby="who-may-apply-title">
+          <div class="card-head">
+            <h2 id="who-may-apply-title">Who may apply</h2>
+            <span class="status-pill kinds-pill">{{ applicantKindsLabel(selectedApplicantKinds()) }}</span>
+          </div>
+          <div class="who-may-apply-options">
+            @for (option of applicantKindOptions; track option.kind) {
+              <label class="checkbox-field">
+                <input
+                  type="checkbox"
+                  [checked]="selectedApplicantKinds().includes(option.kind)"
+                  [disabled]="!canConfigureRequirements() || savingApplicantKinds() || isLastOpenKind(option.kind)"
+                  [attr.title]="isLastOpenKind(option.kind) ? 'At least one kind of applicant must be able to apply.' : null"
+                  (change)="onApplicantKindChange(option.kind, $event)"
+                />
+                {{ option.label }}
+              </label>
+            }
+            @if (savingApplicantKinds()) {
+              <span class="who-may-apply-status" role="status">Saving…</span>
+            }
+          </div>
+          <p class="who-may-apply-note">
+            By law (PD 1096) every permit type is open to both. Restrict one only if a Castilla
+            ordinance requires it.
+          </p>
+        </section>
+      }
 
-    <div class="detail-grid permit-type-detail-grid">
-      <div class="summary-card">
+      <section class="summary-card" aria-labelledby="required-documents-title">
         <div class="card-head">
-          <h2>Required Documents</h2>
+          <h2 id="required-documents-title">Required documents</h2>
           @if (canConfigureRequirements()) {
             <div class="card-head-actions">
               <button type="button" class="btn-outline" (click)="resetDocumentsToDefault()">
                 Reset to Default
               </button>
-              <button type="button" class="btn-outline" (click)="startAddDocument()">
-                <app-icon name="plus" [size]="14" />
+              <button type="button" class="btn-outline" id="add-document-btn" (click)="startAddDocument()">
+                <app-icon name="plus" [size]="16" />
                 Add Document
               </button>
               <button
@@ -1064,174 +1065,73 @@
           </p>
         }
 
-        @if (addDocumentOpen()) {
-          <form class="inline-doc-form" (ngSubmit)="confirmAddDocument()">
-            <label>
-              Document label
-              <input type="text" [(ngModel)]="newDocument.label" name="newDocLabel" required />
-            </label>
-            <p class="modal-hint">Code: {{ previewNewDocumentCode() || '—' }}</p>
-            <label>
-              Description <span class="optional">(optional)</span>
-              <textarea aria-label="Description" rows="2" [(ngModel)]="newDocument.description" name="newDocDescription"></textarea>
-            </label>
-            <label>
-              Checked at
-              <select [(ngModel)]="newDocument.stage" name="newDocStage">
-                @for (stage of checklistStages; track stage) {
-                  <option [value]="stage">{{ checklistStageLabels[stage] }}</option>
-                }
-              </select>
-            </label>
-            <label class="checkbox-field">
-              <input type="checkbox" [(ngModel)]="newDocument.required" name="newDocRequired" />
-              Required
-            </label>
-            <label>
-              Hard copies
-              <input
-                type="number"
-                min="0"
-                [max]="maxHardCopies"
-                step="1"
-                [(ngModel)]="newDocument.hardCopies"
-                name="newDocHardCopies"
-              />
-            </label>
-            <p class="modal-hint">0 means online only, no hard copy.</p>
-            <label>
-              Note on hard copies <span class="optional">(optional)</span>
-              <input
-                type="text"
-                [maxlength]="maxHardCopyNote"
-                [(ngModel)]="newDocument.hardCopyNote"
-                name="newDocHardCopyNote"
-                placeholder="Where or why, e.g. Submit it at the Castilla Fire Station."
-              />
-            </label>
-            <div class="inline-doc-form-actions">
-              <button type="button" class="modal-btn neutral" (click)="cancelAddDocument()">
-                Cancel
-              </button>
-              <button type="submit" class="modal-btn confirm">Add</button>
-            </div>
-          </form>
-        }
-
         <div class="table-wrap">
-          <table class="detail-table">
+          <table class="detail-table checklist-table">
             <thead>
               <tr>
-                <th>Document</th>
+                <th class="col-document">Document</th>
                 <th>Required</th>
-                <th>Checked At</th>
+                <th>Checked at</th>
                 <th>Hard copies</th>
                 @if (canConfigureRequirements()) {
-                  <th>Actions</th>
+                  <th class="col-actions"><span class="sr-only">Actions</span></th>
                 }
               </tr>
             </thead>
             <tbody>
               @for (doc of selectedDocuments(); track doc.id) {
-                @if (editingDocumentId() === doc.id) {
-                  <tr>
-                    <td>
-                      <input aria-label="Label"
-                        type="text"
-                        [(ngModel)]="editDraft.label"
-                        name="editLabel-{{ doc.id }}"
-                      />
-                      <input aria-label="Description"
-                        type="text"
-                        [(ngModel)]="editDraft.description"
-                        name="editDescription-{{ doc.id }}"
-                        placeholder="Description (optional)"
-                      />
-                    </td>
-                    <td>
-                      <input aria-label="Required"
-                        type="checkbox"
-                        [(ngModel)]="editDraft.required"
-                        name="editRequired-{{ doc.id }}"
-                      />
-                    </td>
-                    <td>
-                      <select aria-label="Checked at" [(ngModel)]="editDraft.stage" name="editStage-{{ doc.id }}">
-                        @for (stage of checklistStages; track stage) {
-                          <option [value]="stage">{{ checklistStageLabels[stage] }}</option>
-                        }
-                      </select>
-                    </td>
-                    <td>
-                      <input aria-label="Hard copies"
-                        type="number"
-                        min="0"
-                        [max]="maxHardCopies"
-                        step="1"
-                        class="hard-copies-input"
-                        [(ngModel)]="editDraft.hardCopies"
-                        name="editHardCopies-{{ doc.id }}"
-                      />
-                      <input aria-label="Note on hard copies"
-                        type="text"
-                        [maxlength]="maxHardCopyNote"
-                        [(ngModel)]="editDraft.hardCopyNote"
-                        name="editHardCopyNote-{{ doc.id }}"
-                        placeholder="Note on hard copies (optional)"
-                      />
-                    </td>
-                    <td>
-                      <button type="button" class="link-btn" (click)="confirmEditDocument()">
-                        Save
-                      </button>
-                      <button type="button" class="link-btn" (click)="cancelEditDocument()">
-                        Cancel
-                      </button>
-                    </td>
-                  </tr>
-                } @else {
-                  <tr>
-                    <td>
-                      {{ doc.label }}
+                <tr>
+                  <td class="col-document">
+                    <div class="doc-cell">
+                      <span class="doc-cell-name">{{ doc.label }}</span>
                       @if (doc.applicantKind) {
-                        <br /><span class="kind-tag">{{
+                        <span class="kind-tag">{{
                           doc.applicantKind === 'business' ? 'Business applications only' : 'Residential applications only'
                         }}</span>
                       }
                       @if (doc.description) {
-                        <div class="muted">{{ doc.description }}</div>
+                        <span class="doc-cell-description">{{ doc.description }}</span>
                       }
-                    </td>
-                    <td>
-                      <span class="status-pill" [class]="doc.required ? 'required' : 'optional'">{{
-                        doc.required ? 'Required' : 'If applicable'
-                      }}</span>
-                    </td>
-                    <td>{{ checklistStageLabels[stageOf(doc)] }}</td>
-                    <td class="hard-copies-cell">
-                      @let copies = hardCopiesLine(doc);
-                      {{ copies.text }}
-                      @if (copies.note) {
-                        <div class="muted">{{ copies.note }}</div>
-                      }
-                    </td>
-                    @if (canConfigureRequirements()) {
-                      <td>
-                        <button type="button" class="link-btn" (click)="startEditDocument(doc)">
-                          Edit
+                    </div>
+                  </td>
+                  <td class="nowrap">
+                    <span class="status-pill requirement-chip" [class.is-required]="doc.required">{{
+                      doc.required ? 'Required' : 'If applicable'
+                    }}</span>
+                  </td>
+                  <td class="nowrap">{{ checklistStageLabels[stageOf(doc)] }}</td>
+                  <td class="hard-copies-cell">
+                    @let copies = hardCopiesCell(doc);
+                    <span class="hard-copies-count" [class.is-online]="copies.online">{{ copies.text }}</span>
+                    @if (copies.note) {
+                      <span class="hard-copies-note">{{ copies.note }}</span>
+                    }
+                  </td>
+                  @if (canConfigureRequirements()) {
+                    <td class="col-actions">
+                      <div class="actions-cell">
+                        <button
+                          type="button"
+                          class="icon-btn"
+                          [attr.aria-label]="'Edit ' + doc.label"
+                          title="Edit"
+                          (click)="startEditDocument(doc)"
+                        >
+                          <app-icon name="edit" [size]="16" />
                         </button>
                         <button
                           type="button"
-                          class="link-btn archive-link"
-                          title="Archive — out of the checklist for new applications, restorable from the Archive"
-                          (click)="removeDocument(doc)"
+                          class="icon-btn"
+                          [attr.aria-label]="'Archive ' + doc.label"
+                          title="Archive — off the checklist for new applications, restorable from the Archive"
+                          (click)="requestArchiveDocument(doc)"
                         >
-                          Archive
+                          <app-icon name="archive" [size]="16" />
                         </button>
-                      </td>
-                    }
-                  </tr>
-                }
+                      </div>
+                    </td>
+                  }
+                </tr>
               } @empty {
                 <tr class="table-empty-row">
                   <td [attr.colspan]="canConfigureRequirements() ? 5 : 4">
@@ -1255,14 +1155,14 @@
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
-      <div class="summary-card">
+      <section class="summary-card" aria-labelledby="fee-rules-title">
         <div class="card-head">
-          <h2>Fee Rules</h2>
+          <h2 id="fee-rules-title">Fee rules</h2>
           <button type="button" class="btn-outline" (click)="goToFeeMatrix()">
             View Fee Schedule
-            <app-icon name="chevron-right" [size]="14" />
+            <app-icon name="chevron-right" [size]="16" />
           </button>
         </div>
         <p class="muted">Reference only — may not reflect the live fee schedule.</p>
@@ -1272,7 +1172,7 @@
               <tr>
                 <th>Fee</th>
                 <th>Applicability</th>
-                <th>Amount</th>
+                <th class="num">Amount</th>
               </tr>
             </thead>
             <tbody>
@@ -1286,7 +1186,7 @@
                       applicabilityLabel(entry.applicability)
                     }}</span>
                   </td>
-                  <td>{{ feeAmountSummary(entry.rule.id) }}</td>
+                  <td class="num">{{ feeAmountSummary(entry.rule.id) }}</td>
                 </tr>
               } @empty {
                 <tr class="table-empty-row">
@@ -1297,8 +1197,31 @@
           </table>
         </div>
         <p class="release-note">{{ referenceFor(selectedPermitType()!).paymentRequirements }}</p>
-      </div>
+      </section>
     </div>
+
+    @if (documentDialog(); as mode) {
+      <app-requirement-document-dialog
+        [mode]="mode"
+        [initial]="editDraft"
+        [subtitle]="documentDialogSubtitle()"
+        [otherLabels]="otherDocumentLabels()"
+        [codeFor]="mode === 'add' ? deriveNewDocumentCode : null"
+        (saved)="onDocumentDialogSaved($event)"
+        (cancelled)="closeDocumentDialog()"
+      />
+    }
+
+    @if (archiveDocumentTarget(); as target) {
+      <app-confirm-dialog
+        [title]="'Archive ' + target.label + '?'"
+        [message]="archiveDocumentMessage()"
+        confirmLabel="Archive"
+        tone="archive"
+        (confirmed)="confirmArchiveDocument()"
+        (cancelled)="archiveDocumentTarget.set(null)"
+      />
+    }
 
     @if (restrictTarget(); as target) {
       <app-confirm-dialog

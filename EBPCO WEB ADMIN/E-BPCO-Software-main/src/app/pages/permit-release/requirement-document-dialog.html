@@ -1,0 +1,154 @@
+<div class="modal-backdrop" (document:keydown.escape)="cancel()">
+  <div
+    #box
+    class="modal-box doc-dialog"
+    id="document-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="doc-dialog-title"
+    [attr.aria-describedby]="subtitle() ? 'doc-dialog-subtitle' : null"
+    (click)="$event.stopPropagation()"
+    (keydown)="trapFocus($event)"
+  >
+    <div class="modal-head">
+      <h2 id="doc-dialog-title">{{ mode() === 'add' ? 'Add document' : 'Edit document' }}</h2>
+      @if (subtitle()) {
+        <p id="doc-dialog-subtitle">{{ subtitle() }}</p>
+      }
+    </div>
+    <button type="button" class="modal-close" aria-label="Close" (click)="cancel()">&#10005;</button>
+
+    <form class="doc-dialog-form" novalidate (ngSubmit)="save()">
+      <div class="field-grid">
+        @let problem = problems();
+
+        <div class="field span-2">
+          <label class="field-label" for="doc-dialog-name"
+            >Document name<span class="field-label-required" aria-hidden="true">*</span></label
+          >
+          <input
+            id="doc-dialog-name"
+            class="field-control"
+            type="text"
+            name="label"
+            required
+            aria-required="true"
+            autocomplete="off"
+            [(ngModel)]="draft.label"
+            [attr.aria-invalid]="problem.label ? 'true' : null"
+            [attr.aria-describedby]="problem.label ? 'doc-dialog-name-error' : codePreview() ? 'doc-dialog-name-hint' : null"
+            placeholder="e.g. Barangay Clearance"
+          />
+          @if (problem.label) {
+            <span class="field-error" id="doc-dialog-name-error" role="alert">
+              <app-icon name="alert-circle" [size]="14" />
+              <span>{{ problem.label }}</span>
+            </span>
+          } @else if (codePreview(); as code) {
+            <span class="field-hint" id="doc-dialog-name-hint">Saved with the code {{ code }}</span>
+          }
+        </div>
+
+        <div class="field span-2">
+          <label class="field-label" for="doc-dialog-description"
+            >Description<span class="field-optional">(optional)</span></label
+          >
+          <textarea
+            id="doc-dialog-description"
+            class="field-control"
+            name="description"
+            rows="3"
+            [(ngModel)]="draft.description"
+            placeholder="What the applicant submits, and when it applies"
+          ></textarea>
+        </div>
+
+        <div class="field span-2">
+          <div class="switch-row">
+            <span class="switch">
+              <input
+                id="doc-dialog-required"
+                type="checkbox"
+                role="switch"
+                name="required"
+                [(ngModel)]="draft.required"
+                aria-describedby="doc-dialog-required-hint"
+              />
+              <span class="switch-track" aria-hidden="true"></span>
+            </span>
+            <span class="switch-text">
+              <label class="field-label" for="doc-dialog-required">Required</label>
+              <span class="field-hint" id="doc-dialog-required-hint">Off = If applicable</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="doc-dialog-stage">Checked at</label>
+          <select id="doc-dialog-stage" class="field-control" name="stage" [(ngModel)]="draft.stage">
+            @for (stage of stages; track stage) {
+              <option [ngValue]="stage">{{ stageLabels[stage] }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="doc-dialog-copies">Hard copies</label>
+          <input
+            id="doc-dialog-copies"
+            class="field-control copies-control"
+            type="number"
+            inputmode="numeric"
+            name="hardCopies"
+            min="0"
+            [max]="maxHardCopies"
+            step="1"
+            [(ngModel)]="draft.hardCopies"
+            [attr.aria-invalid]="problem.hardCopies ? 'true' : null"
+            [attr.aria-describedby]="problem.hardCopies ? 'doc-dialog-copies-error' : 'doc-dialog-copies-hint'"
+          />
+          @if (problem.hardCopies) {
+            <span class="field-error" id="doc-dialog-copies-error" role="alert">
+              <app-icon name="alert-circle" [size]="14" />
+              <span>{{ problem.hardCopies }}</span>
+            </span>
+          } @else {
+            <span class="field-hint" id="doc-dialog-copies-hint">0 = online only</span>
+          }
+        </div>
+
+        <div class="field span-2">
+          <label class="field-label" for="doc-dialog-note"
+            >Note on hard copies<span class="field-optional">(optional)</span></label
+          >
+          <input
+            id="doc-dialog-note"
+            class="field-control"
+            type="text"
+            name="hardCopyNote"
+            [maxlength]="maxHardCopyNote"
+            [(ngModel)]="draft.hardCopyNote"
+            [attr.aria-invalid]="problem.hardCopyNote ? 'true' : null"
+            [attr.aria-describedby]="problem.hardCopyNote ? 'doc-dialog-note-error' : 'doc-dialog-note-hint'"
+            placeholder="e.g. Submit it at the Castilla Fire Station."
+          />
+          @if (problem.hardCopyNote) {
+            <span class="field-error" id="doc-dialog-note-error" role="alert">
+              <app-icon name="alert-circle" [size]="14" />
+              <span>{{ problem.hardCopyNote }}</span>
+            </span>
+          } @else {
+            <span class="field-hint" id="doc-dialog-note-hint"
+              >Where or why the paper copies go. Up to {{ maxHardCopyNote }} characters.</span
+            >
+          }
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="modal-btn neutral" id="doc-dialog-cancel" (click)="cancel()">Cancel</button>
+        <button type="submit" class="modal-btn confirm" id="doc-dialog-save">Save</button>
+      </div>
+    </form>
+  </div>
+</div>

@@ -838,13 +838,11 @@ h3 {
 
 // Migration 071: "Online only, no hard copy" / "Hard copies: n" and the office's note.
 .doc-hard-copies {
+  // The row's other lines (file, uploaded, checked by): one muted size.
   font-size: 0.74rem;
-  color: $color-ink-500;
+  line-height: 1.45;
+  color: $color-ink-400;
   margin-top: 0.1rem;
-
-  &.doc-hard-copies-note {
-    color: $color-ink-400;
-  }
 }
 
 .card-head {
@@ -991,20 +989,14 @@ tr.missing-row {
   background: $color-danger-bg-soft;
 }
 
+// Required / If applicable: categories, so the house neutral chip (as on the
+// Permit types checklist and the Citizen Portal); Required in the stronger ink.
 .badge-req {
-  display: inline-block;
-  font-size: 0.68rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  padding: 0.15rem 0.5rem;
-  border-radius: $radius-pill;
-  background: $color-danger-bg;
-  color: $color-danger;
+  @include ui.chip-shape;
+  color: $color-ink-700;
 
   &.optional-badge {
-    background: $color-bg-muted;
-    color: $color-ink-400;
+    color: ui.tone(neutral, text);
   }
 }
 
@@ -1775,6 +1767,14 @@ tr.missing-row {
 
   .modal-actions {
     margin-top: 0.4rem;
+  }
+
+  // A field's muted help under its control (Valid until: what an empty date means).
+  .field-hint {
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.45;
+    color: $color-ink-400;
   }
 }
 

@@ -1146,6 +1146,20 @@ export function requirementsFor(permitType: PermitType | null): ApplicationTypeR
 }
 
 /**
+ * The permit type's own last valid day counted from `from` (its
+ * `validityMonths`), as YYYY-MM-DD, to prefill the generate-permit form; ''
+ * for a type with no fixed expiry (Certificate of Occupancy). The server
+ * applies the same validity when no date is sent (backend 655acc6).
+ */
+export function defaultPermitExpiry(permitType: PermitType | null, from: Date): string {
+  const months = requirementsFor(permitType).validityMonths;
+  if (months === null || months <= 0) return '';
+  const until = new Date(from);
+  until.setMonth(until.getMonth() + months);
+  return until.toISOString().slice(0, 10);
+}
+
+/**
  * The checklist for one permit type AND ONE ACTION — falls back to the
  * type's plain `documents` for a type that does not distinguish by action
  * (everything but Building Permit today) or for an action with no override.

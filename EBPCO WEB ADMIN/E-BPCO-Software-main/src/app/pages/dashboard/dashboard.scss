@@ -160,6 +160,11 @@ h2 {
   }
 }
 
+// Without the overdue panel (review state not known yet), the stage panel takes the row.
+.mid-row.mid-row-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .pending-card,
 .overdue-card {
   .overdue-list {
@@ -546,11 +551,6 @@ h2 {
   > app-icon {
     background: ui.tone(success, bg);
     color: ui.tone(success, text);
-  }
-
-  &.unknown > app-icon {
-    background: ui.tone(neutral, bg);
-    color: ui.tone(neutral, text);
   }
 }
 

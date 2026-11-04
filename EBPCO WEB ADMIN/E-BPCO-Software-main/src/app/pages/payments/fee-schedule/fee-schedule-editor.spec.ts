@@ -11,7 +11,7 @@ import { localToday } from './fee-schedule-model';
  * filled it left every other permit type with no fees, so no application of
  * those types could be assessed.
  */
-const ORD = 'City Ordinance 2026-004 s.3';
+const ORD = 'Municipal Ordinance 2026-004 s.3';
 const ENTRIES: FeeScheduleEntry[] = [
   ...FILEABLE_PERMIT_TYPES.flatMap((permitType) => [
     { permitType, line: 'filing' as const, amountCentavos: 50000, basis: ORD },
@@ -21,7 +21,7 @@ const ENTRIES: FeeScheduleEntry[] = [
 ];
 const IN_FORCE: FeeSchedule = {
   version: '2026.1', status: 'In force', effectiveFrom: '2026-01-01', effectiveTo: null,
-  publishedBy: 'City Ordinance 2026-004', entries: ENTRIES,
+  publishedBy: 'Municipal Ordinance 2026-004', entries: ENTRIES,
 };
 
 function render() {

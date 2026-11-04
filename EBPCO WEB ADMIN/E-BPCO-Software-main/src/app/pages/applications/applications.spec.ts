@@ -7,6 +7,7 @@ import { Applications } from './applications';
 import { StaffApplicationsApi } from '../../core/api/staff-applications.api';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { PermitReleaseSessionCache } from '../../core/domain/permit-release-session-cache';
+import { PermitReleaseApi } from '../../core/api/permit-release.api';
 import { ApplicationRecord, withProjectedFields } from '../../core/domain/application.model';
 
 /**
@@ -349,5 +350,84 @@ describe('Applications — occupancy, if-applicable documents and hard copies (0
     const copies = [...el.querySelectorAll('[data-testid="doc-hard-copies"]')].map((d) => d.textContent?.trim());
     expect(copies).toEqual(['Hard copies: 1', 'Online only, no hard copy']);
     expect(el.textContent).toContain('Submit it at the Castilla Fire Station.');
+  }, MOUNT_BUDGET);
+});
+
+/**
+ * The generate-permit form (backend 655acc6): the server fills a permit's
+ * expiry from its type when none is sent, so the date is optional, prefilled
+ * with the type's own validity (none for a Certificate of Occupancy), and an
+ * empty one is not sent at all.
+ */
+describe('Applications — generate permit: Valid until is optional', () => {
+  const MOUNT_BUDGET = 20_000;
+
+  type Testable = {
+    selectedRow: { set(v: unknown): void };
+    canGeneratePermit: () => boolean;
+    openGeneratePermitModal(): void;
+    confirmGeneratePermit(): Promise<void>;
+    generatePermitScope: string;
+    generatePermitExpiresOn: string;
+    generatePermitApprovingOfficial: string;
+    generatePermitApprovingOffice: string;
+    generatePermitError(): string;
+  };
+
+  function mount(sent: Record<string, unknown>[]) {
+    TestBed.configureTestingModule({
+      imports: [Applications],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: StaffApplicationsApi,
+          useValue: {
+            page: () => Promise.resolve({ rows: [], nextCursor: null }),
+            detail: () => Promise.resolve({ kind: 'failed', message: 'not in this test' }),
+          },
+        },
+        {
+          provide: PermitReleaseApi,
+          useValue: {
+            generatePermit: async (_id: string, input: Record<string, unknown>) => {
+              sent.push(input);
+              return { kind: 'done', permitNumber: 'CO-2026-000001', issuedDate: '2026-11-04', lifecycleStatus: 'Permit Generated' };
+            },
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(Applications);
+    fixture.detectChanges();
+    const c = fixture.componentInstance as unknown as Testable;
+    c.canGeneratePermit = () => true;
+    return c;
+  }
+
+  it('prefills nothing for a Certificate of Occupancy, and sends no date when it is empty', async () => {
+    const sent: Record<string, unknown>[] = [];
+    const c = mount(sent);
+    c.selectedRow.set({ id: 'APP-9', permitType: 'Certificate of Occupancy' });
+    c.openGeneratePermitModal();
+    expect(c.generatePermitExpiresOn).toBe('');
+
+    c.generatePermitScope = 'Occupancy of a two-storey residence';
+    c.generatePermitApprovingOfficial = 'Engr. Antonio Salvador';
+    c.generatePermitApprovingOffice = 'Office of the Building Official';
+    await c.confirmGeneratePermit();
+
+    expect(c.generatePermitError()).toBe('');
+    expect(sent.length).toBe(1);
+    expect('expiresOn' in sent[0]).toBe(false);
+  }, MOUNT_BUDGET);
+
+  it('prefills a Demolition Permit with six months', () => {
+    const c = mount([]);
+    c.selectedRow.set({ id: 'APP-8', permitType: 'Demolition Permit' });
+    c.openGeneratePermitModal();
+    const months = (Date.parse(c.generatePermitExpiresOn) - Date.now()) / (30.4 * 24 * 60 * 60 * 1000);
+    expect(Math.round(months)).toBe(6);
   }, MOUNT_BUDGET);
 });

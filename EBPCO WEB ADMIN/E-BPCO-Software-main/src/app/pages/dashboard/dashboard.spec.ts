@@ -53,12 +53,73 @@ function mount(rows: ApplicationRecord[]) {
 }
 
 describe('Dashboard — overdue panel', () => {
-  it('does not claim an all-clear when the rows carry no review state', () => {
-    // Exactly what the live queue returns: real applications, null review state.
+  it('does not claim an all-clear, nor say "unknown", when the rows carry no review state', () => {
+    // Exactly what the live queue returns: real applications, null review state,
+    // and the evaluation queue has not answered: the panel is not shown at all.
     const text = mount([row(), row({ id: 'APP-2' })]);
 
     expect(text).not.toContain('Nothing overdue right now');
-    expect(text).toContain('cannot be identified');
+    expect(text).not.toContain('Overdue work unknown');
+    expect(text).not.toContain('Overdue reviews');
+  });
+
+  it('counts real overdue reviews from the evaluation queue, by the Evaluations page’s stage names', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [Dashboard],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    TestBed.inject(ApplicationStore).replaceApplications([row(), row({ id: 'APP-2', applicant: 'Ana Reyes' })]);
+    const fixture = TestBed.createComponent(Dashboard);
+    fixture.detectChanges();
+    const day = 24 * 60 * 60 * 1000;
+    const evalRow = (over: Record<string, unknown>) => ({
+      applicationId: 'APP-1', referenceNumber: 'E-BPCO-2026-000001', permitType: 'Building Permit',
+      lifecycleStatus: 'Under Evaluation', applicantName: 'Raul Villanueva', businessId: null, businessName: null,
+      submittedAt: new Date(Date.now() - 20 * day).toISOString(), evaluations: [], nextStage: 'Initial',
+      requiredDocumentCount: 5, attachedDocumentCount: 5, ...over,
+    });
+    for (const req of TestBed.inject(HttpTestingController).match((r) => r.url === '/staff/evaluations')) {
+      req.flush({
+        items: [
+          evalRow({
+            nextStage: 'OBO',
+            evaluations: [{ id: 'E1', stage: 'Fire Safety', result: 'Passed', remarks: null,
+              evaluatedAt: new Date(Date.now() - 8 * day).toISOString() }],
+          }),
+          // Decided two days ago: not overdue.
+          evalRow({
+            applicationId: 'APP-2', applicantName: 'Ana Reyes', nextStage: 'Zoning',
+            evaluations: [{ id: 'E2', stage: 'Initial', result: 'Passed', remarks: null,
+              evaluatedAt: new Date(Date.now() - 2 * day).toISOString() }],
+          }),
+        ],
+      });
+    }
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+    expect(text).toContain("Raul Villanueva's application is waiting at OBO Evaluation for 8 days");
+    expect(text).not.toContain("Ana Reyes's application is waiting");
+    expect(text).not.toContain('OBO Review');
+  });
+
+  it('says nothing is overdue once the evaluation queue answers with nothing waiting too long', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [Dashboard],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    TestBed.inject(ApplicationStore).replaceApplications([row()]);
+    const fixture = TestBed.createComponent(Dashboard);
+    fixture.detectChanges();
+    for (const req of TestBed.inject(HttpTestingController).match((r) => r.url === '/staff/evaluations')) {
+      req.flush({ items: [] });
+    }
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Nothing overdue right now');
   });
 
   it('says nothing is overdue when there is genuinely nothing to be overdue', () => {

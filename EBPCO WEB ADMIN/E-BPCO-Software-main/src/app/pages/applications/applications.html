@@ -792,7 +792,7 @@
                     ({{ evaluationStagesSkipped().join(', ') }} not needed — nothing on this permit's checklist is checked there)
                   }
                   @if (evaluationsComplete()) {
-                    — complete. Next: assess the fee (Permit Result tab); the application moves to Assessed when the Order of Payment is issued.
+                    — complete. Next: assess the fee with the Payment button at the top; the application moves to Assessed when the Order of Payment is issued.
                   }
                 </span>
               </p>
@@ -1159,16 +1159,16 @@
                     <dd>{{ formatDocDate(permit.issuedDate) }}</dd>
                   </div>
                   <div>
-                    <dt>Validity / expiry</dt>
-                    <dd>{{ permit.expiryDate ? formatDocDate(permit.expiryDate) : 'Not recorded by the office' }}</dd>
+                    <dt>Valid until</dt>
+                    <dd>{{ validUntil(detail.row.permitType, permit.expiryDate) }}</dd>
                   </div>
                   <div>
                     <dt>Approving official</dt>
-                    <dd>{{ permit.approvingOfficial ?? 'Not recorded by the office' }}</dd>
+                    <dd>{{ permit.approvingOfficial ?? notRecorded }}</dd>
                   </div>
                   <div>
                     <dt>Approving office</dt>
-                    <dd>{{ permit.approvingOffice ?? 'Not recorded by the office' }}</dd>
+                    <dd>{{ permit.approvingOffice ?? notRecorded }}</dd>
                   </div>
                 </dl>
                 @if (releaseResult(); as release) {
@@ -1230,9 +1230,11 @@
                 <app-icon name="file-check" [size]="30" />
                 <p>
                   No permit or clearance has been generated yet for this application. Its current
-                  status is <strong>{{ detail.row.status }}</strong> ({{
-                    detail.row.lifecycleStatus
-                  }}).
+                  status is <strong>{{ detail.row.lifecycleStatus }}</strong>@if (
+                    detail.row.status !== detail.row.lifecycleStatus
+                  ) {
+                    ({{ detail.row.status }})
+                  }.
                 </p>
                 @if (detail.row.lifecycleStatus === 'Under Evaluation' && !evaluationsComplete()) {
                   <p class="permit-result-hint">
@@ -1827,12 +1829,13 @@
           ></textarea>
         </label>
         <label>
-          Valid until <span class="optional">(the permit's last valid day — required)</span>
+          Valid until <span class="optional">(optional)</span>
           <input type="date" aria-label="The permit's last valid day"
-            required
+            aria-describedby="generate-permit-expiry-hint"
             [min]="todayIso"
             [(ngModel)]="generatePermitExpiresOn"
             name="generatePermitExpiresOn" />
+          <span class="field-hint" id="generate-permit-expiry-hint">Leave empty to use the permit type's validity.</span>
         </label>
         <label>
           Approving official <span class="optional">(as printed on the permit — required)</span>

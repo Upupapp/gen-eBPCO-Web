@@ -105,13 +105,16 @@ describe('GCash payments: the Payments page', () => {
 
     c.openPayment(c.queueTableRows()[0]);
     fixture.detectChanges();
-    expect(el.querySelector('[data-testid="gcash-line"]')?.textContent?.trim())
-      .toBe('Paid through GCash (test mode) · ref GC-TEST-ABCDE12345');
+    // The method once, with a Test mode chip; the reference has its own field.
+    expect(el.querySelector('[data-testid="gcash-test-chip"]')?.textContent?.trim()).toBe('Test mode');
+    expect(el.querySelector('[data-testid="gcash-test-chip"]')?.classList).toContain('warning');
 
     c.openVerify(gcashRow);
     fixture.detectChanges();
-    expect(el.textContent).toContain('received via GCash for E-BPCO-2026-000071.');
-    expect(el.textContent).toContain('Paid through GCash (test mode) · ref GC-TEST-ABCDE12345.');
+    expect(el.textContent).toContain(
+      'paid through GCash (test mode) for E-BPCO-2026-000071, reference GC-TEST-ABCDE12345.',
+    );
+    expect(el.textContent).not.toContain('received via GCash');
   }, MOUNT_BUDGET);
 
   it('names GCash in the Configuration tab as in test mode, on for testing', async () => {

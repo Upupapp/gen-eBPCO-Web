@@ -388,10 +388,76 @@ describe('Permit Types — checklist editor: actions and hard copies', () => {
 
   it('shows each document’s hard copies, and the BFP’s note', async () => {
     const { fixture } = await open('Administrator', 'Building Permit');
-    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Online only, no hard copy');
-    expect(text).toContain('Hard copies: 1');
-    expect(text).toContain(BFP_NOTE);
+    const cells = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.hard-copies-count')]
+      .map((cell) => cell.textContent?.trim());
+    expect(cells).toEqual(['Online only', '1 hard copy']);
+    expect((fixture.nativeElement as HTMLElement).querySelector('.hard-copies-note')?.textContent).toContain(BFP_NOTE);
+  });
+
+  it('edits a document in a dialog, not in the row, and Save puts it on the list', async () => {
+    const { fixture, c } = await open('Administrator', 'Building Permit');
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('button[aria-label="Edit Fire Safety Evaluation Clearance"]')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const dialog = el.querySelector('#document-dialog')!;
+    expect(dialog.getAttribute('role')).toBe('dialog');
+    expect(dialog.querySelector('h2')?.textContent?.trim()).toBe('Edit document');
+    expect(dialog.querySelector('#doc-dialog-subtitle')?.textContent).toContain('Building Permit · New applications');
+    expect(el.querySelector('table input')).toBeNull();
+    const copies = dialog.querySelector<HTMLInputElement>('#doc-dialog-copies')!;
+    expect(copies.value).toBe('1');
+    expect(dialog.querySelector('label[for="doc-dialog-required"]')?.textContent?.trim()).toBe('Required');
+    expect(dialog.querySelector('#doc-dialog-required-hint')?.textContent).toContain('Off = If applicable');
+
+    copies.value = '2';
+    copies.dispatchEvent(new Event('input'));
+    dialog.querySelector<HTMLButtonElement>('#doc-dialog-save')!.click();
+    fixture.detectChanges();
+
+    expect(el.querySelector('#document-dialog')).toBeNull();
+    expect(c.selectedDocuments().find((d) => d.id === 'bpnc-fire-safety-clearance')?.hardCopies).toBe(2);
+    expect(c.checklistDirty()).toBe(true);
+  });
+
+  it('shows what is wrong under the field and keeps the dialog open', async () => {
+    const { fixture, c } = await open('Administrator', 'Building Permit');
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('#add-document-btn')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const dialog = el.querySelector('#document-dialog')!;
+    expect(dialog.querySelector('h2')?.textContent?.trim()).toBe('Add document');
+    const name = dialog.querySelector<HTMLInputElement>('#doc-dialog-name')!;
+    name.value = 'certified true copy of oct/tct';
+    name.dispatchEvent(new Event('input'));
+    dialog.querySelector<HTMLButtonElement>('#doc-dialog-save')!.click();
+    fixture.detectChanges();
+
+    expect(el.querySelector('#document-dialog')).not.toBeNull();
+    expect(el.querySelector('#doc-dialog-name-error')?.textContent).toContain('already on this checklist');
+    expect(name.getAttribute('aria-invalid')).toBe('true');
+    expect(c.selectedDocuments().length).toBe(2);
+    expect(c.checklistDirty()).toBe(false);
+  });
+
+  it('asks before archiving a document', async () => {
+    const { fixture, c } = await open('Administrator', 'Building Permit');
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('button[aria-label="Archive Certified True Copy of OCT/TCT"]')!.click();
+    fixture.detectChanges();
+    expect(c.selectedDocuments().length).toBe(2);
+    expect(el.querySelector('app-confirm-dialog h2')?.textContent).toContain('Archive Certified True Copy of OCT/TCT?');
+
+    [...el.querySelectorAll<HTMLButtonElement>('app-confirm-dialog button')]
+      .find((b) => b.textContent?.trim() === 'Archive')!.click();
+    fixture.detectChanges();
+    expect(c.selectedDocuments().map((d) => d.id)).toEqual(['bpnc-fire-safety-clearance']);
+    expect(c.checklistDirty()).toBe(true);
   });
 
   it('saves the whole list for the action on screen, with each document’s hard copies', async () => {

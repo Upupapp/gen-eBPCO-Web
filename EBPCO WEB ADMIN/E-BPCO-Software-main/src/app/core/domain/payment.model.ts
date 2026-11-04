@@ -20,6 +20,11 @@ function isGcashTest(reference: string | null | undefined): boolean {
   return (reference ?? '').startsWith(GCASH_TEST_REFERENCE_PREFIX);
 }
 
+/** True for a payment made on the GCash test checkout (its reference starts GC-TEST-). */
+export function isGcashTestPayment(method: string, reference: string | null | undefined): boolean {
+  return method === GCASH_METHOD && isGcashTest(reference);
+}
+
 /** "Paid through GCash (test mode) · ref GC-TEST-…" for a GCash payment; null for any other method. */
 export function gcashPaymentLine(method: string, reference: string | null | undefined): string | null {
   if (method !== GCASH_METHOD) return null;

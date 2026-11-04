@@ -21,6 +21,7 @@ import { ApplicationStore } from '../../core/domain/application-store';
 import { ApplicationRecord } from '../../core/domain/application.model';
 import {
   EVALUATION_STAGE_ORDER,
+  EVALUATION_STAGE_TITLES,
   EvaluationResult,
   EvaluationStage,
   ApplicationLifecycleStatus,
@@ -93,17 +94,6 @@ interface EvaluationStageRow {
   pct: number;
 }
 
-// Display copy — the internal stage vocabulary (Initial/Zoning/'Fire
-// Safety'/OBO/'Final Approval') gets a slightly fuller label here for
-// this panel specifically, without renaming the underlying domain value.
-const STAGE_DISPLAY_LABEL: Record<EvaluationStage, string> = {
-  Initial: 'Initial Evaluation',
-  Zoning: 'Zoning Evaluation',
-  'Fire Safety': 'Fire Safety Evaluation',
-  OBO: 'OBO Review',
-  'Final Approval': 'Final Approval',
-};
-
 // Maps to the Evaluations page's own short-form stage key (EvalTypeKey in
 // evaluations-data.ts) so a stage row's "?stage=" query param lands on
 // the matching card there.
@@ -114,6 +104,11 @@ const STAGE_TO_EVAL_KEY: Record<EvaluationStage, string> = {
   OBO: 'obo',
   'Final Approval': 'final',
 };
+
+// Each stage by the name the Evaluations page gives its card ("OBO
+// Evaluation", "Final Evaluation"): this panel said "OBO Review" and "Final
+// Approval" for the same stages (recording, 4 Nov 2026).
+const STAGE_DISPLAY_LABEL = EVALUATION_STAGE_TITLES;
 
 @Component({
   selector: 'app-dashboard',
@@ -190,8 +185,14 @@ export class Dashboard {
 
   private async loadEvaluationRows(): Promise<void> {
     const result = await this.evaluationsApi.queue();
-    if (result.kind === 'ok') this.realEvaluationRows.set(result.rows);
+    if (result.kind === 'ok') {
+      this.realEvaluationRows.set(result.rows);
+      this.evaluationRowsLoaded.set(true);
+    }
   }
+
+  /** The evaluation queue answered at least once: it carries each application's real review state. */
+  private readonly evaluationRowsLoaded = signal(false);
 
   private async loadCitizensWaiting(): Promise<void> {
     if (!this.canVerifyCitizens()) return;
@@ -538,24 +539,23 @@ export class Dashboard {
   /**
    * Whether "overdue" is a question this data can answer at all.
    *
-   * `overdueItems` requires `evaluationResult === 'Pending'`, and the queue
-   * endpoint sends no review state: `staff-applications.api.ts` sets both
-   * `evaluationStage` and `evaluationResult` to null for every server row. So
-   * against live data the list is ALWAYS empty, and the panel rendered
-   * "Nothing overdue right now." — an all-clear on the LGU's backlog, issued
-   * by a page that had not been told one thing about it.
-   *
-   * Empty is honest in one case: no applications at all, where nothing can be
-   * overdue. Otherwise, rows with no review state mean unknown, not none.
+   * The queue endpoint sends no review state (`staff-applications.api.ts`
+   * sets `evaluationStage` / `evaluationResult` to null for every server row),
+   * but the evaluation queue does: each application's next stage and the
+   * decisions so far, with their times. So the answer is known once that has
+   * loaded, or with no applications at all (nothing can be overdue), or from
+   * the demo data's own review state. When it is not known, the panel is not
+   * shown: it said "Overdue work unknown" (recording, 4 Nov 2026).
    */
   protected readonly overdueKnown = computed(() => {
+    if (this.evaluationRowsLoaded()) return true;
     const rows = this.store.applications();
     return rows.length === 0 || rows.some((a) => a.evaluationResult !== null);
   });
 
-  // "Overdue" = still actively awaiting review, submitted more than 5 days
-  // ago — a real, derived condition rather than a hardcoded list of 3
-  // names, so it can never reference an application that doesn't exist.
+  // "Overdue" = still actively awaiting review for more than 5 days — a
+  // real, derived condition rather than a hardcoded list of 3 names, so it
+  // can never reference an application that doesn't exist.
   //
   // The 5- and 10-day thresholds are this component's own invention: no
   // service standard is recorded anywhere in the portal or sent by the API,
@@ -564,32 +564,76 @@ export class Dashboard {
   // and the arithmetic is at least real, but it is a local heuristic being
   // displayed as a finding, and it is filed as an LGU input.
   protected readonly overdueItems = computed<OverdueItem[]>(() => {
+    const waiting = this.evaluationRowsLoaded() && !this.store.isSeedData()
+      ? this.realWaitingReviews()
+      : this.store
+        .applications()
+        .filter((a) => a.evaluationResult === 'Pending' && a.evaluationStage !== null)
+        .map((a) => ({
+          applicationId: a.id,
+          applicant: a.applicant,
+          businessId: a.businessId,
+          businessName: a.businessName,
+          stage: a.evaluationStage as EvaluationStage,
+          since: a.dateValue.getTime(),
+          submittedLabel: a.dateSubmitted,
+        }));
     const now = Date.now();
-    const fiveDaysMs = 5 * 24 * 60 * 60 * 1000;
-    const tenDaysMs = 10 * 24 * 60 * 60 * 1000;
-    return this.store
-      .applications()
-      .filter((a) => a.evaluationResult === 'Pending' && now - a.dateValue.getTime() > fiveDaysMs)
-      .sort((a, b) => a.dateValue.getTime() - b.dateValue.getTime())
+    const dayMs = 24 * 60 * 60 * 1000;
+    return waiting
+      .filter((w) => now - w.since > 5 * dayMs)
+      .sort((a, b) => a.since - b.since)
       .slice(0, 5)
-      .map((a) => {
-        const ageMs = now - a.dateValue.getTime();
-        const days = Math.floor(ageMs / (24 * 60 * 60 * 1000));
+      .map((w) => {
+        const ageMs = now - w.since;
+        const days = Math.floor(ageMs / dayMs);
         const severity: OverdueItem['severity'] =
-          ageMs > tenDaysMs ? 'High' : ageMs > fiveDaysMs * 1.5 ? 'Medium' : 'Low';
+          ageMs > 10 * dayMs ? 'High' : ageMs > 7.5 * dayMs ? 'Medium' : 'Low';
         const color =
           severity === 'High' ? '#ef4444' : severity === 'Medium' ? '#f59e0b' : '#f5c518';
         return {
           severity,
           color,
-          text: `${a.applicant}'s application is waiting in ${a.evaluationStage} evaluation for ${days} day${days === 1 ? '' : 's'}`,
-          agoLabel: a.dateSubmitted,
-          applicationId: a.id,
-          businessId: a.businessId,
-          businessName: a.businessName,
+          text: `${w.applicant}'s application is waiting at ${STAGE_DISPLAY_LABEL[w.stage]} for ${days} day${days === 1 ? '' : 's'}`,
+          agoLabel: w.submittedLabel,
+          applicationId: w.applicationId,
+          businessId: w.businessId,
+          businessName: w.businessName,
         };
       });
   });
+
+  /**
+   * From the evaluation queue: each application waiting on a stage's decision
+   * at the office (not one sent back to the applicant), since its last
+   * decision, or since it was submitted when no stage has decided yet.
+   */
+  private realWaitingReviews(): {
+    applicationId: string; applicant: string; businessId: string; businessName: string;
+    stage: EvaluationStage; since: number; submittedLabel: string;
+  }[] {
+    const waitingAtOffice = new Set(['Submitted', 'Received', 'Document Verification', 'Under Evaluation', 'Under Review']);
+    return this.realEvaluationRows().flatMap((row) => {
+      if (row.nextStage === null || !waitingAtOffice.has(row.lifecycleStatus)) return [];
+      const decided = row.evaluations
+        .map((d) => (d.evaluatedAt ? Date.parse(d.evaluatedAt) : NaN))
+        .filter((t) => !Number.isNaN(t));
+      const submitted = row.submittedAt ? Date.parse(row.submittedAt) : NaN;
+      const since = decided.length > 0 ? Math.max(...decided) : submitted;
+      if (Number.isNaN(since)) return [];
+      return [{
+        applicationId: row.applicationId,
+        applicant: row.applicantName,
+        businessId: row.businessId ?? '',
+        businessName: row.businessName ?? '',
+        stage: row.nextStage,
+        since,
+        submittedLabel: Number.isNaN(submitted)
+          ? 'on an unrecorded date'
+          : new Date(submitted).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' }),
+      }];
+    });
+  }
 
   protected reviewOverdue(item: OverdueItem): void {
     this.openDetail({ id: item.applicationId } as ApplicationRecord);

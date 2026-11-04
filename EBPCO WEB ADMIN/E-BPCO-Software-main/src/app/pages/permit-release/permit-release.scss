@@ -509,12 +509,12 @@
   color: $color-ink-400;
 }
 
-.permit-type-detail-grid {
-  grid-template-columns: 1fr 1fr;
-
-  @media (max-width: 1100px) {
-    grid-template-columns: 1fr;
-  }
+// A permit type's cards, one under another (owner, 4 Nov 2026: beside Fee
+// rules the checklist was half the width and squeezed "Hard copies").
+.permit-type-detail-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .card-head-actions {
@@ -525,10 +525,6 @@
 
 // Who may apply (server migration 068): two boxes and the law's note, above
 // the checklist and fee cards.
-.who-may-apply {
-  margin-bottom: 1.5rem;
-
-}
 
 .who-may-apply-options {
   display: flex;
@@ -569,89 +565,8 @@
 
 // On a checklist row asked of one kind of applicant only.
 .kind-tag {
-  display: inline-block;
-  margin-left: 0.5rem;
-  padding: 0.1rem 0.45rem;
-  border-radius: 999px;
-  background: $color-warning-bg-soft;
-  color: $color-warning;
-  font-size: 0.7rem;
-  font-weight: 700;
-  vertical-align: middle;
-}
-
-.inline-doc-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.75rem;
-  background: $color-bg-subtle;
-  border: 1px solid $color-border;
-  border-radius: $radius-md;
-  padding: 0.9rem;
-  margin-bottom: 1rem;
-
-  label {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: $color-ink-600;
-
-    input,
-    select {
-      font: inherit;
-      font-weight: 400;
-      padding: 0.5rem 0.6rem;
-      border: 1px solid $color-border-strong;
-      border-radius: $radius-sm;
-      color: $color-ink-900;
-      background: #fff;
-    }
-  }
-
-  .checkbox-field {
-    flex-direction: row;
-    align-items: center;
-    gap: 0.4rem;
-
-    input {
-      width: auto;
-    }
-  }
-
-  .inline-doc-form-actions {
-    display: flex;
-    gap: 0.5rem;
-    margin-left: auto;
-  }
-}
-
-.link-btn {
-  background: none;
-  border: none;
-  color: $color-info;
-  font-size: 0.74rem;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 0;
-  margin-right: 0.6rem;
-  text-decoration: underline;
-
-  &:focus-visible {
-    outline: 2px solid $color-brand-focus-ring;
-    outline-offset: 2px;
-  }
-
-  &.danger {
-    color: $color-danger;
-  }
-
-  // Archiving a checklist document: amber, not the red of a delete.
-  &.archive-link {
-    color: $color-warning;
-  }
+  @include ui.chip-shape;
+  @include ui.chip-tone(warning);
 }
 
 // ---- Permit delivery (migration 070) ----------------------------------------
@@ -752,18 +667,64 @@
   font-size: 0.8rem;
 }
 
-// Hard copies per document (migration 071).
-.hard-copies-cell {
-  font-size: 0.8rem;
-  white-space: normal;
+// The checklist (Permit types): the document's name over its description, the
+// Required / If applicable chip, the stage, the hard copies and the row's
+// actions, at the card's full width.
+.checklist-table {
+  .col-document {
+    width: 44%;
+    min-width: 260px;
+  }
 
-  .muted {
-    margin-top: 0.15rem;
-    font-size: 0.75rem;
+  .col-actions {
+    width: 1%;
+    white-space: nowrap;
   }
 }
 
-.hard-copies-input {
-  width: 4.5rem;
-  margin-bottom: 0.35rem;
+.doc-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.doc-cell-name {
+  font-weight: 600;
+  color: $color-ink-900;
+}
+
+.doc-cell-description {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: $color-ink-400;
+}
+
+// Both are categories, so both are neutral chips; Required in the stronger ink.
+.requirement-chip.is-required {
+  color: $color-ink-700;
+}
+
+// Hard copies per document (migration 071): "Online only" muted, or "2 hard
+// copies" with the office's note under it.
+.hard-copies-cell {
+  min-width: 140px;
+}
+
+.hard-copies-count {
+  display: block;
+  white-space: nowrap;
+
+  &.is-online {
+    color: $color-ink-400;
+  }
+}
+
+.hard-copies-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: $color-ink-400;
 }

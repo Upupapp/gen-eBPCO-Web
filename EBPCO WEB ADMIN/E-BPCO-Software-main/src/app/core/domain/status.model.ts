@@ -210,6 +210,18 @@ export const EVALUATION_STAGE_ORDER: EvaluationStage[] = [
   'OBO',
   'Final Approval',
 ];
+/**
+ * Each stage by the name the Evaluations page's cards give it, so the
+ * Dashboard and the stages board say the same ("OBO Evaluation", not "OBO
+ * Review"; recording, 4 Nov 2026).
+ */
+export const EVALUATION_STAGE_TITLES: Readonly<Record<EvaluationStage, string>> = {
+  Initial: 'Initial Evaluation',
+  Zoning: 'Zoning Evaluation',
+  'Fire Safety': 'Fire Safety Evaluation',
+  OBO: 'OBO Evaluation',
+  'Final Approval': 'Final Evaluation',
+};
 const EVALUATION_STAGE_SET = new Set<string>(EVALUATION_STAGE_ORDER);
 
 /** The companion to `isValidPermitType`/`isValidApplicationAction`, for the same reason: the queue row's `evaluationStage` is an untyped wire value, and `as EvaluationStage` would let a value outside these 5 stages into a typed field. */

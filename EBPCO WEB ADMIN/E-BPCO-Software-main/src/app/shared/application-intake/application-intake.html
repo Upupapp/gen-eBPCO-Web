@@ -1058,10 +1058,12 @@
           </section>
           <section>
             <h3>Documents</h3>
-            <p class="not-stored">
-              {{ satisfiedDocumentCount() }} of {{ documents().length }} on the checklist attached. Each
-              file is sent to the Municipality, with its issuing office and dates, once this application
-              is filed.
+            @let counts = documentCounts();
+            <p class="not-stored" data-testid="review-document-count">
+              {{ counts.requiredAttached }} of {{ counts.required }} required attached{{
+                counts.ifApplicableAttached > 0 ? ', and ' + counts.ifApplicableAttached + ' if applicable' : ''
+              }}. Each file is sent to the Municipality, with its issuing office and dates, once this
+              application is filed.
             </p>
             @if (documents().length === 0) {
               <p class="empty-note">No document checklist loaded.</p>

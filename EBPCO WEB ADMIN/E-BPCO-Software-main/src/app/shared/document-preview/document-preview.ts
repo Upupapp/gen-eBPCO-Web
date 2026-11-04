@@ -14,6 +14,7 @@ import {
 } from '../../core/api/staff-applications.api';
 import { FeeLine, FEE_LINES } from '../../core/api/staff-payments.api';
 import { formatDocDate } from '../generated-document/doc-format';
+import { NOT_RECORDED, permitValidityText } from '../../core/domain/permit-validity';
 
 export type SampleDocumentKind =
   | 'application-form'
@@ -151,6 +152,12 @@ export class DocumentPreview {
     return this.hasOfficialReceipt() ? 'ELECTRONIC COPY' : 'NOT YET VERIFIED';
   }
   protected readonly formatDocDate = formatDocDate;
+  protected readonly notRecorded = NOT_RECORDED;
+
+  /** "Valid Until": the date; a Certificate of Occupancy's "No fixed expiry (…)"; otherwise "Not recorded". */
+  protected validUntil(permitType: string | null | undefined, expiryDate: string | null | undefined): string {
+    return permitValidityText(permitType, expiryDate, (date) => formatDocDate(date));
+  }
 
   // ---- Real backend data, for the 'official-receipt' kind only -----------
 

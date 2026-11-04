@@ -18,7 +18,7 @@ import { PaymentConfigStore } from '../../core/domain/payment-config-store';
 import {
   DEFAULT_BANK_INFO, GCASH_CONFIG_LABEL, GCASH_TEST_MODE_NOTE, OfficeBankInfo,
 } from '../../core/domain/payment-config.model';
-import { GCASH_METHOD, gcashPaymentLine, paymentMethodText } from '../../core/domain/payment.model';
+import { GCASH_METHOD, gcashPaymentLine, isGcashTestPayment, paymentMethodText } from '../../core/domain/payment.model';
 import { PayrollStore } from '../../core/domain/payroll-store';
 import { PayrollStaffMember } from '../../core/domain/payroll.model';
 import { SessionService } from '../../core/session/session.service';
@@ -625,11 +625,21 @@ export class Payments {
     return paymentMethodText(payment.method, payment.referenceNumber);
   }
 
-  /** What the verify dialog says it confirms, with the GCash line when it is one. */
+  /** A payment made on the GCash test checkout: its method shows a "Test mode" chip. */
+  protected gcashTestMode(payment: { method: string; referenceNumber: string }): boolean {
+    return isGcashTestPayment(payment.method, payment.referenceNumber);
+  }
+
+  /** What the verify dialog says it confirms; a GCash payment says so once, with its test mode and reference. */
   protected verifyMessage(payment: PaymentQueueRow): string {
-    const line = this.gcashLine(payment);
-    return `Confirms ${this.formatPHP(payment.amountCentavos)} received via ${payment.method} for `
-      + `${payment.applicationReference}.${line ? ` ${line}.` : ''}`;
+    const amount = this.formatPHP(payment.amountCentavos);
+    if (payment.method === GCASH_METHOD) {
+      const test = this.gcashTestMode(payment) ? ' (test mode)' : '';
+      const ref = payment.referenceNumber?.trim();
+      return `Confirms ${amount} paid through GCash${test} for ${payment.applicationReference}`
+        + `${ref ? `, reference ${ref}` : ''}.`;
+    }
+    return `Confirms ${amount} received via ${payment.method} for ${payment.applicationReference}.`;
   }
 
   /** The Configuration tab's name for a server payment-methods row: GCash says it is in test mode. */

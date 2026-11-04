@@ -14,7 +14,7 @@ import {
   typesWithoutFees,
 } from './fee-schedule-model';
 
-const ORD = 'City Ordinance 2026-004 s.3';
+const ORD = 'Municipal Ordinance 2026-004 s.3';
 /** The live 2026.1 shape: filing and processing for every type, plus Fencing's structural fee. */
 const BASE: FeeScheduleEntry[] = [
   ...FILEABLE_PERMIT_TYPES.flatMap((permitType) => [

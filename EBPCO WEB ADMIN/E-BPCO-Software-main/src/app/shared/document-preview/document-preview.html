@@ -368,15 +368,15 @@
                     </div>
                     <div>
                       <dt>Valid Until</dt>
-                      <dd>{{ permit.expiryDate ? formatDocDate(permit.expiryDate) : 'Not recorded by the office' }}</dd>
+                      <dd>{{ validUntil(row.permitType, permit.expiryDate) }}</dd>
                     </div>
                     <div>
                       <dt>Approving Official</dt>
-                      <dd>{{ permit.approvingOfficial }}</dd>
+                      <dd>{{ permit.approvingOfficial || notRecorded }}</dd>
                     </div>
                     <div>
                       <dt>Approving Office</dt>
-                      <dd>{{ permit.approvingOffice }}</dd>
+                      <dd>{{ permit.approvingOffice || notRecorded }}</dd>
                     </div>
                   </dl>
                 </section>

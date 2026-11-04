@@ -47,6 +47,11 @@
   }
 }
 
+// Required / If applicable: neutral chips (categories); Required in the stronger ink.
+.requirement-chip.is-required {
+  color: $color-ink-700;
+}
+
 .doc-department {
   display: block;
   margin-top: 0.15rem;

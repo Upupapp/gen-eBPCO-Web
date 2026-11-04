@@ -34,7 +34,7 @@
         <div class="num-dates">
           <span>Application No.: <strong>{{ a.referenceNumber ?? a.id }}</strong></span>
           <span>Date Issued: <strong>{{ formatDocDate(permit()?.issuedDate) }}</strong></span>
-          <span>Valid Until: <strong>{{ permit() ? (permit()!.expiryDate ? formatDocDate(permit()!.expiryDate) : 'Not recorded by the office') : 'Not yet assigned' }}</strong></span>
+          <span>Valid until: <strong data-testid="permit-valid-until">{{ permit() ? validUntil(a.permitType, permit()!.expiryDate) : 'Not yet assigned' }}</strong></span>
         </div>
       </div>
 
@@ -62,23 +62,14 @@
 
       <section class="doc-generated-section">
         <h2>Property</h2>
-        <dl class="doc-generated-fields">
-          <div>
-            <dt>Barangay</dt>
-            <dd>{{ business()?.barangay ?? 'Not on file' }}</dd>
-          </div>
-          <div>
-            <dt>City / Municipality</dt>
-            <dd>{{ business()?.city ?? 'Not on file' }}</dd>
-          </div>
-          <div>
-            <dt>Street / Location</dt>
-            <dd>{{ business()?.street ?? 'Not on file' }}</dd>
-          </div>
-          <div>
-            <dt>Province</dt>
-            <dd>{{ business()?.province ?? 'Not on file' }}</dd>
-          </div>
+        <!-- The application's own address first; the business's only when it gave none (property-address.ts). -->
+        <dl class="doc-generated-fields" data-testid="permit-property">
+          @for (field of propertyFields(); track field.label) {
+            <div [style.grid-column]="field.wide ? '1 / -1' : null">
+              <dt>{{ field.label }}</dt>
+              <dd>{{ field.value }}</dd>
+            </div>
+          }
         </dl>
       </section>
 
@@ -160,8 +151,9 @@
         <h2 style="text-align:left; border:none;">Approval</h2>
         <div class="sig-pending">Pending Authorized Signature</div>
         <div class="sig-line"></div>
-        <div class="sig-name">{{ permit()?.approvingOfficial ?? 'Pending' }}</div>
-        <div class="sig-position">{{ permit()?.approvingOffice ?? reviewingOffice() ?? 'Pending' }}</div>
+        <!-- An issued permit from before migration 064 may name neither: a neutral "Not recorded", never "Pending". -->
+        <div class="sig-name">{{ permit()?.approvingOfficial ?? (permit() ? notRecorded : 'Pending') }}</div>
+        <div class="sig-position">{{ permit()?.approvingOffice ?? reviewingOffice() ?? (permit() ? notRecorded : 'Pending') }}</div>
       </section>
 
       <div class="doc-generated-qr">

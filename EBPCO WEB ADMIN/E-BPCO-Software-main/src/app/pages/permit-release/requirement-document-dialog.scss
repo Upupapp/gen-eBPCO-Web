@@ -1,0 +1,23 @@
+@use '../../shared/styles/modal';
+@use '../../shared/styles/forms';
+
+:host {
+  display: contents;
+}
+
+// The house dialog (DESIGN-SPEC "Dialog") at a form's width; it scrolls on a
+// short screen.
+.doc-dialog {
+  width: 94%;
+  max-width: 560px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.doc-dialog-form {
+  margin: 0;
+}
+
+.copies-control {
+  max-width: 120px;
+}

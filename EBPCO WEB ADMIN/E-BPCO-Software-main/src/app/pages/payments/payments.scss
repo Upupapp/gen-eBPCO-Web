@@ -1279,7 +1279,13 @@ h3 {
   color: $color-warning;
 }
 
-// GCash (migration 071): "Paid through GCash (test mode) · ref GC-TEST-…", whole, under the method.
+// GCash (migration 071): a test checkout's payment says "Test mode" beside its
+// method (the reference has its own column), as a warning chip.
+.test-mode-chip {
+  margin-left: 6px;
+}
+
+// The Configuration row's note under "GCash (test mode)".
 .gcash-line {
   display: block;
   margin-top: 2px;

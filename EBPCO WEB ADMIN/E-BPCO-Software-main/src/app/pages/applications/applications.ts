@@ -43,7 +43,8 @@ import {
   UNRESOLVED_DOCUMENT_STATUSES,
 } from '../../core/domain/document.model';
 import {
-  ChecklistStage, documentsForApplication, hardCopiesLine as hardCopiesLineFor, requirementsFor, stageForApplication,
+  ChecklistStage, defaultPermitExpiry, documentsForApplication, hardCopiesLine as hardCopiesLineFor, requirementsFor,
+  stageForApplication,
 } from '../../core/domain/requirements-catalog';
 import { departmentName } from '../../core/domain/department.model';
 import {
@@ -63,6 +64,7 @@ import { PermitReleaseApi } from '../../core/api/permit-release.api';
 import { PermitReleaseSessionCache } from '../../core/domain/permit-release-session-cache';
 import { ApplicantPhotoService } from '../../shared/avatar/applicant-photo.service';
 import { formatDocDate } from '../../shared/generated-document/doc-format';
+import { NOT_RECORDED, permitValidityText } from '../../core/domain/permit-validity';
 import { ListDatePipe, formatListDate } from '../../shared/utils/list-date.pipe';
 import { onTick } from '../../core/session/live-refresh';
 import { ImportedRecordsList } from '../../shared/records/imported-records-list';
@@ -1368,15 +1370,24 @@ export class Applications {
 
   // ---- Generate permit (real staff:approve call, then the real transition) --
 
+  protected readonly notRecorded = NOT_RECORDED;
+
+  /** "Valid until": the date; a Certificate of Occupancy's "No fixed expiry (…)"; otherwise "Not recorded". */
+  protected validUntil(permitType: string | null | undefined, expiryDate: string | null | undefined): string {
+    return permitValidityText(permitType, expiryDate, (date) => this.formatDocDate(date));
+  }
+
   protected readonly showGeneratePermitModal = signal(false);
   protected generatePermitScope = '';
   protected generatePermitConditionsText = '';
   /**
-   * What the permit prints about itself (QA TC-04, 2026-10-03): until now
-   * every permit read "Not recorded by the office" on all three. Prefilled:
-   * valid for one year from today -- PD 1096 Sec. 307 voids a building permit
-   * whose work has not begun within a year -- the signed-in Building Official
-   * as approver, and the office last used on this browser. All editable.
+   * What the permit prints about itself (QA TC-04, 2026-10-03). Prefilled:
+   * the permit type's own validity from today (the catalog's validityMonths:
+   * 12 months for a Building Permit, Zoning and the ancillaries, 6 for
+   * Demolition, Fencing and Excavation, none for a Certificate of Occupancy),
+   * the signed-in Building Official as approver, and the office last used on
+   * this browser. All editable. The date is optional: left empty, it is not
+   * sent and the server fills it from the permit type (backend 655acc6).
    */
   protected generatePermitExpiresOn = '';
   protected generatePermitApprovingOfficial = '';
@@ -1395,9 +1406,7 @@ export class Applications {
     const scopeOfWork = this.realDetail()?.form?.['scopeOfWork'];
     this.generatePermitScope = typeof scopeOfWork === 'string' ? scopeOfWork : '';
     this.generatePermitConditionsText = '';
-    const inAYear = new Date();
-    inAYear.setFullYear(inAYear.getFullYear() + 1);
-    this.generatePermitExpiresOn = inAYear.toISOString().slice(0, 10);
+    this.generatePermitExpiresOn = defaultPermitExpiry(this.selectedRow()?.permitType ?? null, new Date());
     this.generatePermitApprovingOfficial = this.session.name();
     this.generatePermitApprovingOffice = readLastApprovingOffice();
     this.generatePermitError.set('');
@@ -1419,8 +1428,8 @@ export class Applications {
     const expiresOn = this.generatePermitExpiresOn.trim();
     const approvingOfficial = this.generatePermitApprovingOfficial.trim();
     const approvingOffice = this.generatePermitApprovingOffice.trim();
-    if (!expiresOn || expiresOn <= this.todayIso) {
-      this.generatePermitError.set('Set the last day the permit is valid. It must be after today.');
+    if (expiresOn && expiresOn <= this.todayIso) {
+      this.generatePermitError.set('The last day the permit is valid must be after today, or leave it empty.');
       return;
     }
     if (!approvingOfficial || !approvingOffice) {
@@ -1437,7 +1446,9 @@ export class Applications {
       const result = await this.permitReleaseApi.generatePermit(row.id, {
         scope,
         conditions: conditions.length > 0 ? conditions : undefined,
-        expiresOn, approvingOfficial, approvingOffice,
+        // Empty: absent, so the server applies the permit type's validity (never "").
+        ...(expiresOn ? { expiresOn } : {}),
+        approvingOfficial, approvingOffice,
       });
       if (result.kind !== 'done') {
         const message =

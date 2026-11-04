@@ -3,6 +3,7 @@ import { KpiIllustration, KpiTone } from '../../shared/kpi-card/kpi-card';
 import { requirementsFor } from '../../core/domain/requirements-catalog';
 import { departmentName } from '../../core/domain/department.model';
 import { isValidPermitType } from '../../core/domain/permit.model';
+import { EVALUATION_STAGE_TITLES } from '../../core/domain/status.model';
 import {
   EVALUATION_STAGES,
   EvaluationQueueRow,
@@ -77,7 +78,7 @@ export const EVAL_KEY_TO_APP_STAGE: Record<EvalTypeKey, EvaluationStage | null> 
 const CARD_META: Omit<EvalTypeCard, 'count'>[] = [
   {
     key: 'initial',
-    title: 'Initial Evaluation',
+    title: EVALUATION_STAGE_TITLES.Initial,
     description: 'Review and process building permit applications.',
     icon: 'file-check',
     tone: 'warning',
@@ -85,7 +86,7 @@ const CARD_META: Omit<EvalTypeCard, 'count'>[] = [
   },
   {
     key: 'zoning',
-    title: 'Zoning Evaluation',
+    title: EVALUATION_STAGE_TITLES.Zoning,
     description: 'A local authority review for compliance with zoning and building regulations.',
     icon: 'map',
     tone: 'info',
@@ -93,7 +94,7 @@ const CARD_META: Omit<EvalTypeCard, 'count'>[] = [
   },
   {
     key: 'fire',
-    title: 'Fire Safety Evaluation',
+    title: EVALUATION_STAGE_TITLES['Fire Safety'],
     description: "An assessment of a building's compliance with fire safety standards.",
     icon: 'shield',
     tone: 'danger',
@@ -101,7 +102,7 @@ const CARD_META: Omit<EvalTypeCard, 'count'>[] = [
   },
   {
     key: 'obo',
-    title: 'OBO Evaluation',
+    title: EVALUATION_STAGE_TITLES.OBO,
     description: 'An OBO review for fire and building code compliance.',
     icon: 'building',
     tone: 'neutral',
@@ -109,7 +110,7 @@ const CARD_META: Omit<EvalTypeCard, 'count'>[] = [
   },
   {
     key: 'final',
-    title: 'Final Evaluation',
+    title: EVALUATION_STAGE_TITLES['Final Approval'],
     description: 'A final sign-off confirming the application is ready for permit release.',
     icon: 'check-circle',
     tone: 'success',

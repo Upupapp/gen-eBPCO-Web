@@ -21,9 +21,11 @@ import { DocumentPreview } from '../../shared/document-preview/document-preview'
 import { GeneratedPermitDocumentModal } from '../../shared/generated-document/generated-permit-document-modal';
 import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import {
-  ApplicantKind, BOTH_APPLICANT_KINDS, CHECKLIST_STAGES, CHECKLIST_STAGE_LABELS, ChecklistStage, MAX_HARD_COPIES,
-  MAX_HARD_COPY_NOTE, RequirementDocument, applicantKindsLabel, checklistVariesByAction, departmentForStage,
-  hardCopiesLine, hardCopiesOf, requirementsFor, stageOf,
+  DocumentDraft, RequirementDocumentDialog, documentDraftProblems, emptyDocumentDraft, hasDocumentDraftProblems,
+} from './requirement-document-dialog';
+import {
+  ApplicantKind, BOTH_APPLICANT_KINDS, CHECKLIST_STAGE_LABELS, RequirementDocument, applicantKindsLabel,
+  checklistVariesByAction, departmentForStage, hardCopiesOf, requirementsFor, stageOf,
 } from '../../core/domain/requirements-catalog';
 import { RequirementsConfigStore } from '../../core/domain/requirements-config-store';
 import { PaymentConfigStore } from '../../core/domain/payment-config-store';
@@ -129,20 +131,6 @@ interface RingStat {
   sparkline?: number[];
 }
 
-/** The add and edit forms' fields; `hardCopies` is what the number input holds. */
-interface DocumentDraft {
-  label: string;
-  required: boolean;
-  description: string;
-  stage: ChecklistStage;
-  hardCopies: number;
-  hardCopyNote: string;
-}
-
-function emptyDraft(): DocumentDraft {
-  return { label: '', required: true, description: '', stage: 'Initial', hardCopies: 0, hardCopyNote: '' };
-}
-
 @Component({
   selector: 'app-permit-release',
   imports: [
@@ -159,6 +147,7 @@ function emptyDraft(): DocumentDraft {
     CapitalizeNameDirective,
     ConfirmDialog,
     DeliveryCard,
+    RequirementDocumentDialog,
   ],
   templateUrl: './permit-release.html',
   styleUrl: './permit-release.scss',
@@ -280,8 +269,8 @@ export class PermitRelease implements OnInit {
     this.selectedPermitType.set(type);
     this.selectedChecklistAction.set('New');
     this.restrictTarget.set(null);
-    this.cancelAddDocument();
-    this.cancelEditDocument();
+    this.closeDocumentDialog();
+    this.archiveDocumentTarget.set(null);
     void this.requirementsConfig.ensureLoaded(type, this.checklistAction());
   }
 
@@ -290,8 +279,8 @@ export class PermitRelease implements OnInit {
     const type = this.selectedPermitType();
     if (!type || !this.checklistHasActions() || action === this.selectedChecklistAction()) return;
     this.selectedChecklistAction.set(action);
-    this.cancelAddDocument();
-    this.cancelEditDocument();
+    this.closeDocumentDialog();
+    this.archiveDocumentTarget.set(null);
     void this.requirementsConfig.ensureLoaded(type, action);
   }
 
@@ -323,9 +312,6 @@ export class PermitRelease implements OnInit {
     const reference = requirementsFor(type);
     return (action === undefined ? reference.documents : reference.documentsByAction?.[action] ?? reference.documents).length;
   }
-
-  /** "Hard copies: 1" or "Online only, no hard copy" (071's defaults for a row an older server sent without them). */
-  protected readonly hardCopiesLine = hardCopiesLine;
 
   /**
    * True when the live checklist genuinely loaded (not a fetch failure —
@@ -399,93 +385,21 @@ export class PermitRelease implements OnInit {
   // Local-draft mutators only — the server has no per-document CRUD route,
   // just a full-list-replace PUT (see saveChecklist() below).
 
-  protected readonly addDocumentOpen = signal(false);
-  protected newDocument: DocumentDraft = emptyDraft();
-  protected readonly checklistStages = CHECKLIST_STAGES;
+  // The Add document / Edit document dialog (owner, 4 Nov 2026: the row used
+  // to turn into bare browser inputs). One draft for both; `editingDocumentId`
+  // says which row an edit is for.
+  protected readonly documentDialog = signal<'add' | 'edit' | null>(null);
+  protected readonly editingDocumentId = signal<string | null>(null);
+  protected editDraft: DocumentDraft = emptyDocumentDraft();
   protected readonly checklistStageLabels = CHECKLIST_STAGE_LABELS;
   protected readonly stageOf = stageOf;
-  protected readonly maxHardCopies = MAX_HARD_COPIES;
-  protected readonly maxHardCopyNote = MAX_HARD_COPY_NOTE;
 
   protected startAddDocument(): void {
     if (!this.canConfigureRequirements()) return;
-    this.newDocument = emptyDraft();
-    this.addDocumentOpen.set(true);
+    this.editDraft = emptyDocumentDraft();
+    this.editingDocumentId.set(null);
+    this.documentDialog.set('add');
   }
-
-  /** Why a draft's hard copies cannot be saved, in the server's own terms; null when they can. */
-  private hardCopiesProblem(draft: DocumentDraft): string | null {
-    const copies = Number(draft.hardCopies);
-    if (!Number.isInteger(copies) || copies < 0 || copies > MAX_HARD_COPIES) {
-      return `Hard copies must be a whole number from 0 to ${MAX_HARD_COPIES}.`;
-    }
-    if (draft.hardCopyNote.trim().length > MAX_HARD_COPY_NOTE) {
-      return `The note on hard copies must be at most ${MAX_HARD_COPY_NOTE} characters.`;
-    }
-    return null;
-  }
-
-  private hardCopiesPatch(draft: DocumentDraft): { hardCopies: number; hardCopyNote: string | null } {
-    const note = draft.hardCopyNote.trim();
-    return { hardCopies: Number(draft.hardCopies), hardCopyNote: note === '' ? null : note };
-  }
-
-  protected cancelAddDocument(): void {
-    this.addDocumentOpen.set(false);
-  }
-
-  /** Preview-only — the actual code is (re)derived at add-time from whatever the label is at that moment, so this never drifts from what confirmAddDocument() will actually mint. */
-  protected previewNewDocumentCode(): string {
-    const type = this.selectedPermitType();
-    if (!type || !this.newDocument.label.trim()) return '';
-    return this.requirementsConfig.deriveUniqueCode(type, this.newDocument.label, this.checklistAction());
-  }
-
-  protected confirmAddDocument(): void {
-    const type = this.selectedPermitType();
-    if (!type || !this.canConfigureRequirements()) {
-      this.toast.error("You don't have permission to configure requirements.");
-      return;
-    }
-    const label = this.newDocument.label.trim();
-    if (!label) {
-      this.toast.error('Enter a document label before adding it.');
-      return;
-    }
-    const copiesProblem = this.hardCopiesProblem(this.newDocument);
-    if (copiesProblem) {
-      this.toast.error(copiesProblem);
-      return;
-    }
-    // The auto-derived code de-duplicates against this draft (see
-    // `deriveUniqueCode` — a second "Barangay Clearance" mints
-    // "barangay-clearance-2"), so the server's own duplicate-CODE refusal
-    // never triggers here; two documents ending up with the same LABEL and
-    // merely different codes reads to an officer as the same requirement
-    // listed twice, which is confusing even though it isn't a code
-    // collision. Caught here instead, before it's added.
-    const alreadyListed = this.requirementsConfig
-      .documentsFor(type, this.checklistAction())
-      .some((d) => d.label.trim().toLowerCase() === label.toLowerCase());
-    if (alreadyListed) {
-      this.toast.error(`"${label}" is already on this checklist.`);
-      return;
-    }
-    this.requirementsConfig.addDocument(type, {
-      label,
-      required: this.newDocument.required,
-      description: this.newDocument.description.trim() || undefined,
-      reviewingDepartmentId: departmentForStage(this.newDocument.stage),
-      stage: this.newDocument.stage,
-      ...this.hardCopiesPatch(this.newDocument),
-    }, this.checklistAction());
-    this.setChecklistDirty(true);
-    this.toast.success(`"${label}" added to the checklist. Select "Save Checklist" to publish it.`);
-    this.addDocumentOpen.set(false);
-  }
-
-  protected readonly editingDocumentId = signal<string | null>(null);
-  protected editDraft: DocumentDraft = emptyDraft();
 
   protected startEditDocument(doc: RequirementDocument): void {
     if (!this.canConfigureRequirements()) return;
@@ -499,10 +413,80 @@ export class PermitRelease implements OnInit {
       hardCopyNote: copies.hardCopyNote ?? '',
     };
     this.editingDocumentId.set(doc.id);
+    this.documentDialog.set('edit');
   }
 
-  protected cancelEditDocument(): void {
+  protected closeDocumentDialog(): void {
+    this.documentDialog.set(null);
     this.editingDocumentId.set(null);
+  }
+
+  /** The dialog's Save: its draft becomes the page's, then is added or applied to its row. */
+  protected onDocumentDialogSaved(draft: DocumentDraft): void {
+    this.editDraft = draft;
+    if (this.documentDialog() === 'add') this.confirmAddDocument();
+    else this.confirmEditDocument();
+  }
+
+  /** "Building Permit · New applications" under the dialog's title. */
+  protected documentDialogSubtitle(): string {
+    const type = this.selectedPermitType() ?? '';
+    const action = this.checklistAction();
+    return action === undefined ? type : `${type} · ${action} applications`;
+  }
+
+  /** The other documents' names on this checklist (all of them when adding). */
+  protected otherDocumentLabels(): string[] {
+    const id = this.editingDocumentId();
+    return this.selectedDocuments().filter((d) => d.id !== id).map((d) => d.label);
+  }
+
+  /** The code a new document gets from its name; the actual code is (re)derived when it is added. */
+  protected readonly deriveNewDocumentCode = (label: string): string => {
+    const type = this.selectedPermitType();
+    return type ? this.requirementsConfig.deriveUniqueCode(type, label, this.checklistAction()) : '';
+  };
+
+  /** The first thing wrong with a draft, for the toast when it is refused outside the dialog; null when it can be saved. */
+  private draftProblem(): string | null {
+    const problems = documentDraftProblems(this.editDraft, this.otherDocumentLabels());
+    return hasDocumentDraftProblems(problems)
+      ? problems.label ?? problems.hardCopies ?? problems.hardCopyNote ?? null
+      : null;
+  }
+
+  private hardCopiesPatch(draft: DocumentDraft): { hardCopies: number; hardCopyNote: string | null } {
+    const note = draft.hardCopyNote.trim();
+    return { hardCopies: Number(draft.hardCopies), hardCopyNote: note === '' ? null : note };
+  }
+
+  protected confirmAddDocument(): void {
+    const type = this.selectedPermitType();
+    if (!type || !this.canConfigureRequirements()) {
+      this.toast.error("You don't have permission to configure requirements.");
+      return;
+    }
+    // The dialog shows these under its fields; this guards any other caller.
+    // The auto-derived code de-duplicates against this draft (see
+    // `deriveUniqueCode`), so the server's duplicate-CODE refusal never
+    // triggers; a second document with the same NAME is refused instead.
+    const problem = this.draftProblem();
+    if (problem) {
+      this.toast.error(problem);
+      return;
+    }
+    const label = this.editDraft.label.trim();
+    this.requirementsConfig.addDocument(type, {
+      label,
+      required: this.editDraft.required,
+      description: this.editDraft.description.trim() || undefined,
+      reviewingDepartmentId: departmentForStage(this.editDraft.stage),
+      stage: this.editDraft.stage,
+      ...this.hardCopiesPatch(this.editDraft),
+    }, this.checklistAction());
+    this.setChecklistDirty(true);
+    this.toast.success(`"${label}" added to the checklist. Select "Save Checklist" to publish it.`);
+    this.closeDocumentDialog();
   }
 
   protected confirmEditDocument(): void {
@@ -512,16 +496,12 @@ export class PermitRelease implements OnInit {
       this.toast.error("You don't have permission to configure requirements.");
       return;
     }
+    const problem = this.draftProblem();
+    if (problem) {
+      this.toast.error(problem);
+      return;
+    }
     const label = this.editDraft.label.trim();
-    if (!label) {
-      this.toast.error('Enter a document label before saving.');
-      return;
-    }
-    const copiesProblem = this.hardCopiesProblem(this.editDraft);
-    if (copiesProblem) {
-      this.toast.error(copiesProblem);
-      return;
-    }
     this.requirementsConfig.updateDocument(type, id, {
       label,
       required: this.editDraft.required,
@@ -532,7 +512,36 @@ export class PermitRelease implements OnInit {
     }, this.checklistAction());
     this.setChecklistDirty(true);
     this.toast.success(`"${label}" updated. Select "Save Checklist" to publish it.`);
-    this.editingDocumentId.set(null);
+    this.closeDocumentDialog();
+  }
+
+  /** "Online only", or "2 hard copies" with the office's note under it (the editor's Hard copies column). */
+  protected hardCopiesCell(doc: RequirementDocument): { text: string; note: string | null; online: boolean } {
+    const { hardCopies, hardCopyNote } = hardCopiesOf({ ...doc, stage: stageOf(doc) });
+    return hardCopies > 0
+      ? { text: `${hardCopies} hard ${hardCopies === 1 ? 'copy' : 'copies'}`, note: hardCopyNote, online: false }
+      : { text: 'Online only', note: hardCopyNote, online: true };
+  }
+
+  /** Archive asks first (the portal's archive confirm), then takes the row out of the draft. */
+  protected readonly archiveDocumentTarget = signal<RequirementDocument | null>(null);
+
+  protected requestArchiveDocument(doc: RequirementDocument): void {
+    if (!this.canConfigureRequirements()) return;
+    this.archiveDocumentTarget.set(doc);
+  }
+
+  protected archiveDocumentMessage(): string {
+    const action = this.checklistAction();
+    const list = action === undefined ? 'this checklist' : `the ${action} checklist`;
+    return `It comes off ${list} for new applications when you select "Save Checklist". Applications already filed `
+      + 'keep it, and it can be restored from the Archive.';
+  }
+
+  protected confirmArchiveDocument(): void {
+    const doc = this.archiveDocumentTarget();
+    this.archiveDocumentTarget.set(null);
+    if (doc) this.removeDocument(doc);
   }
 
   protected removeDocument(doc: RequirementDocument): void {

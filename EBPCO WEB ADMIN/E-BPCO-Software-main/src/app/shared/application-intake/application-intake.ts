@@ -1073,9 +1073,21 @@ export class ApplicationIntake {
     return this.documents().filter((d) => d.file !== null);
   }
 
-  /** For display only (the Review step's own count) — a fresh pick and an already-attached document both count as satisfied. */
-  protected satisfiedDocumentCount(): number {
-    return this.documents().filter((d) => d.file !== null || d.alreadyAttached).length;
+  /**
+   * For display only (the Review step's own count) — a fresh pick and an
+   * already-attached document both count as satisfied. The main count is the
+   * REQUIRED documents only: counting If-applicable ones read as "10 of 22",
+   * as if twelve were missing (recording, 4 Nov 2026).
+   */
+  protected documentCounts(): { requiredAttached: number; required: number; ifApplicableAttached: number } {
+    const satisfied = (d: DocumentDraft) => d.file !== null || d.alreadyAttached;
+    const required = this.documents().filter((d) => this.isRequired(d));
+    const ifApplicable = this.documents().filter((d) => !this.isRequired(d));
+    return {
+      requiredAttached: required.filter(satisfied).length,
+      required: required.length,
+      ifApplicableAttached: ifApplicable.filter(satisfied).length,
+    };
   }
 
   // ---- Submission -----------------------------------------------------
