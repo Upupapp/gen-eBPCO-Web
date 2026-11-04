@@ -20,7 +20,7 @@ import { ALL_PERMIT_TYPES } from '../../core/domain/permit.model';
 import { ApplicationRecord } from '../../core/domain/application.model';
 import { Applicant } from '../../core/domain/applicant.model';
 import { DocumentStatus } from '../../core/domain/document.model';
-import { ChecklistStage, requirementsFor, stageForApplication } from '../../core/domain/requirements-catalog';
+import { ChecklistStage, documentsForApplication, stageForApplication } from '../../core/domain/requirements-catalog';
 import { departmentName } from '../../core/domain/department.model';
 import { Capabilities } from '../../core/session/capabilities';
 import { SessionService } from '../../core/session/session.service';
@@ -449,7 +449,8 @@ export class Evaluations implements OnInit {
   protected readonly recordDocumentRows = computed<RecordDocumentRow[]>(() => {
     const app = this.recordApplication();
     if (!app) return [];
-    const requirements = requirementsFor(app.permitType).documents;
+    // The application's own checklist, as filed (what the citizen was asked for); the static catalog only without one.
+    const requirements = documentsForApplication(app.permitType, this.recordRealChecklist());
     const real = this.recordRealDocuments();
     if (real) {
       // Joined primarily by `label`, not `requirementCode` — a genuine

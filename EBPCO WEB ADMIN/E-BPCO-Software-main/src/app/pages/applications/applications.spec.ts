@@ -109,6 +109,28 @@ describe('Applications — a failed queue load is visible on the list', () => {
     expect(text).not.toContain('The queue could not be loaded');
   }, MOUNT_BUDGET);
 
+  // Demo check 2026-11-04: a step whose team had nobody on it read "Unassigned — any member of the team can
+  // take it" beside "no officer … only a super admin can act". Both now say the same.
+  it('says only a super admin can act when the step\'s team has no officer, and any member can take it otherwise', async () => {
+    const fixture = mount(() => Promise.resolve({ rows: [], nextCursor: null }));
+    await fixture.whenStable();
+    const c = fixture.componentInstance as unknown as {
+      selectedRow: { set(v: unknown): void };
+      teamHasNobody(): boolean;
+      assignedLine(row: unknown): string;
+    };
+    const responsibility = { step: 'Receiving', holder: 'Receiving', stage: null, awaitingApplicant: false, officers: [], team: 'receiving', assignee: null };
+    const empty = { id: 'APP-1', officer: '', responsibility };
+    c.selectedRow.set(empty);
+    expect(c.teamHasNobody()).toBe(true);
+    expect(c.assignedLine(empty)).toContain('only a super admin can act');
+
+    const staffed = { ...empty, responsibility: { ...responsibility, officers: [{ id: 'o1', name: 'Ana Reyes' }] } };
+    c.selectedRow.set(staffed);
+    expect(c.teamHasNobody()).toBe(false);
+    expect(c.assignedLine(staffed)).toContain('any of the');
+  }, MOUNT_BUDGET);
+
   // Live test 2026-10-12: right after generating FP-2026-000001 the panel read
   // "Not recorded by the office" for all three, because the session cache
   // (number and date only) was read before the record that had them.

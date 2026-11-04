@@ -474,6 +474,8 @@
         ·
         @if (work().assignee; as assignee) {
           With {{ work().mine ? 'you' : assignee.name }}
+        } @else if (teamHasNobody()) {
+          Unassigned — no officer is on this team yet, so only a super admin can act
         } @else {
           Unassigned — any member of the team can take it
         }

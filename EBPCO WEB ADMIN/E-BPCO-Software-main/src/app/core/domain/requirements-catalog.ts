@@ -146,6 +146,34 @@ export function departmentForStage(stage: ChecklistStage): string {
   return stage === 'Zoning' ? 'zoning' : stage === 'Fire Safety' ? 'bfp' : 'obo';
 }
 
+/**
+ * The documents an APPLICATION is judged against: the checklist the server
+ * snapshotted when it was filed (`checklist` on `GET /staff/applications/:id`),
+ * which is exactly what the Citizen Portal and the app asked the applicant
+ * for. This file's static entries are only the fallback for an application
+ * with no snapshot (an older server or record): they went stale once offices
+ * published their own checklists, and a Certificate of Occupancy here listed a
+ * land title, owner's consent, barangay clearance and locational clearance the
+ * citizen is never asked for, so the Documents tab called a complete
+ * application "7 required documents still missing" (found 2026-11-04).
+ */
+export function documentsForApplication(
+  permitType: PermitType | null,
+  checklist: readonly { code: string; label: string; required: boolean; stage: string | null }[] | null | undefined,
+): RequirementDocument[] {
+  if (!checklist || checklist.length === 0) return requirementsFor(permitType).documents;
+  return checklist.map((entry) => {
+    const document: RequirementDocument = {
+      id: entry.code,
+      label: entry.label,
+      required: entry.required,
+      reviewingDepartmentId: 'obo',
+      ...(isChecklistStage(entry.stage) ? { stage: entry.stage } : {}),
+    };
+    return { ...document, reviewingDepartmentId: departmentForStage(stageOf(document)) };
+  });
+}
+
 export interface EvaluationSequenceStep {
   stage: EvaluationStage;
   departmentId: string;

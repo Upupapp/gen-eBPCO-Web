@@ -316,6 +316,34 @@ describe('Evaluations — record view is genuinely store-sourced (not the old Ap
     expect(row.doc.status).toBe('Accepted');
   });
 
+  it("recordDocumentRows() lists the application's own filed checklist, not this portal's static catalog, when the server sends one (4 Nov 2026: a complete Certificate of Occupancy read 7 documents missing)", async () => {
+    const app = findUnderEvaluationApp();
+    const result = realDetailWith([
+      {
+        id: 'REAL-DOC-2', label: 'Filed form', fileName: 'form.pdf', contentType: 'application/pdf', byteSize: 10,
+        status: 'Approved', scanCleared: true, requirementCode: 'filed-form', reviewStatus: null, reviewRemark: null,
+        expiresOn: null, certifiedOn: null, uploadedAt: '2026-11-04T01:00:00.000Z', reviewedAt: null,
+      },
+    ]);
+    if (result.kind === 'ok') {
+      (result.detail as { checklist?: unknown }).checklist = [
+        { code: 'filed-form', label: 'Filed form', required: true, stage: 'Initial' },
+        { code: 'filed-plans', label: 'Filed plans', required: false, stage: 'OBO' },
+      ];
+    }
+    fakeDetailResults.set(app.id, result);
+
+    fixture.componentRef.setInput('applicationId', app.id);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const rows = component.recordDocumentRows();
+    expect(rows.map((r: { requirementId: string }) => r.requirementId)).toEqual(['filed-form', 'filed-plans']);
+    expect(rows[0].doc?.fileName).toBe('form.pdf');
+    expect(rows[1].doc).toBeNull();
+  });
+
   it('recordDocumentRows() still matches by requirementCode when a real document genuinely carries one (a staff-attached document via StaffApplicationsApi.attachDocument, which DOES send a real matching requirementCode) — the label join is an addition, not a replacement, for that path', async () => {
     const app = findUnderEvaluationApp();
     const requirements = requirementsFor(app.permitType).documents;

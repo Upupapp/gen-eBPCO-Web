@@ -3,6 +3,7 @@ import {
   REQUIREMENTS_CATALOG,
   assertCatalogComplete,
   documentsFor,
+  documentsForApplication,
   requirementsFor,
 } from './requirements-catalog';
 
@@ -195,5 +196,35 @@ describe('Requirements catalog — Building Permit varies by application action 
     expect(renewalDocs.map((d) => d.id).sort()).not.toEqual(newDocs.map((d) => d.id).sort());
     expect(amendmentDocs.map((d) => d.id).sort()).not.toEqual(newDocs.map((d) => d.id).sort());
     expect(renewalDocs.map((d) => d.id).sort()).not.toEqual(amendmentDocs.map((d) => d.id).sort());
+  });
+});
+
+describe('Requirements catalog — an application is judged against its own checklist (4 Nov 2026)', () => {
+  // A Certificate of Occupancy filed with the 9 documents the Citizen Portal asked for read
+  // "7 required documents still missing": the Documents tab used this file's static list.
+  const filed = [
+    { code: 'co-application-form', label: 'Unified Application Form for Certificate of Occupancy', required: true, stage: 'Initial' },
+    { code: 'co-fire-safety', label: 'Fire Safety Inspection Certificate (FSIC)', required: true, stage: 'Fire Safety' },
+    { code: 'co-as-built', label: 'As-Built Plans', required: false, stage: 'OBO' },
+  ];
+
+  it('uses the snapshotted checklist when the application has one', () => {
+    const docs = documentsForApplication('Certificate of Occupancy', filed);
+    expect(docs.map((d) => d.id)).toEqual(['co-application-form', 'co-fire-safety', 'co-as-built']);
+    expect(docs.map((d) => d.required)).toEqual([true, true, false]);
+    expect(docs.map((d) => d.stage)).toEqual(['Initial', 'Fire Safety', 'OBO']);
+    expect(docs[1].reviewingDepartmentId).toBe('bfp');
+  });
+
+  it('falls back to the static catalog without a snapshot', () => {
+    const fallback = requirementsFor('Certificate of Occupancy').documents;
+    expect(documentsForApplication('Certificate of Occupancy', undefined)).toEqual(fallback);
+    expect(documentsForApplication('Certificate of Occupancy', [])).toEqual(fallback);
+  });
+
+  it('reads a stage-less (pre-060) entry the same way as the static fallback', () => {
+    const [doc] = documentsForApplication('Building Permit', [{ code: 'bp-land-title', label: 'Land title', required: true, stage: null }]);
+    expect(doc.stage).toBeUndefined();
+    expect(doc.reviewingDepartmentId).toBe('obo');
   });
 });

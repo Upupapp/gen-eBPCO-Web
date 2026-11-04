@@ -42,7 +42,7 @@ import {
   DocumentStatus,
   UNRESOLVED_DOCUMENT_STATUSES,
 } from '../../core/domain/document.model';
-import { ChecklistStage, requirementsFor, stageForApplication } from '../../core/domain/requirements-catalog';
+import { ChecklistStage, documentsForApplication, requirementsFor, stageForApplication } from '../../core/domain/requirements-catalog';
 import { departmentName } from '../../core/domain/department.model';
 import {
   AppRow,
@@ -571,6 +571,16 @@ export class Applications {
     return isAssignedTo(row.responsibility, this.session.accountId());
   }
 
+  /**
+   * The step's team has no officer on it yet: then nobody but a super admin can
+   * act, and the assignment bar must say so instead of "any member can take
+   * it", which sat beside the Assigned To line saying the opposite (4 Nov 2026).
+   */
+  protected readonly teamHasNobody = computed(() => {
+    const r = this.selectedRow()?.responsibility;
+    return !!r && r.holder !== null && !r.awaitingApplicant && assignedOfficerNames(r) === '';
+  });
+
   /** Every officer's name, for the table cell's tooltip. */
   protected officerNames(row: AppRow): string {
     return assignedOfficerNames(row.responsibility);
@@ -586,7 +596,7 @@ export class Applications {
     if (r.awaitingApplicant) return 'The applicant';
     if (r.holder === null) return 'Nobody — this application is closed';
     const names = assignedOfficerNames(r);
-    if (names === '') return `${r.holder} — no officer assigned yet, so only a super admin can act`;
+    if (names === '') return `${r.holder} — no officer is on this step's team yet, so only a super admin can act`;
     // Teams (ebpco-api 062): name who HAS it, then the team. Listing the whole
     // team as "Assigned To" read as if every member had it, beside a card
     // saying it was unassigned.
@@ -2091,7 +2101,8 @@ export class Applications {
   protected readonly documentRows = computed<DocumentRow[]>(() => {
     const row = this.selectedRow();
     if (!row) return [];
-    const requirements = requirementsFor(row.permitType).documents;
+    // The application's own checklist, as filed (what the citizen was asked for); the static catalog only without one.
+    const requirements = documentsForApplication(row.permitType, this.realDetail()?.checklist);
     const real = this.realDetail()?.documents;
     if (real) {
       const byCode = new Map(
