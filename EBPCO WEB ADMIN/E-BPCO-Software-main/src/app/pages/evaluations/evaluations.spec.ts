@@ -16,7 +16,7 @@ import {
 } from '../../core/api/staff-applications.api';
 import { ApplicationRecord } from '../../core/domain/application.model';
 import { EvaluationRecord } from '../../core/domain/evaluation.model';
-import { EVALUATION_STAGE_ORDER } from '../../core/domain/status.model';
+import { EVALUATION_STAGE_ORDER, EVALUATION_STAGE_TITLES } from '../../core/domain/status.model';
 
 // `protected` members are accessed via `as any` throughout — the standard
 // pattern in this codebase for exercising component-internal state from a
@@ -532,5 +532,17 @@ describe('Evaluations — record view is genuinely store-sourced (not the old Ap
     }).find(([, v]) => v === stage2) ?? [])[0];
     expect(component.selectedCard()?.key).toBe(stageKeyForStage2);
     expect(component.selectedRow()?.id).toBe(app.id);
+  });
+
+  it('heads each stage with its card name, singular like the rest ("Final Evaluation", not "Final Evaluations"; recording, 5 Nov 2026)', () => {
+    const headings: string[] = [];
+    for (const card of component.cards()) {
+      component.openCard(card);
+      fixture.detectChanges();
+      const h1 = (fixture.nativeElement as HTMLElement).querySelector('.detail-head h1');
+      headings.push(h1?.textContent?.trim() ?? '');
+    }
+    expect(headings).toEqual(EVALUATION_STAGE_ORDER.map((s) => EVALUATION_STAGE_TITLES[s]));
+    expect(headings).toContain('Final Evaluation');
   });
 });
