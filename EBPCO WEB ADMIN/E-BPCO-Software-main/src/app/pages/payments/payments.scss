@@ -1278,3 +1278,13 @@ h3 {
   font-size: 0.78rem;
   color: $color-warning;
 }
+
+// GCash (migration 071): "Paid through GCash (test mode) · ref GC-TEST-…", whole, under the method.
+.gcash-line {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: $color-ink-400;
+  white-space: normal;
+}

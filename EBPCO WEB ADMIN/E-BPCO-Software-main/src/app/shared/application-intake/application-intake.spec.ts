@@ -39,6 +39,8 @@ function fillBusiness(component: any): void {
 function fillApplication(component: any, permitType: string): void {
   component.applicationInfo.permitType = permitType;
   component.onPermitTypeChange();
+  // Migration 071: a Building Permit or Certificate of Occupancy asks the building's use.
+  if (permitType === 'Building Permit' || permitType === 'Certificate of Occupancy') component.occupancy.group = 'A';
   component.applicationInfo.scopeDescription = 'General merchandise retail.';
   component.applicationInfo.dateReceived = new Date().toISOString().slice(0, 10);
 }
@@ -931,5 +933,139 @@ describe('ApplicationIntake — how the applicant receives the permit', () => {
         },
       },
     }]);
+  });
+});
+
+/**
+ * The use or character of occupancy (server migration 071, LGU findings
+ * 4 Nov 2026): the National Building Code's Groups A to J, or "Others
+ * (specify)". Asked of a Building Permit or a Certificate of Occupancy only,
+ * and required to file one.
+ */
+describe('ApplicationIntake — use or character of occupancy', () => {
+  let component: any;
+  let fixture: ReturnType<typeof TestBed.createComponent<ApplicationIntake>>;
+  let fileOnBehalfCalls: FileOnBehalfInput[];
+  let fileOnBehalfResult: FileOnBehalfResult;
+
+  function mount(): void {
+    fileOnBehalfCalls = [];
+    TestBed.configureTestingModule({
+      imports: [ApplicationIntake],
+      providers: [
+        {
+          provide: StaffApplicationsApi,
+          useValue: {
+            fileOnBehalf: (input: FileOnBehalfInput) => {
+              fileOnBehalfCalls.push(input);
+              return Promise.resolve(fileOnBehalfResult);
+            },
+            attachDocument: () => Promise.resolve({ kind: 'done', documentId: 'DOC-1' }),
+            page: () => Promise.resolve({ rows: [], nextCursor: null }),
+          },
+        },
+      ],
+    });
+    fixture = TestBed.createComponent(ApplicationIntake);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    fillApplicant(component);
+    component.next();
+    fillBusiness(component);
+    component.next();
+  }
+
+  function choose(permitType: string): void {
+    component.applicationInfo.permitType = permitType;
+    component.onPermitTypeChange();
+    component.applicationInfo.scopeDescription = 'Two-storey house.';
+  }
+
+  for (const permitType of ['Building Permit', 'Certificate of Occupancy']) {
+    it(`asks it, with the eleven options, and will not leave the step without it — ${permitType}`, () => {
+      mount();
+      choose(permitType);
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.textContent).toContain('Use or character of occupancy');
+      expect(el.textContent).toContain("The building's use, as grouped in the National Building Code.");
+      const options = [...el.querySelectorAll('select[name="occupancyGroup"] option')].map((o) => o.textContent?.trim());
+      expect(options).toContain('Group A — Residential, Dwellings');
+      expect(options).toContain('Group D — Institutional');
+      expect(options).toContain('Others (specify)');
+      expect(options.length).toBe(12); // the placeholder and the eleven
+
+      component.next();
+      expect(component.currentStep()).toBe('application');
+      expect(component.currentStepErrors()).toContain('Choose the use or character of occupancy.');
+
+      component.occupancy.group = 'D';
+      component.next();
+      expect(component.currentStep()).toBe('documents');
+    });
+  }
+
+  it('is not asked of any other permit type, and is not sent for one', async () => {
+    mount();
+    fileOnBehalfResult = { kind: 'done', applicationId: 'APP-3', referenceNumber: 'E-BPCO-2026-000103', applicantId: 'APL-3' };
+    choose('Fencing Permit');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('select[name="occupancyGroup"]')).toBeNull();
+    expect(component.currentStepErrors()).not.toContain('Choose the use or character of occupancy.');
+
+    await component.saveAsDraft();
+    expect(fileOnBehalfCalls[0].form?.['occupancyGroup']).toBeUndefined();
+    expect(fileOnBehalfCalls[0].form?.['occupancyOther']).toBeUndefined();
+  });
+
+  it('"Others (specify)" asks for the use, 3 to 120 characters, and files both', async () => {
+    mount();
+    fileOnBehalfResult = { kind: 'done', applicationId: 'APP-3', referenceNumber: 'E-BPCO-2026-000103', applicantId: 'APL-3' };
+    choose('Building Permit');
+    component.occupancy.group = 'other';
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Specify the use');
+    component.occupancy.other = 'ab';
+    expect(component.currentStepErrors()).toContain('Specify the use of the building, in 3 to 120 characters.');
+
+    component.occupancy.other = '  Chapel  ';
+    expect(component.currentStepErrors()).toEqual([]);
+    expect(component.occupancyReviewLabel()).toBe('Others — Chapel');
+    await component.saveAsDraft();
+    expect(fileOnBehalfCalls[0].form).toMatchObject({ occupancyGroup: 'other', occupancyOther: 'Chapel' });
+  });
+
+  it('files a chosen group with no use beside it', async () => {
+    mount();
+    fileOnBehalfResult = { kind: 'done', applicationId: 'APP-3', referenceNumber: 'E-BPCO-2026-000103', applicantId: 'APL-3' };
+    choose('Certificate of Occupancy');
+    component.occupancy.group = 'E';
+    await component.saveAsDraft();
+    expect(fileOnBehalfCalls[0].form).toMatchObject({ occupancyGroup: 'E', occupancyOther: null });
+  });
+
+  it('takes the server’s refusal back to the field it is about', async () => {
+    mount();
+    fileOnBehalfResult = {
+      kind: 'refused', message: 'The use or character of occupancy must be one of Groups A to J, or Others (specify).',
+    };
+    choose('Building Permit');
+    component.occupancy.group = 'A';
+    component.next();
+    attachAllRequiredDocuments(component);
+    component.next();
+    expect(component.currentStep()).toBe('review');
+
+    await component.submit();
+
+    expect(component.currentStep()).toBe('application');
+    expect(component.submitError()).toContain('Groups A to J');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.field-error')?.textContent)
+      .toContain('The use or character of occupancy must be one of Groups A to J');
+
+    component.occupancy.group = 'B';
+    component.onOccupancyChange();
+    expect(component.occupancyServerError()).toBeNull();
   });
 });

@@ -1,0 +1,129 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+
+import { Payments } from './payments';
+import { API_BASE_URL } from '../../core/api/api.config';
+import { SessionService } from '../../core/session/session.service';
+import { StaffPaymentsApi, PaymentQueueRow } from '../../core/api/staff-payments.api';
+import { StaffFeeConfigApi } from '../../core/api/staff-fee-config.api';
+import { StaffApplicationsApi } from '../../core/api/staff-applications.api';
+import { gcashPaymentLine, paymentMethodText } from '../../core/domain/payment.model';
+
+/**
+ * GCash (server migration 071). A citizen pays on a GCash checkout — only the
+ * TEST provider exists, so no money is charged — and the payment reaches the
+ * Cashier Pending Verification, with the checkout's reference as its own. The
+ * Cashier verifies it like any other, and has to be able to tell at a glance
+ * that it came through GCash, in test mode, and which checkout it was.
+ */
+describe('GCash payments: the label', () => {
+  it('says a GCash payment was paid through GCash, in test mode, with its reference', () => {
+    expect(gcashPaymentLine('GCash', 'GC-TEST-ABCDE12345')).toBe('Paid through GCash (test mode) · ref GC-TEST-ABCDE12345');
+    expect(paymentMethodText('GCash', 'GC-TEST-ABCDE12345')).toBe('GCash (test mode)');
+  });
+
+  it('says nothing more for any other method', () => {
+    expect(gcashPaymentLine('Onsite', 'OR-2026-000123')).toBeNull();
+    expect(gcashPaymentLine('Bank Transfer', 'BDO-778812')).toBeNull();
+    expect(paymentMethodText('Bank Transfer', 'BDO-778812')).toBe('Bank Transfer');
+  });
+
+  it('does not call a live GCash reference a test', () => {
+    expect(gcashPaymentLine('GCash', 'PM-9988')).toBe('Paid through GCash · ref PM-9988');
+    expect(paymentMethodText('GCash', 'PM-9988')).toBe('GCash');
+  });
+});
+
+describe('GCash payments: the Payments page', () => {
+  const MOUNT_BUDGET = 20_000;
+
+  const gcashRow: PaymentQueueRow = {
+    id: 'PAY-71', applicationId: 'APP-71', applicationReference: 'E-BPCO-2026-000071',
+    referenceNumber: 'GC-TEST-ABCDE12345', applicantName: 'Rosa Dela Cruz', amountCentavos: 682_050,
+    method: 'GCash', status: 'Pending Verification', submittedAt: '2026-11-04T02:00:00.000Z',
+    officialReceiptNumber: null, proofDocumentId: null,
+  };
+
+  function mount() {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [Payments],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_BASE_URL, useValue: '' },
+        { provide: StaffPaymentsApi, useValue: { queue: async () => ({ kind: 'ok', rows: [gcashRow] }) } },
+        {
+          provide: StaffFeeConfigApi,
+          useValue: {
+            schedules: async () => ({ kind: 'unavailable' }),
+            methods: async () => ({
+              kind: 'ok',
+              methods: [
+                { method: 'GCash', label: 'GCash', active: true, instructions: 'Pay online with GCash. You are sent to the GCash checkout.' },
+                { method: 'Onsite', label: 'Onsite', active: true, instructions: 'Pay at the cashier.' },
+              ],
+            }),
+          },
+        },
+        { provide: StaffApplicationsApi, useValue: { page: async () => ({ rows: [], nextCursor: null }) } },
+      ],
+    });
+    const session = TestBed.inject(SessionService);
+    (session as unknown as { _session: { set(v: unknown): void } })._session.set({
+      name: 'Cashier Tester', email: 'cashier@castillasorsogon.gov.ph', role: 'Super Admin', scopes: null,
+      assignedForms: null, accountId: 'a0000000-0000-4000-8000-000000000071', wireRoles: [], stages: null,
+      position: 'Super Admin',
+    });
+    const fixture = TestBed.createComponent(Payments);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  type Testable = {
+    openPayment(row: unknown): void;
+    openVerify(payment: PaymentQueueRow): void;
+    selectTab(tab: string): void;
+    queueTableRows(): { payment: PaymentQueueRow }[];
+  };
+
+  it('shows the method "GCash" in test mode on the list, the line on the payment, and in the verify dialog', async () => {
+    const fixture = mount();
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const c = fixture.componentInstance as unknown as Testable;
+
+    expect(el.textContent).toContain('GC-TEST-ABCDE12345');
+    const method = [...el.querySelectorAll('.cell-sub')].find((s) => s.textContent?.trim() === 'GCash (test mode)');
+    expect(method).toBeDefined();
+    expect(method?.getAttribute('title')).toBe('Paid through GCash (test mode) · ref GC-TEST-ABCDE12345');
+
+    c.openPayment(c.queueTableRows()[0]);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="gcash-line"]')?.textContent?.trim())
+      .toBe('Paid through GCash (test mode) · ref GC-TEST-ABCDE12345');
+
+    c.openVerify(gcashRow);
+    fixture.detectChanges();
+    expect(el.textContent).toContain('received via GCash for E-BPCO-2026-000071.');
+    expect(el.textContent).toContain('Paid through GCash (test mode) · ref GC-TEST-ABCDE12345.');
+  }, MOUNT_BUDGET);
+
+  it('names GCash in the Configuration tab as in test mode, on for testing', async () => {
+    const fixture = mount();
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const c = fixture.componentInstance as unknown as Testable;
+    c.selectTab('configuration');
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('GCash (test mode)');
+    expect(text).toContain('Turned on for testing: citizens pay on a test checkout; no money is charged.');
+  }, MOUNT_BUDGET);
+});

@@ -1043,6 +1043,27 @@
           }
         </div>
 
+        <!-- Migration 047: Building Permit keeps a checklist per application action; each is read and saved on its own. -->
+        @if (checklistHasActions()) {
+          <nav class="tab-nav checklist-actions" aria-label="Checklist for which kind of application">
+            @for (action of checklistActions; track action) {
+              <button
+                type="button"
+                class="tab-btn"
+                [class.active]="checklistAction() === action"
+                [attr.aria-pressed]="checklistAction() === action"
+                (click)="selectChecklistAction(action)"
+              >
+                {{ action }}
+              </button>
+            }
+          </nav>
+          <p class="muted checklist-actions-note">
+            Each kind of {{ selectedPermitType() }} application has its own checklist. Saving changes only the
+            {{ checklistAction() }} list.
+          </p>
+        }
+
         @if (addDocumentOpen()) {
           <form class="inline-doc-form" (ngSubmit)="confirmAddDocument()">
             <label>
@@ -1066,6 +1087,28 @@
               <input type="checkbox" [(ngModel)]="newDocument.required" name="newDocRequired" />
               Required
             </label>
+            <label>
+              Hard copies
+              <input
+                type="number"
+                min="0"
+                [max]="maxHardCopies"
+                step="1"
+                [(ngModel)]="newDocument.hardCopies"
+                name="newDocHardCopies"
+              />
+            </label>
+            <p class="modal-hint">0 means online only, no hard copy.</p>
+            <label>
+              Note on hard copies <span class="optional">(optional)</span>
+              <input
+                type="text"
+                [maxlength]="maxHardCopyNote"
+                [(ngModel)]="newDocument.hardCopyNote"
+                name="newDocHardCopyNote"
+                placeholder="Where or why, e.g. Submit it at the Castilla Fire Station."
+              />
+            </label>
             <div class="inline-doc-form-actions">
               <button type="button" class="modal-btn neutral" (click)="cancelAddDocument()">
                 Cancel
@@ -1082,6 +1125,7 @@
                 <th>Document</th>
                 <th>Required</th>
                 <th>Checked At</th>
+                <th>Hard copies</th>
                 @if (canConfigureRequirements()) {
                   <th>Actions</th>
                 }
@@ -1119,6 +1163,24 @@
                       </select>
                     </td>
                     <td>
+                      <input aria-label="Hard copies"
+                        type="number"
+                        min="0"
+                        [max]="maxHardCopies"
+                        step="1"
+                        class="hard-copies-input"
+                        [(ngModel)]="editDraft.hardCopies"
+                        name="editHardCopies-{{ doc.id }}"
+                      />
+                      <input aria-label="Note on hard copies"
+                        type="text"
+                        [maxlength]="maxHardCopyNote"
+                        [(ngModel)]="editDraft.hardCopyNote"
+                        name="editHardCopyNote-{{ doc.id }}"
+                        placeholder="Note on hard copies (optional)"
+                      />
+                    </td>
+                    <td>
                       <button type="button" class="link-btn" (click)="confirmEditDocument()">
                         Save
                       </button>
@@ -1142,10 +1204,17 @@
                     </td>
                     <td>
                       <span class="status-pill" [class]="doc.required ? 'required' : 'optional'">{{
-                        doc.required ? 'Required' : 'Optional'
+                        doc.required ? 'Required' : 'If applicable'
                       }}</span>
                     </td>
                     <td>{{ checklistStageLabels[stageOf(doc)] }}</td>
+                    <td class="hard-copies-cell">
+                      @let copies = hardCopiesLine(doc);
+                      {{ copies.text }}
+                      @if (copies.note) {
+                        <div class="muted">{{ copies.note }}</div>
+                      }
+                    </td>
                     @if (canConfigureRequirements()) {
                       <td>
                         <button type="button" class="link-btn" (click)="startEditDocument(doc)">
@@ -1165,14 +1234,14 @@
                 }
               } @empty {
                 <tr class="table-empty-row">
-                  <td [attr.colspan]="canConfigureRequirements() ? 4 : 3">
+                  <td [attr.colspan]="canConfigureRequirements() ? 5 : 4">
                     @if (checklistNothingPublishedYet()) {
                       Nothing has been published live for this permit type yet — this is not the
                       same as requiring zero documents.
                       @if (selectedPermitType(); as type) {
                         The office's reference default lists
-                        {{ referenceFor(type).documents.length }}
-                        document{{ referenceFor(type).documents.length === 1 ? '' : 's' }}.
+                        {{ referenceCount(type) }}
+                        document{{ referenceCount(type) === 1 ? '' : 's' }}.
                       }
                       @if (canConfigureRequirements()) {
                         Select "Reset to Default" then "Save Checklist" to publish it.

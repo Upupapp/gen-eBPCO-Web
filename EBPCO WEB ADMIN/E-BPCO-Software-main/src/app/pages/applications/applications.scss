@@ -836,6 +836,17 @@ h3 {
   margin-top: 0.1rem;
 }
 
+// Migration 071: "Online only, no hard copy" / "Hard copies: n" and the office's note.
+.doc-hard-copies {
+  font-size: 0.74rem;
+  color: $color-ink-500;
+  margin-top: 0.1rem;
+
+  &.doc-hard-copies-note {
+    color: $color-ink-400;
+  }
+}
+
 .card-head {
   display: flex;
   align-items: flex-start;

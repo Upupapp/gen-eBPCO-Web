@@ -741,3 +741,29 @@
 .table-empty-row .empty-state {
   @include ui.empty-state;
 }
+
+// Building Permit's New / Renewal / Amendment checklists (migration 047): the house tab style, inside the card.
+.checklist-actions {
+  margin: 0 0 0.5rem;
+}
+
+.checklist-actions-note {
+  margin: 0 0 1rem;
+  font-size: 0.8rem;
+}
+
+// Hard copies per document (migration 071).
+.hard-copies-cell {
+  font-size: 0.8rem;
+  white-space: normal;
+
+  .muted {
+    margin-top: 0.15rem;
+    font-size: 0.75rem;
+  }
+}
+
+.hard-copies-input {
+  width: 4.5rem;
+  margin-bottom: 0.35rem;
+}

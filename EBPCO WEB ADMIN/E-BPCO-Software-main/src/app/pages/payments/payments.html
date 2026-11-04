@@ -82,7 +82,12 @@
                   @for (p of workspacePayments(); track p.id) {
                     <tr>
                       <td>{{ p.referenceNumber }}</td>
-                      <td>{{ p.method }}</td>
+                      <td>
+                        {{ p.method }}
+                        @if (gcashLine(p); as line) {
+                          <span class="gcash-line" data-testid="gcash-line">{{ line }}</span>
+                        }
+                      </td>
                       <td class="num">{{ formatPHP(p.amountCentavos) }}</td>
                       <td><span class="status-pill" [class]="statusClass(p.status)">{{ p.status }}</span></td>
                       <td>{{ p.officialReceiptNumber ?? '—' }}</td>
@@ -312,7 +317,7 @@
                     </td>
                     <td class="nowrap">
                       {{ row.payment.referenceNumber }}
-                      <span class="cell-sub">{{ row.payment.method }}</span>
+                      <span class="cell-sub" [attr.title]="gcashLine(row.payment)">{{ methodText(row.payment) }}</span>
                     </td>
                     <td class="num">{{ formatPHP(row.payment.amountCentavos) }}</td>
                     <td>
@@ -375,7 +380,15 @@
             <dl class="detail-fields">
               <div><dt>Application</dt><dd>{{ p.applicationReference }}</dd></div>
               <div><dt>Reference</dt><dd>{{ p.referenceNumber }}</dd></div>
-              <div><dt>Method</dt><dd>{{ p.method }}</dd></div>
+              <div>
+                <dt>Method</dt>
+                <dd>
+                  {{ p.method }}
+                  @if (gcashLine(p); as line) {
+                    <span class="gcash-line" data-testid="gcash-line">{{ line }}</span>
+                  }
+                </dd>
+              </div>
               <div><dt>OR no.</dt><dd>{{ p.officialReceiptNumber ?? 'Not yet verified' }}</dd></div>
             </dl>
 
@@ -535,7 +548,12 @@
                 <tbody>
                   @for (method of paymentMethods(); track method.method) {
                     <tr>
-                      <td class="strong-cell">{{ method.label }}</td>
+                      <td class="strong-cell">
+                        {{ methodConfigLabel(method) }}
+                        @if (method.method === gcashMethod) {
+                          <span class="gcash-line">{{ gcashTestModeNote }}</span>
+                        }
+                      </td>
                       <td class="muted">
                         @if (editingMethodInstructions() === method.method) {
                           <textarea aria-label="Instructions shown to applicant" rows="2" [(ngModel)]="instructionsDraft"></textarea>
@@ -717,7 +735,7 @@
 @if (verifyTarget(); as t) {
   <app-confirm-dialog
     title="Verify this payment?"
-    [message]="'Confirms ' + formatPHP(t.amountCentavos) + ' received via ' + t.method + ' for ' + t.applicationReference + '.'"
+    [message]="verifyMessage(t)"
     confirmLabel="Verify"
     tone="default"
     reasonLabel="Official Receipt Number"

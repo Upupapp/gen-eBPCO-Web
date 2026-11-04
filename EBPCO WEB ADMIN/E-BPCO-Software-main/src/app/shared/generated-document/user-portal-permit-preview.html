@@ -93,6 +93,12 @@
             <dt>Date Applied</dt>
             <dd>{{ a.dateSubmitted || 'Pending' }}</dd>
           </div>
+          @if (occupancy(); as occupancyLabel) {
+            <div style="grid-column: 1 / -1;">
+              <dt>Use or character of occupancy</dt>
+              <dd data-testid="permit-occupancy">{{ occupancyLabel }}</dd>
+            </div>
+          }
           @if (permitScope(); as sc) {
             <div style="grid-column: 1 / -1;">
               <dt>Scope</dt>

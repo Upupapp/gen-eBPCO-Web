@@ -9,7 +9,7 @@
 export interface PaymentMethodConfig {
   id: string;
   /** The domain-layer PaymentMethod this config entry maps to, or null for methods not yet wired to an actual recording flow. */
-  domainMethod: 'Onsite' | 'Bank Transfer' | null;
+  domainMethod: 'Onsite' | 'Bank Transfer' | 'GCash' | null;
   name: string;
   description: string;
   active: boolean;
@@ -40,6 +40,10 @@ export const DEFAULT_BANK_INFO: OfficeBankInfo = {
   lastUpdatedBy: null,
 };
 
+/** How the Configuration tab names GCash while only the test provider exists (migration 071). */
+export const GCASH_CONFIG_LABEL = 'GCash (test mode)';
+export const GCASH_TEST_MODE_NOTE = 'Turned on for testing: citizens pay on a test checkout; no money is charged.';
+
 export const DEFAULT_PAYMENT_METHODS: PaymentMethodConfig[] = [
   {
     id: 'cash-onsite',
@@ -65,11 +69,12 @@ export const DEFAULT_PAYMENT_METHODS: PaymentMethodConfig[] = [
     active: false,
   },
   {
-    id: 'gov-payment-gateway',
-    domainMethod: null,
-    name: 'Government Payment Gateway (e.g. GCash/PayMongo via eGov PH)',
-    description:
-      'Not yet available in this build — shown for configuration only pending LGU adoption of a government payment gateway.',
-    active: false,
+    // Server migration 071: GCash, on for testing. The server's own
+    // payment-methods row (Payments > Configuration) is what citizens see.
+    id: 'gcash',
+    domainMethod: 'GCash',
+    name: GCASH_CONFIG_LABEL,
+    description: GCASH_TEST_MODE_NOTE,
+    active: true,
   },
 ];

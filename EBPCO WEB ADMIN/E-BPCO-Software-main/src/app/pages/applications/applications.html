@@ -565,6 +565,13 @@
               <dd>{{ detail.propertyOwner }}</dd>
             </div>
           }
+          <!-- Migration 071: the building's use, as grouped in the National Building Code (Building Permit, Certificate of Occupancy). -->
+          @if (detail.occupancy) {
+            <div>
+              <dt>Use or character of occupancy</dt>
+              <dd data-testid="detail-occupancy">{{ detail.occupancy }}</dd>
+            </div>
+          }
           <!-- A residential application has no business: "Applying as" above says so. -->
           @if (detail.row.applyingAs !== 'residential') {
             <div>
@@ -986,6 +993,11 @@
                             @if (r.departmentName) {
                               <div class="doc-department">Checked by {{ r.departmentName }}</div>
                             }
+                            <!-- Migration 071: whether the citizen also brings paper copies, as the checklist asked. -->
+                            <div class="doc-hard-copies" data-testid="doc-hard-copies">{{ r.hardCopies.text }}</div>
+                            @if (r.hardCopies.note) {
+                              <div class="doc-hard-copies doc-hard-copies-note">{{ r.hardCopies.note }}</div>
+                            }
                             @if (r.doc?.issuingOffice || r.doc?.issuedOn || r.doc?.expiresOn) {
                               <div class="doc-provenance">
                                 @if (r.doc?.issuingOffice) {
@@ -1007,7 +1019,7 @@
                       </td>
                       <td>
                         <span class="badge-req" [class.optional-badge]="!r.required">{{
-                          r.required ? 'Required' : 'Optional'
+                          r.required ? 'Required' : 'If applicable'
                         }}</span>
                       </td>
                       <td>
@@ -1513,6 +1525,10 @@
             @if (detail.propertyOwner) {
               <label for="property-owner">Property owner</label>
               <input id="property-owner" type="text" disabled [value]="detail.propertyOwner" />
+            }
+            @if (detail.occupancy) {
+              <label for="occupancy">Use or character of occupancy</label>
+              <input id="occupancy" type="text" disabled [value]="detail.occupancy" />
             }
             <label for="applicant-type">Applicant type</label>
             <input id="applicant-type" type="text" disabled [class.not-on-file]="!detail.filing.applicantType" [value]="detail.filing.applicantType ?? 'Not on file'" />

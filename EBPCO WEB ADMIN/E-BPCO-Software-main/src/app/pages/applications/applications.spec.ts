@@ -7,6 +7,7 @@ import { Applications } from './applications';
 import { StaffApplicationsApi } from '../../core/api/staff-applications.api';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { PermitReleaseSessionCache } from '../../core/domain/permit-release-session-cache';
+import { ApplicationRecord, withProjectedFields } from '../../core/domain/application.model';
 
 /**
  * The queue-failure state, rendered.
@@ -254,5 +255,99 @@ describe('Applications — records before eBPCO', () => {
     expect(text).not.toContain('Lifecycle Progress');
     const buttons = Array.from(el.querySelectorAll('button')).map((b) => b.textContent?.trim() ?? '');
     expect(buttons).not.toContain('Action');
+  }, MOUNT_BUDGET);
+});
+
+/**
+ * The LGU's initial findings (ebpco-api 071, 4 Nov 2026), on the record: the
+ * use or character of occupancy beside "Applying as", "If applicable" in place
+ * of "Optional", and how many hard copies each document needs.
+ */
+describe('Applications — occupancy, if-applicable documents and hard copies (071)', () => {
+  const MOUNT_BUDGET = 20_000;
+
+  const row = withProjectedFields({
+    id: 'APP-71', referenceNumber: 'E-BPCO-2026-000071', businessId: '', businessName: '—', applicantId: '',
+    applicant: 'Rosa Dela Cruz', location: 'Purok 2, Barangay Poblacion, Castilla, Sorsogon',
+    permitType: 'Building Permit', applicationAction: 'New', officer: '—', dateSubmitted: '2026-11-04',
+    dateValue: new Date('2026-11-04T00:00:00.000Z'), lifecycleStatus: 'Submitted', evaluationStage: 'Initial',
+    evaluationResult: 'Pending', paymentStatus: 'Not Yet Available', permitReleaseStatus: 'Not Ready',
+    assessedAmountCentavos: null, applyingAs: 'residential',
+  } as ApplicationRecord);
+
+  const detail = {
+    summary: {
+      id: 'APP-71', referenceNumber: 'E-BPCO-2026-000071', permitType: 'Building Permit', applicationAction: 'New',
+      lifecycleStatus: 'Submitted', businessName: null, applicantName: 'Rosa Dela Cruz', location: row.location,
+      submittedAt: '2026-11-04T00:00:00.000Z', assessedAmountCentavos: null, paymentVerified: false,
+      renewsPermitNumber: null, priorPermitClaim: null, applyingAs: 'residential',
+    },
+    payments: [], orderOfPayment: null,
+    applicantEmail: 'rosa@example.com', applicantEmailVerifiedAt: null, applicantMobile: null,
+    applicantAddress: { street: null, barangay: null, city: null, province: null, postalCode: null },
+    business: null,
+    form: { scopeOfWork: 'Two-storey house', applyingAs: 'residential', occupancyGroup: 'A', occupancyOther: null },
+    permit: null, timeline: [], documents: [], evaluations: [],
+    checklist: [
+      {
+        code: 'bpnc-fire-safety-clearance', label: 'Fire Safety Evaluation Clearance', required: true,
+        stage: 'Fire Safety', hardCopies: 1, hardCopyNote: 'The BFP requires a hard copy. Submit it at the Castilla Fire Station.',
+      },
+      { code: 'bpnc-road-clearance', label: 'Road Clearance', required: false, stage: 'OBO', hardCopies: 0, hardCopyNote: null },
+    ],
+  };
+
+  async function openDocuments() {
+    TestBed.configureTestingModule({
+      imports: [Applications],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: StaffApplicationsApi,
+          useValue: {
+            page: () => Promise.resolve({ rows: [row], nextCursor: null }),
+            detail: () => Promise.resolve({ kind: 'ok', detail }),
+            listNotes: () => Promise.resolve({ kind: 'ok', notes: [] }),
+          },
+        },
+      ],
+    });
+    // Opened the way a link opens it: by id, once the queue holds the row.
+    const fixture = TestBed.createComponent(Applications);
+    fixture.componentRef.setInput('id', 'APP-71');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    for (let i = 0; i < 3; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+    const c = fixture.componentInstance as unknown as {
+      detailTab: { set(v: string): void };
+      documentRows(): { label: string; hardCopies: { text: string; note: string | null } }[];
+    };
+    c.detailTab.set('documents');
+    fixture.detectChanges();
+    return { fixture, c };
+  }
+
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('says how many hard copies each document needs, from the application’s own checklist', async () => {
+    const { c } = await openDocuments();
+    expect(c.documentRows().map((r) => [r.label, r.hardCopies.text, r.hardCopies.note])).toEqual([
+      ['Fire Safety Evaluation Clearance', 'Hard copies: 1', 'The BFP requires a hard copy. Submit it at the Castilla Fire Station.'],
+      ['Road Clearance', 'Online only, no hard copy', null],
+    ]);
+  }, MOUNT_BUDGET);
+
+  it('shows the occupancy beside "Applying as", "If applicable" for a document not required, and the hard copies', async () => {
+    const { fixture } = await openDocuments();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="detail-occupancy"]')?.textContent).toContain('Group A — Residential, Dwellings');
+    const badges = [...el.querySelectorAll('.badge-req')].map((b) => b.textContent?.trim());
+    expect(badges).toEqual(['Required', 'If applicable']);
+    const copies = [...el.querySelectorAll('[data-testid="doc-hard-copies"]')].map((d) => d.textContent?.trim());
+    expect(copies).toEqual(['Hard copies: 1', 'Online only, no hard copy']);
+    expect(el.textContent).toContain('Submit it at the Castilla Fire Station.');
   }, MOUNT_BUDGET);
 });

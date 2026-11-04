@@ -13,14 +13,17 @@ import { downloadCsv } from '../../shared/utils/export-csv';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { SessionService } from '../../core/session/session.service';
 import { ACTION_PERMISSIONS } from '../../core/session/permissions';
-import { ALL_PERMIT_TYPES, FILEABLE_PERMIT_TYPES, PermitType, RETIRED_PERMIT_TYPES, ReleaseMethod } from '../../core/domain/permit.model';
+import {
+  ALL_PERMIT_TYPES, ApplicationAction, FILEABLE_PERMIT_TYPES, PermitType, RETIRED_PERMIT_TYPES, ReleaseMethod,
+} from '../../core/domain/permit.model';
 import { ApplicationLifecycleStatus } from '../../core/domain/status.model';
 import { DocumentPreview } from '../../shared/document-preview/document-preview';
 import { GeneratedPermitDocumentModal } from '../../shared/generated-document/generated-permit-document-modal';
 import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import {
-  ApplicantKind, BOTH_APPLICANT_KINDS, CHECKLIST_STAGES, CHECKLIST_STAGE_LABELS, ChecklistStage, RequirementDocument,
-  applicantKindsLabel, departmentForStage, requirementsFor, stageOf,
+  ApplicantKind, BOTH_APPLICANT_KINDS, CHECKLIST_STAGES, CHECKLIST_STAGE_LABELS, ChecklistStage, MAX_HARD_COPIES,
+  MAX_HARD_COPY_NOTE, RequirementDocument, applicantKindsLabel, checklistVariesByAction, departmentForStage,
+  hardCopiesLine, hardCopiesOf, requirementsFor, stageOf,
 } from '../../core/domain/requirements-catalog';
 import { RequirementsConfigStore } from '../../core/domain/requirements-config-store';
 import { PaymentConfigStore } from '../../core/domain/payment-config-store';
@@ -126,6 +129,20 @@ interface RingStat {
   sparkline?: number[];
 }
 
+/** The add and edit forms' fields; `hardCopies` is what the number input holds. */
+interface DocumentDraft {
+  label: string;
+  required: boolean;
+  description: string;
+  stage: ChecklistStage;
+  hardCopies: number;
+  hardCopyNote: string;
+}
+
+function emptyDraft(): DocumentDraft {
+  return { label: '', required: true, description: '', stage: 'Initial', hardCopies: 0, hardCopyNote: '' };
+}
+
 @Component({
   selector: 'app-permit-release',
   imports: [
@@ -210,16 +227,72 @@ export class PermitRelease implements OnInit {
   protected readonly departmentOptions = DEPARTMENTS;
 
   protected readonly selectedPermitType = signal<PermitType | null>(null);
-  protected readonly checklistDirty = signal(false);
   protected readonly savingChecklist = signal(false);
+
+  // ---- Which action's checklist (migration 047) ---------------------------
+  // Building Permit keeps one checklist per application action, and the
+  // server answers for it only when asked for one: read and saved without an
+  // action, its New / Renewal / Amendment rows were out of reach and the
+  // editor said nothing had been published (LGU findings, 4 Nov 2026). Every
+  // other type has one list, read and saved without an action as before.
+
+  protected readonly checklistActions: readonly ApplicationAction[] = ['New', 'Renewal', 'Amendment'];
+  protected readonly selectedChecklistAction = signal<ApplicationAction>('New');
+
+  /** True for a permit type with a checklist per action (Building Permit): the editor shows the switch. */
+  protected readonly checklistHasActions = computed(() => checklistVariesByAction(this.selectedPermitType()));
+
+  /** The action the editor reads and saves with; undefined for a type with one list. */
+  protected readonly checklistAction = computed<ApplicationAction | undefined>(() =>
+    this.checklistHasActions() ? this.selectedChecklistAction() : undefined);
+
+  /**
+   * Unsaved edits, per permit type and action: each action's draft is its own
+   * list in the store, so switching to Renewal and back keeps New's edits,
+   * and the dot shows on the list that has them.
+   */
+  private readonly dirtyChecklists = signal<ReadonlySet<string>>(new Set());
+
+  private checklistKey(): string | null {
+    const type = this.selectedPermitType();
+    if (!type) return null;
+    const action = this.checklistAction();
+    return action === undefined ? type : `${type}::${action}`;
+  }
+
+  protected readonly checklistDirty = computed(() => {
+    const key = this.checklistKey();
+    return key !== null && this.dirtyChecklists().has(key);
+  });
+
+  private setChecklistDirty(dirty: boolean): void {
+    const key = this.checklistKey();
+    if (key === null) return;
+    this.dirtyChecklists.update((keys) => {
+      const next = new Set(keys);
+      if (dirty) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  }
 
   protected selectPermitType(type: PermitType): void {
     this.selectedPermitType.set(type);
-    this.checklistDirty.set(false);
+    this.selectedChecklistAction.set('New');
     this.restrictTarget.set(null);
     this.cancelAddDocument();
     this.cancelEditDocument();
-    void this.requirementsConfig.ensureLoaded(type);
+    void this.requirementsConfig.ensureLoaded(type, this.checklistAction());
+  }
+
+  /** Shows another action's checklist (Building Permit); its own draft, if any, is kept. */
+  protected selectChecklistAction(action: ApplicationAction): void {
+    const type = this.selectedPermitType();
+    if (!type || !this.checklistHasActions() || action === this.selectedChecklistAction()) return;
+    this.selectedChecklistAction.set(action);
+    this.cancelAddDocument();
+    this.cancelEditDocument();
+    void this.requirementsConfig.ensureLoaded(type, action);
   }
 
   protected backToPermitTypesList(): void {
@@ -236,13 +309,23 @@ export class PermitRelease implements OnInit {
 
   protected readonly selectedDocuments = computed<RequirementDocument[]>(() => {
     const type = this.selectedPermitType();
-    return type ? this.requirementsConfig.documentsFor(type) : [];
+    return type ? this.requirementsConfig.documentsFor(type, this.checklistAction()) : [];
   });
 
   protected readonly checklistLoadFailed = computed(() => {
     const type = this.selectedPermitType();
-    return type ? this.requirementsConfig.loadFailed(type) : false;
+    return type ? this.requirementsConfig.loadFailed(type, this.checklistAction()) : false;
   });
+
+  /** The reference default's document count for the list on screen (that action's, for Building Permit). */
+  protected referenceCount(type: PermitType): number {
+    const action = this.checklistAction();
+    const reference = requirementsFor(type);
+    return (action === undefined ? reference.documents : reference.documentsByAction?.[action] ?? reference.documents).length;
+  }
+
+  /** "Hard copies: 1" or "Online only, no hard copy" (071's defaults for a row an older server sent without them). */
+  protected readonly hardCopiesLine = hardCopiesLine;
 
   /**
    * True when the live checklist genuinely loaded (not a fetch failure —
@@ -260,8 +343,9 @@ export class PermitRelease implements OnInit {
     return !this.checklistLoadFailed() && this.selectedDocuments().length === 0;
   });
 
+  /** A card's count: the New list for a type with one per action (Building Permit). */
   protected requirementsConfigDocCount(type: PermitType): number {
-    return this.requirementsConfig.documentsFor(type).length;
+    return this.requirementsConfig.documentsFor(type, checklistVariesByAction(type) ? 'New' : undefined).length;
   }
 
   /**
@@ -316,16 +400,34 @@ export class PermitRelease implements OnInit {
   // just a full-list-replace PUT (see saveChecklist() below).
 
   protected readonly addDocumentOpen = signal(false);
-  protected newDocument: { label: string; required: boolean; description: string; stage: ChecklistStage } =
-    { label: '', required: true, description: '', stage: 'Initial' };
+  protected newDocument: DocumentDraft = emptyDraft();
   protected readonly checklistStages = CHECKLIST_STAGES;
   protected readonly checklistStageLabels = CHECKLIST_STAGE_LABELS;
   protected readonly stageOf = stageOf;
+  protected readonly maxHardCopies = MAX_HARD_COPIES;
+  protected readonly maxHardCopyNote = MAX_HARD_COPY_NOTE;
 
   protected startAddDocument(): void {
     if (!this.canConfigureRequirements()) return;
-    this.newDocument = { label: '', required: true, description: '', stage: 'Initial' };
+    this.newDocument = emptyDraft();
     this.addDocumentOpen.set(true);
+  }
+
+  /** Why a draft's hard copies cannot be saved, in the server's own terms; null when they can. */
+  private hardCopiesProblem(draft: DocumentDraft): string | null {
+    const copies = Number(draft.hardCopies);
+    if (!Number.isInteger(copies) || copies < 0 || copies > MAX_HARD_COPIES) {
+      return `Hard copies must be a whole number from 0 to ${MAX_HARD_COPIES}.`;
+    }
+    if (draft.hardCopyNote.trim().length > MAX_HARD_COPY_NOTE) {
+      return `The note on hard copies must be at most ${MAX_HARD_COPY_NOTE} characters.`;
+    }
+    return null;
+  }
+
+  private hardCopiesPatch(draft: DocumentDraft): { hardCopies: number; hardCopyNote: string | null } {
+    const note = draft.hardCopyNote.trim();
+    return { hardCopies: Number(draft.hardCopies), hardCopyNote: note === '' ? null : note };
   }
 
   protected cancelAddDocument(): void {
@@ -336,7 +438,7 @@ export class PermitRelease implements OnInit {
   protected previewNewDocumentCode(): string {
     const type = this.selectedPermitType();
     if (!type || !this.newDocument.label.trim()) return '';
-    return this.requirementsConfig.deriveUniqueCode(type, this.newDocument.label);
+    return this.requirementsConfig.deriveUniqueCode(type, this.newDocument.label, this.checklistAction());
   }
 
   protected confirmAddDocument(): void {
@@ -350,6 +452,11 @@ export class PermitRelease implements OnInit {
       this.toast.error('Enter a document label before adding it.');
       return;
     }
+    const copiesProblem = this.hardCopiesProblem(this.newDocument);
+    if (copiesProblem) {
+      this.toast.error(copiesProblem);
+      return;
+    }
     // The auto-derived code de-duplicates against this draft (see
     // `deriveUniqueCode` — a second "Barangay Clearance" mints
     // "barangay-clearance-2"), so the server's own duplicate-CODE refusal
@@ -358,7 +465,7 @@ export class PermitRelease implements OnInit {
     // listed twice, which is confusing even though it isn't a code
     // collision. Caught here instead, before it's added.
     const alreadyListed = this.requirementsConfig
-      .documentsFor(type)
+      .documentsFor(type, this.checklistAction())
       .some((d) => d.label.trim().toLowerCase() === label.toLowerCase());
     if (alreadyListed) {
       this.toast.error(`"${label}" is already on this checklist.`);
@@ -370,23 +477,26 @@ export class PermitRelease implements OnInit {
       description: this.newDocument.description.trim() || undefined,
       reviewingDepartmentId: departmentForStage(this.newDocument.stage),
       stage: this.newDocument.stage,
-    });
-    this.checklistDirty.set(true);
+      ...this.hardCopiesPatch(this.newDocument),
+    }, this.checklistAction());
+    this.setChecklistDirty(true);
     this.toast.success(`"${label}" added to the checklist. Select "Save Checklist" to publish it.`);
     this.addDocumentOpen.set(false);
   }
 
   protected readonly editingDocumentId = signal<string | null>(null);
-  protected editDraft: { label: string; required: boolean; description: string; stage: ChecklistStage } =
-    { label: '', required: true, description: '', stage: 'Initial' };
+  protected editDraft: DocumentDraft = emptyDraft();
 
   protected startEditDocument(doc: RequirementDocument): void {
     if (!this.canConfigureRequirements()) return;
+    const copies = hardCopiesOf({ ...doc, stage: stageOf(doc) });
     this.editDraft = {
       label: doc.label,
       required: doc.required,
       description: doc.description ?? '',
       stage: stageOf(doc),
+      hardCopies: copies.hardCopies,
+      hardCopyNote: copies.hardCopyNote ?? '',
     };
     this.editingDocumentId.set(doc.id);
   }
@@ -407,14 +517,20 @@ export class PermitRelease implements OnInit {
       this.toast.error('Enter a document label before saving.');
       return;
     }
+    const copiesProblem = this.hardCopiesProblem(this.editDraft);
+    if (copiesProblem) {
+      this.toast.error(copiesProblem);
+      return;
+    }
     this.requirementsConfig.updateDocument(type, id, {
       label,
       required: this.editDraft.required,
       description: this.editDraft.description.trim() || undefined,
       stage: this.editDraft.stage,
       reviewingDepartmentId: departmentForStage(this.editDraft.stage),
-    });
-    this.checklistDirty.set(true);
+      ...this.hardCopiesPatch(this.editDraft),
+    }, this.checklistAction());
+    this.setChecklistDirty(true);
     this.toast.success(`"${label}" updated. Select "Save Checklist" to publish it.`);
     this.editingDocumentId.set(null);
   }
@@ -425,8 +541,8 @@ export class PermitRelease implements OnInit {
       this.toast.error("You don't have permission to configure requirements.");
       return;
     }
-    this.requirementsConfig.removeDocument(type, doc.id);
-    this.checklistDirty.set(true);
+    this.requirementsConfig.removeDocument(type, doc.id, this.checklistAction());
+    this.setChecklistDirty(true);
     this.toast.success(
       `"${doc.label}" taken out of the draft. Select "Save Checklist" to publish it — it is then archived, `
       + 'not deleted, and can be restored from the Archive.',
@@ -439,24 +555,32 @@ export class PermitRelease implements OnInit {
       this.toast.error("You don't have permission to configure requirements.");
       return;
     }
-    this.requirementsConfig.resetToDefault(type);
-    this.checklistDirty.set(true);
+    this.requirementsConfig.resetToDefault(type, this.checklistAction());
+    this.setChecklistDirty(true);
     this.toast.success('Checklist reset to default in this draft. Select "Save Checklist" to publish it.');
   }
 
-  /** Batches the whole current draft into one `PUT` — there is no per-document write route server-side. */
+  /**
+   * Batches the whole current draft into one `PUT` — there is no per-document
+   * write route server-side, and the server archives every row the list
+   * leaves out. For Building Permit that is the selected action's whole list
+   * (`?applicationAction=`); the other two actions' lists are untouched.
+   */
   protected async saveChecklist(): Promise<void> {
     const type = this.selectedPermitType();
     if (!type || !this.canConfigureRequirements()) {
       this.toast.error("You don't have permission to configure requirements.");
       return;
     }
+    const action = this.checklistAction();
+    const key = this.checklistKey();
     this.savingChecklist.set(true);
     try {
-      const result = await this.requirementsConfig.saveDocuments(type);
+      const result = await this.requirementsConfig.saveDocuments(type, action);
       if (result.kind === 'done') {
-        this.checklistDirty.set(false);
-        this.toast.success('Checklist saved.');
+        // The list that was saved, even if the officer switched action meanwhile.
+        this.dirtyChecklists.update((keys) => new Set([...keys].filter((k) => k !== key)));
+        this.toast.success(action === undefined ? 'Checklist saved.' : `Checklist for ${action} applications saved.`);
       } else {
         const message =
           result.kind === 'unavailable' ? 'This deployment cannot save the checklist yet.' : result.message;

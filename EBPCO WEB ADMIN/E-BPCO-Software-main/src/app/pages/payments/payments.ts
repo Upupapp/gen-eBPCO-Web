@@ -15,7 +15,10 @@ import { ToastService } from '../../shared/toast/toast.service';
 import { downloadCsv } from '../../shared/utils/export-csv';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { PaymentConfigStore } from '../../core/domain/payment-config-store';
-import { DEFAULT_BANK_INFO, OfficeBankInfo } from '../../core/domain/payment-config.model';
+import {
+  DEFAULT_BANK_INFO, GCASH_CONFIG_LABEL, GCASH_TEST_MODE_NOTE, OfficeBankInfo,
+} from '../../core/domain/payment-config.model';
+import { GCASH_METHOD, gcashPaymentLine, paymentMethodText } from '../../core/domain/payment.model';
 import { PayrollStore } from '../../core/domain/payroll-store';
 import { PayrollStaffMember } from '../../core/domain/payroll.model';
 import { SessionService } from '../../core/session/session.service';
@@ -610,6 +613,32 @@ export class Payments {
   protected readonly queueUnavailable = signal(false);
   protected readonly queueError = signal<string | null>(null);
   protected readonly queueRows = signal<readonly PaymentQueueRow[]>([]);
+
+  // ---- GCash (server migration 071) ------------------------------------------
+  /** "Paid through GCash (test mode) · ref GC-TEST-…" for a GCash payment; null otherwise. */
+  protected gcashLine(payment: { method: string; referenceNumber: string }): string | null {
+    return gcashPaymentLine(payment.method, payment.referenceNumber);
+  }
+
+  /** The method under a list row's reference ("GCash (test mode)" for a test checkout). */
+  protected methodText(payment: { method: string; referenceNumber: string }): string {
+    return paymentMethodText(payment.method, payment.referenceNumber);
+  }
+
+  /** What the verify dialog says it confirms, with the GCash line when it is one. */
+  protected verifyMessage(payment: PaymentQueueRow): string {
+    const line = this.gcashLine(payment);
+    return `Confirms ${this.formatPHP(payment.amountCentavos)} received via ${payment.method} for `
+      + `${payment.applicationReference}.${line ? ` ${line}.` : ''}`;
+  }
+
+  /** The Configuration tab's name for a server payment-methods row: GCash says it is in test mode. */
+  protected methodConfigLabel(method: { method: string; label: string }): string {
+    return method.method === GCASH_METHOD ? GCASH_CONFIG_LABEL : method.label;
+  }
+
+  protected readonly gcashTestModeNote = GCASH_TEST_MODE_NOTE;
+  protected readonly gcashMethod = GCASH_METHOD;
 
   async ngOnInit(): Promise<void> {
     await Promise.all([this.loadQueue(), this.loadSchedules(), this.loadPaymentMethods()]);

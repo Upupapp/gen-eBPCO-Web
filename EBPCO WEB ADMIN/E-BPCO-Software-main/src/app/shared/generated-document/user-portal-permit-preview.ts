@@ -5,6 +5,7 @@ import { ApplicationStore } from '../../core/domain/application-store';
 import { AssessmentStore } from '../../core/domain/assessment-store';
 import { requirementsFor } from '../../core/domain/requirements-catalog';
 import { departmentName } from '../../core/domain/department.model';
+import { occupancyLabelOf } from '../../core/domain/occupancy';
 import { formatDocDate, formatPHP } from './doc-format';
 import { agencyHeaderFor, documentTitleFor } from './user-portal-document-helpers';
 import { ApplicationDetail, StaffApplicationsApi } from '../../core/api/staff-applications.api';
@@ -150,6 +151,8 @@ export class UserPortalPermitPreview {
   protected readonly permitConditions = computed(() => this.detail()?.permit?.conditions ?? null);
   /** What the Building Official wrote the permit covers — it was collected and never printed. */
   protected readonly permitScope = computed(() => this.detail()?.permit?.scope || null);
+  /** Migration 071: "Group A — Residential, Dwellings" from the filed form; null (no line printed) when none was given. */
+  protected readonly occupancy = computed(() => occupancyLabelOf(this.detail()?.form));
   protected readonly formatDocDate = formatDocDate;
 
   protected readonly assessment = computed<PermitAssessmentView | null>(() => {

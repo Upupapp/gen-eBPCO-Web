@@ -351,6 +351,9 @@ export interface ApplicationChecklistEntry {
   readonly label: string;
   readonly required: boolean;
   readonly stage: string | null;
+  /** Paper copies the citizen was asked to bring (migration 071); a pre-071 snapshot reads as 071's defaults. Absent from an older server. */
+  readonly hardCopies?: number;
+  readonly hardCopyNote?: string | null;
 }
 
 export interface ApplicationEvaluation {

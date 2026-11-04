@@ -22,6 +22,7 @@ import { Applicant } from '../../core/domain/applicant.model';
 import { DocumentStatus } from '../../core/domain/document.model';
 import { ChecklistStage, documentsForApplication, stageForApplication } from '../../core/domain/requirements-catalog';
 import { departmentName } from '../../core/domain/department.model';
+import { occupancyLabelOf } from '../../core/domain/occupancy';
 import { Capabilities } from '../../core/session/capabilities';
 import { SessionService } from '../../core/session/session.service';
 import { ZONING_CLEARANCE, authorityFor, mayEvaluateStage } from '../../core/session/permissions';
@@ -423,6 +424,8 @@ export class Evaluations implements OnInit {
   protected readonly recordRealTimeline = signal<readonly ApplicationTimelineEvent[] | null>(null);
   /** The application's own checklist, with the stage each document is accepted at (QA TC-01). */
   protected readonly recordRealChecklist = signal<readonly ApplicationChecklistEntry[] | null>(null);
+  /** Migration 071: the use or character of occupancy on the filed form; null when none was given (an older filing, another type). */
+  protected readonly recordOccupancy = signal<string | null>(null);
 
   private lastRecordDocAppId: string | null = null;
   private readonly loadRecordDocuments = effect(() => {
@@ -434,6 +437,7 @@ export class Evaluations implements OnInit {
       this.recordRealDocuments.set(null);
       this.recordRealTimeline.set(null);
       this.recordRealChecklist.set(null);
+      this.recordOccupancy.set(null);
       if (!id) return;
       void this.applicationsApi.detail(id).then((result) => {
         if (this.lastRecordDocAppId !== id) return; // moved to a different record before this resolved
@@ -441,6 +445,7 @@ export class Evaluations implements OnInit {
           this.recordRealDocuments.set([...result.detail.documents]);
           this.recordRealTimeline.set([...result.detail.timeline]);
           this.recordRealChecklist.set(result.detail.checklist ? [...result.detail.checklist] : null);
+          this.recordOccupancy.set(occupancyLabelOf(result.detail.form));
         }
       });
     });

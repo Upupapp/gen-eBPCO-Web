@@ -554,6 +554,56 @@
               <span class="field-error">{{ closed }} {{ kindClosedHint() }}</span>
             }
           </label>
+          <!-- Migration 071: the National Building Code's use groups, for a Building Permit or Certificate of Occupancy. -->
+          @if (asksOccupancy()) {
+            <label class="field span-2">
+              <span class="field-label"
+                >{{ occupancyFieldLabel }}&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
+              >
+              <select
+                required
+                aria-required="true"
+                [(ngModel)]="occupancy.group"
+                name="occupancyGroup"
+                (ngModelChange)="onOccupancyChange()"
+              >
+                <option value="" disabled>Select the use</option>
+                @for (option of occupancyOptions; track option.value) {
+                  <option [value]="option.value">{{ option.label }}</option>
+                }
+              </select>
+              <span class="field-hint">{{ occupancyHint }}</span>
+              @if (occupancy.group !== 'other') {
+                @if (occupancyServerError(); as serverError) {
+                  <span class="field-error">{{ serverError }}</span>
+                } @else if (showStepErrors() && occupancyError(); as problem) {
+                  <span class="field-error">{{ problem }}</span>
+                }
+              }
+            </label>
+            @if (occupancy.group === 'other') {
+              <label class="field span-2">
+                <span class="field-label"
+                  >Specify the use&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
+                >
+                <input
+                  type="text"
+                  required
+                  aria-required="true"
+                  [maxlength]="occupancyOtherMax"
+                  [(ngModel)]="occupancy.other"
+                  name="occupancyOther"
+                  (ngModelChange)="onOccupancyChange()"
+                  placeholder="e.g. Chapel, Telecommunications tower"
+                />
+                @if (occupancyServerError(); as serverError) {
+                  <span class="field-error">{{ serverError }}</span>
+                } @else if (showStepErrors() && occupancyError(); as problem) {
+                  <span class="field-error">{{ problem }}</span>
+                }
+              </label>
+            }
+          }
           <label class="field">
             <span class="field-label"
               >Transaction type&nbsp;<span class="field-label-required" aria-hidden="true"
@@ -773,7 +823,7 @@
                     [class.required]="isRequired(doc)"
                     [class.optional-badge]="!isRequired(doc)"
                   >
-                    {{ isRequired(doc) ? 'Required' : 'Optional' }}
+                    {{ isRequired(doc) ? 'Required' : 'If applicable' }}
                   </span>
                   <span class="doc-dept"
                     >Reviewed by {{ departmentLabel(doc.reviewingDepartmentId) }}</span
@@ -959,6 +1009,12 @@
                 <dt>Permit type</dt>
                 <dd>{{ applicationInfo.permitType || '—' }}</dd>
               </div>
+              @if (occupancyReviewLabel(); as occupancyLine) {
+                <div>
+                  <dt>Use or character of occupancy</dt>
+                  <dd>{{ occupancyLine }}</dd>
+                </div>
+              }
               <div>
                 <dt>Transaction</dt>
                 <dd>{{ applicationInfo.applicationAction }}</dd>
@@ -1018,7 +1074,7 @@
                       [size]="14"
                     />
                     <span>
-                      {{ doc.label }} <em>({{ isRequired(doc) ? 'Required' : 'Optional' }})</em> —
+                      {{ doc.label }} <em>({{ isRequired(doc) ? 'Required' : 'If applicable' }})</em> —
                       @if (doc.file) {
                         {{ doc.fileName }}
                         <small>

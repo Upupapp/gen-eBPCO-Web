@@ -295,6 +295,165 @@ describe('Permit Types — who may apply', () => {
 });
 
 /**
+ * The checklist editor (LGU findings, 4 Nov 2026). Building Permit keeps a
+ * checklist per application action, which the editor read and saved without
+ * one, so its rows were out of reach; and each document now says how many hard
+ * copies the office wants (migration 071).
+ */
+describe('Permit Types — checklist editor: actions and hard copies', () => {
+  let gets: { permitType: string; action: string | undefined }[];
+  let puts: { permitType: string; documents: readonly Record<string, unknown>[]; action: string | undefined }[];
+
+  type EditorTestable = {
+    selectTab(tab: string): void;
+    selectPermitType(type: string): void;
+    selectChecklistAction(action: string): void;
+    checklistHasActions(): boolean;
+    checklistAction(): string | undefined;
+    checklistDirty(): boolean;
+    selectedDocuments(): { id: string; label: string; hardCopies?: number; hardCopyNote?: string | null }[];
+    startEditDocument(doc: unknown): void;
+    editDraft: { hardCopies: number; hardCopyNote: string };
+    confirmEditDocument(): void;
+    saveChecklist(): Promise<void>;
+  };
+
+  const BFP_NOTE = 'The BFP requires a hard copy. Submit it at the Castilla Fire Station.';
+  const rows: Record<string, readonly Record<string, unknown>[]> = {
+    'Building Permit::New': [
+      {
+        code: 'bpnc-oct-tct', label: 'Certified True Copy of OCT/TCT', description: '', required: true,
+        stage: 'Initial', hardCopies: 0, hardCopyNote: null,
+      },
+      {
+        code: 'bpnc-fire-safety-clearance', label: 'Fire Safety Evaluation Clearance', description: '', required: true,
+        stage: 'Fire Safety', hardCopies: 1, hardCopyNote: BFP_NOTE,
+      },
+    ],
+    'Building Permit::Renewal': [
+      {
+        code: 'renovation-plan', label: 'Renovation/Alteration Plans (signed and sealed)', description: '',
+        required: true, stage: 'OBO', hardCopies: 0, hardCopyNote: null,
+      },
+    ],
+    'Sign Permit': [
+      { code: 'sign-valid-id', label: 'Valid ID', description: '', required: true, stage: 'Initial', hardCopies: 0, hardCopyNote: null },
+    ],
+  };
+
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  async function open(role: StaffRole, permitType: string) {
+    gets = [];
+    puts = [];
+    const fixture = mount(role, [{
+      provide: RequirementsApi,
+      useValue: {
+        get: async (type: string, action?: string) => {
+          gets.push({ permitType: type, action });
+          return {
+            kind: 'ok', documents: rows[action ? `${type}::${action}` : type] ?? [],
+            applicantKinds: ['residential', 'business'],
+          };
+        },
+        replace: async (type: string, documents: readonly Record<string, unknown>[], action?: string) => {
+          puts.push({ permitType: type, documents, action });
+          return { kind: 'done', documents };
+        },
+        setApplicantKinds: async () => ({ kind: 'done', applicantKinds: ['residential', 'business'] }),
+      },
+    }]);
+    const c = fixture.componentInstance as unknown as EditorTestable;
+    c.selectTab('permit-types');
+    c.selectPermitType(permitType);
+    await settle();
+    fixture.detectChanges();
+    return { fixture, c };
+  }
+
+  it('reads Building Permit’s New checklist with the action, and switches to Renewal', async () => {
+    const { fixture, c } = await open('Administrator', 'Building Permit');
+    expect(c.checklistHasActions()).toBe(true);
+    expect(gets).toEqual([{ permitType: 'Building Permit', action: 'New' }]);
+    expect(c.selectedDocuments().map((d) => d.id)).toEqual(['bpnc-oct-tct', 'bpnc-fire-safety-clearance']);
+    const tabs = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.checklist-actions .tab-btn')]
+      .map((b) => b.textContent?.trim());
+    expect(tabs).toEqual(['New', 'Renewal', 'Amendment']);
+
+    c.selectChecklistAction('Renewal');
+    await settle();
+    expect(gets[1]).toEqual({ permitType: 'Building Permit', action: 'Renewal' });
+    expect(c.selectedDocuments().map((d) => d.id)).toEqual(['renovation-plan']);
+  });
+
+  it('shows each document’s hard copies, and the BFP’s note', async () => {
+    const { fixture } = await open('Administrator', 'Building Permit');
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Online only, no hard copy');
+    expect(text).toContain('Hard copies: 1');
+    expect(text).toContain(BFP_NOTE);
+  });
+
+  it('saves the whole list for the action on screen, with each document’s hard copies', async () => {
+    const { c } = await open('Super Admin', 'Building Permit');
+    const fsec = c.selectedDocuments().find((d) => d.id === 'bpnc-fire-safety-clearance')!;
+    c.startEditDocument(fsec);
+    c.editDraft.hardCopies = 3;
+    c.editDraft.hardCopyNote = '  Three complete sets, at the Castilla Fire Station.  ';
+    c.confirmEditDocument();
+    expect(c.checklistDirty()).toBe(true);
+
+    await c.saveChecklist();
+
+    expect(puts.length).toBe(1);
+    expect(puts[0].permitType).toBe('Building Permit');
+    expect(puts[0].action).toBe('New');
+    expect(puts[0].documents.map((d) => [d['code'], d['hardCopies'], d['hardCopyNote']])).toEqual([
+      ['bpnc-oct-tct', 0, null],
+      ['bpnc-fire-safety-clearance', 3, 'Three complete sets, at the Castilla Fire Station.'],
+    ]);
+    expect(c.checklistDirty()).toBe(false);
+  });
+
+  it('keeps each action’s unsaved edits to itself', async () => {
+    const { c } = await open('Administrator', 'Building Permit');
+    c.startEditDocument(c.selectedDocuments()[0]);
+    c.editDraft.hardCopies = 2;
+    c.confirmEditDocument();
+    expect(c.checklistDirty()).toBe(true);
+
+    c.selectChecklistAction('Renewal');
+    await settle();
+    expect(c.checklistDirty()).toBe(false);
+    c.selectChecklistAction('New');
+    expect(c.checklistDirty()).toBe(true);
+    expect(c.selectedDocuments()[0].hardCopies).toBe(2);
+  });
+
+  it('refuses a number of hard copies the server would refuse', async () => {
+    const { c } = await open('Administrator', 'Building Permit');
+    const before = c.selectedDocuments()[0].hardCopies;
+    c.startEditDocument(c.selectedDocuments()[0]);
+    c.editDraft.hardCopies = 21;
+    c.confirmEditDocument();
+    expect(c.selectedDocuments()[0].hardCopies).toBe(before);
+    expect(c.checklistDirty()).toBe(false);
+  });
+
+  it('a permit type with one checklist has no switch, and reads and saves without an action', async () => {
+    const { fixture, c } = await open('Administrator', 'Sign Permit');
+    expect(c.checklistHasActions()).toBe(false);
+    expect(c.checklistAction()).toBeUndefined();
+    expect(gets).toEqual([{ permitType: 'Sign Permit', action: undefined }]);
+    expect((fixture.nativeElement as HTMLElement).querySelector('.checklist-actions')).toBeNull();
+
+    await c.saveChecklist();
+    expect(puts[0].action).toBeUndefined();
+    expect(puts[0].documents.map((d) => d['code'])).toEqual(['sign-valid-id']);
+  });
+});
+
+/**
  * Delivery by courier (server migration 070). The applicant chose delivery:
  * the releasing officer sends it by courier with the tracking number the
  * applicant follows, records that it arrived or came back, and closes one the

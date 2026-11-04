@@ -49,6 +49,50 @@ export interface RequirementDocument {
    * every application, as every static entry here is.
    */
   applicantKind?: ApplicantKind;
+  /**
+   * Paper copies the office wants (ebpco-api migration 071), 0-20. Hard copies
+   * are up to the LGU, which may do away with them, so 0 (online only) is the
+   * default; the BFP requires one. Absent from an older server: read it
+   * through `hardCopiesOf`, which answers as 071 would.
+   */
+  hardCopies?: number;
+  /** Where or why the copies go (the BFP's: where to submit it), at most 200 characters; null or absent when none. */
+  hardCopyNote?: string | null;
+}
+
+/** The BFP's note, which migration 071 set on every document checked at the Fire Safety stage. */
+export const BFP_HARD_COPY_NOTE = 'The BFP requires a hard copy. Submit it at the Castilla Fire Station.';
+
+/** The most hard copies a document may ask for, as the server checks it; and the note's length. */
+export const MAX_HARD_COPIES = 20;
+export const MAX_HARD_COPY_NOTE = 200;
+
+/**
+ * The hard copies a document asks for: its own when it has them, otherwise
+ * what migration 071 set (and the server reads a pre-071 snapshot as): one
+ * copy with the BFP's note for a document checked at Fire Safety, none for
+ * the rest.
+ */
+export function hardCopiesOf(document: {
+  hardCopies?: number | null; hardCopyNote?: string | null; stage?: string | null;
+}): { hardCopies: number; hardCopyNote: string | null } {
+  if (typeof document.hardCopies === 'number') {
+    return { hardCopies: document.hardCopies, hardCopyNote: document.hardCopyNote ?? null };
+  }
+  return document.stage === 'Fire Safety'
+    ? { hardCopies: 1, hardCopyNote: BFP_HARD_COPY_NOTE }
+    : { hardCopies: 0, hardCopyNote: null };
+}
+
+/** The line under a document saying whether paper copies are needed (the Citizen Portal's words). */
+export function hardCopiesText(hardCopies: number): string {
+  return hardCopies > 0 ? `Hard copies: ${hardCopies}` : 'Online only, no hard copy';
+}
+
+/** A document's hard-copies line and the office's note under it (shown whenever there is one, as on the Citizen Portal). */
+export function hardCopiesLine(document: RequirementDocument): { text: string; note: string | null } {
+  const { hardCopies, hardCopyNote } = hardCopiesOf({ ...document, stage: stageOf(document) });
+  return { text: hardCopiesText(hardCopies), note: hardCopyNote };
 }
 
 /**
@@ -159,7 +203,10 @@ export function departmentForStage(stage: ChecklistStage): string {
  */
 export function documentsForApplication(
   permitType: PermitType | null,
-  checklist: readonly { code: string; label: string; required: boolean; stage: string | null }[] | null | undefined,
+  checklist: readonly {
+    code: string; label: string; required: boolean; stage: string | null;
+    hardCopies?: number; hardCopyNote?: string | null;
+  }[] | null | undefined,
 ): RequirementDocument[] {
   if (!checklist || checklist.length === 0) return requirementsFor(permitType).documents;
   return checklist.map((entry) => {
@@ -169,9 +216,21 @@ export function documentsForApplication(
       required: entry.required,
       reviewingDepartmentId: 'obo',
       ...(isChecklistStage(entry.stage) ? { stage: entry.stage } : {}),
+      // Migration 071: what the citizen was asked to bring on paper; 071's defaults from an older server.
+      ...hardCopiesOf(entry),
     };
     return { ...document, reviewingDepartmentId: departmentForStage(stageOf(document)) };
   });
+}
+
+/**
+ * Whether a permit type keeps a separate checklist for each application
+ * action (New / Renewal / Amendment): Building Permit, since migration 047.
+ * The server answers for such a type only when asked for one action, so the
+ * checklist editor has to say which.
+ */
+export function checklistVariesByAction(permitType: PermitType | null): boolean {
+  return permitType !== null && requirementsFor(permitType).documentsByAction !== undefined;
 }
 
 export interface EvaluationSequenceStep {
@@ -345,7 +404,12 @@ function doc(
   reviewingDepartmentId: string,
   description?: string,
 ): RequirementDocument {
-  return { id, label, required, reviewingDepartmentId, description };
+  // Migration 071: the BFP's documents (checked at Fire Safety) one hard copy, every other none.
+  const bfp = reviewingDepartmentId === 'bfp';
+  return {
+    id, label, required, reviewingDepartmentId, description,
+    hardCopies: bfp ? 1 : 0, hardCopyNote: bfp ? BFP_HARD_COPY_NOTE : null,
+  };
 }
 
 // The office behind each stage is the same for every permit type. WHICH
@@ -459,7 +523,9 @@ function buildRequirements(spec: PermitSpec): ApplicationTypeRequirements {
 // core plan/analysis documents, and clearances are all required; the
 // per-discipline ancillary permit forms are conditional on the project's
 // actual scope of work (not every Building Permit needs, say, an
-// Electronics Permit form).
+// Electronics Permit form). Since migration 071 (the LGU's findings, 4 Nov
+// 2026) the structural design and analysis, the soil analysis, the CSHP and
+// the road clearance are "if applicable" too, as the server has them.
 const BUILDING_PERMIT_NEW_CONSTRUCTION_DOCS: RequirementDocument[] = [
   doc(
     'bpnc-oct-tct',
@@ -533,12 +599,20 @@ const BUILDING_PERMIT_NEW_CONSTRUCTION_DOCS: RequirementDocument[] = [
   ),
   doc('bpnc-cost-estimate', 'Cost Estimate (duly signed and sealed)', true, 'obo'),
   doc('bpnc-technical-specs', 'Technical Specifications (duly signed and sealed)', true, 'obo'),
-  doc('bpnc-structural-design-analysis', 'Structural Design and Analysis', true, 'obo'),
+  // If applicable since migration 071, with the server's own descriptions.
+  doc(
+    'bpnc-structural-design-analysis',
+    'Structural Design and Analysis',
+    false,
+    'obo',
+    'Only if applicable: for structures that need structural computations, as the Office of the Building Official advises.',
+  ),
   doc(
     'bpnc-soil-analysis',
     'Soil Analysis / Plate Load Test / Seismic Analysis',
-    true,
+    false,
     'obo',
+    'Only if applicable: when the structural design or the Building Official calls for it.',
   ),
   doc(
     'bpnc-professional-licenses',
@@ -552,16 +626,16 @@ const BUILDING_PERMIT_NEW_CONSTRUCTION_DOCS: RequirementDocument[] = [
   doc(
     'bpnc-construction-safety-health',
     'Approved Construction Safety and Health Program',
-    true,
+    false,
     'obo',
-    'Issued by DOLE — this app does not route to DOLE directly, so the approved program is submitted to OBO as part of the documentary requirements.',
+    'Not required for the building permit since NBCDO Memorandum Circular No. 02, s. 2026. Your contractor files the CSHP with DOLE before construction starts; attach the approved CSHP here only if you already have it.',
   ),
   doc(
     'bpnc-road-clearance',
     'Road Clearance',
-    true,
+    false,
     'obo',
-    'Issued by DPWH/PEO — this app does not route to DPWH/PEO directly, so the clearance is submitted to OBO as part of the documentary requirements.',
+    'Issued by DPWH or the Provincial Engineering Office. Only if the project is along, or opens onto, a national or provincial road.',
   ),
 ];
 
@@ -592,7 +666,13 @@ const BUILDING_PERMIT_AMENDMENT_DOCS: RequirementDocument[] = [
   ...COMMON_DOCS('building-permit-addition-extension'),
   doc('addition-plan', 'Addition / Extension Plans (signed and sealed)', true, 'obo'),
   doc('prior-permit-proof', 'Copy of your existing/prior permit', false, 'obo'),
-  doc('addition-struct-plan', 'Structural Analysis for the added load (signed and sealed)', true, 'obo'),
+  doc(
+    'addition-struct-plan',
+    'Structural Analysis for the added load (signed and sealed)',
+    false,
+    'obo',
+    'Only if applicable: when the added load needs structural computations, as the Office of the Building Official advises.',
+  ),
   doc('addition-bom', 'Bill of Materials and Specifications', true, 'obo'),
   doc('addition-prc', 'PRC License and PTR of Engineer/Architect of Record', true, 'obo'),
 ];

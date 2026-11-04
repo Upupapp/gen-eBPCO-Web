@@ -5,7 +5,32 @@
 // partial payment, a rejected attempt, and a later successful attempt are
 // three distinct rows, never merged or overwritten.
 
-export type PaymentMethod = 'Bank Transfer' | 'Onsite';
+export type PaymentMethod = 'Bank Transfer' | 'Onsite' | 'GCash';
+
+/**
+ * GCash (server migration 071): a citizen pays on a GCash checkout and the
+ * payment arrives Pending Verification with the checkout's reference as its
+ * own; the Cashier verifies it like any other. Only the TEST provider exists
+ * (no money is charged), and its references start with this.
+ */
+export const GCASH_METHOD = 'GCash';
+export const GCASH_TEST_REFERENCE_PREFIX = 'GC-TEST-';
+
+function isGcashTest(reference: string | null | undefined): boolean {
+  return (reference ?? '').startsWith(GCASH_TEST_REFERENCE_PREFIX);
+}
+
+/** "Paid through GCash (test mode) · ref GC-TEST-…" for a GCash payment; null for any other method. */
+export function gcashPaymentLine(method: string, reference: string | null | undefined): string | null {
+  if (method !== GCASH_METHOD) return null;
+  const ref = reference?.trim() ?? '';
+  return `Paid through GCash${isGcashTest(ref) ? ' (test mode)' : ''}${ref ? ` · ref ${ref}` : ''}`;
+}
+
+/** The method as a list shows it under the reference: "GCash (test mode)" for a test checkout's payment, else the method. */
+export function paymentMethodText(method: string, reference: string | null | undefined): string {
+  return method === GCASH_METHOD && isGcashTest(reference) ? 'GCash (test mode)' : method;
+}
 
 export type PaymentTransactionStatus = 'Pending Verification' | 'Verified' | 'Rejected' | 'Voided';
 

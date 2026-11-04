@@ -555,6 +555,13 @@
             <dt>Type</dt>
             <dd>{{ row.type }}</dd>
           </div>
+          <!-- Migration 071: the building's use, as grouped in the National Building Code. -->
+          @if (recordOccupancy(); as occupancy) {
+            <div>
+              <dt>Use or character of occupancy</dt>
+              <dd data-testid="record-occupancy">{{ occupancy }}</dd>
+            </div>
+          }
           <div>
             <dt>Location</dt>
             <dd>{{ recordApplication()?.location || 'Not provided' }}</dd>
@@ -670,7 +677,7 @@
                     <span class="doc-department">{{ r.departmentName }}</span>
                   }
                 </td>
-                <td>{{ r.required ? 'Required' : 'Optional' }}</td>
+                <td>{{ r.required ? 'Required' : 'If applicable' }}</td>
                 <td class="wrap date">{{ formatDateTime(r.doc?.uploadedAt) }}</td>
                 <td>
                   <span

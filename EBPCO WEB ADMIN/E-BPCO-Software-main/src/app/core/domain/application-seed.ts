@@ -136,6 +136,19 @@ const STATUS_WEIGHTS: [ApplicationLifecycleStatus, number][] = [
   ['Expired', 0.01],
 ];
 
+/**
+ * The documents migration 071 made "if applicable" (the LGU's findings, 4 Nov
+ * 2026), all required when this sample data was made. The seed still rolls
+ * them as required, so the sample applications stay the same ones.
+ */
+const REQUIRED_WHEN_SEEDED: ReadonlySet<string> = new Set([
+  'bpnc-structural-design-analysis',
+  'bpnc-soil-analysis',
+  'bpnc-construction-safety-health',
+  'bpnc-road-clearance',
+  'addition-struct-plan',
+]);
+
 function pickWeighted<T>(rand: () => number, choices: [T, number][]): T {
   const roll = rand();
   let acc = 0;
@@ -397,17 +410,23 @@ function buildApplicationBundle(
   // entry (see requirements-catalog.ts), never a generic rotating list —
   // status follows how far the application actually got.
   requiredDocuments.forEach((req, d) => {
+    // Rolled as the checklist stood when this sample data was made: whether a
+    // document is required decides how many `rand()` draws it takes, so a
+    // document turned "if applicable" (migration 071) would otherwise reshuffle
+    // every sample application after it (the same hazard as the pinned action
+    // above).
+    const rolledAsRequired = req.required || REQUIRED_WHEN_SEEDED.has(req.id);
     let status: DocumentStatus =
       pos.evaluationStagesPassed >= 1 || lifecycleStatus === 'Rejected' ? 'Accepted' : 'Submitted';
     if (
       lifecycleStatus === 'Revision Required' &&
       d === requiredDocuments.length - 1 &&
-      req.required
+      rolledAsRequired
     ) {
       status = 'Revision Required';
     }
-    if (lifecycleStatus === 'Rejected' && req.required && rand() < 0.4) status = 'Rejected';
-    if (!req.required && rand() < 0.35 && early(lifecycleStatus)) status = 'Missing';
+    if (lifecycleStatus === 'Rejected' && rolledAsRequired && rand() < 0.4) status = 'Rejected';
+    if (!rolledAsRequired && rand() < 0.35 && early(lifecycleStatus)) status = 'Missing';
 
     const uploadedAt = addHours(submitted, 2 + d);
     const history: DocumentHistoryEntry[] = [

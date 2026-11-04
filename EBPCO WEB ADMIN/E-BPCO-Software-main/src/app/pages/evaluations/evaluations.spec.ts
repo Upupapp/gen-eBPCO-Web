@@ -342,6 +342,27 @@ describe('Evaluations — record view is genuinely store-sourced (not the old Ap
     expect(rows.map((r: { requirementId: string }) => r.requirementId)).toEqual(['filed-form', 'filed-plans']);
     expect(rows[0].doc?.fileName).toBe('form.pdf');
     expect(rows[1].doc).toBeNull();
+    // A document not required reads "If applicable" (LGU findings, 4 Nov 2026), never "Optional".
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('If applicable');
+  });
+
+  it('shows the use or character of occupancy the application was filed with (migration 071)', async () => {
+    const app = findUnderEvaluationApp();
+    const result = realDetailWith([]);
+    if (result.kind === 'ok') {
+      (result.detail as { form?: unknown }).form = { occupancyGroup: 'B', occupancyOther: null };
+    }
+    fakeDetailResults.set(app.id, result);
+
+    fixture.componentRef.setInput('applicationId', app.id);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.recordOccupancy()).toBe('Group B — Residential Hotel, Apartment');
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="record-occupancy"]')?.textContent)
+      .toContain('Group B — Residential Hotel, Apartment');
   });
 
   it('recordDocumentRows() still matches by requirementCode when a real document genuinely carries one (a staff-attached document via StaffApplicationsApi.attachDocument, which DOES send a real matching requirementCode) — the label join is an addition, not a replacement, for that path', async () => {

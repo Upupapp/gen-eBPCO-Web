@@ -42,7 +42,9 @@ import {
   DocumentStatus,
   UNRESOLVED_DOCUMENT_STATUSES,
 } from '../../core/domain/document.model';
-import { ChecklistStage, documentsForApplication, requirementsFor, stageForApplication } from '../../core/domain/requirements-catalog';
+import {
+  ChecklistStage, documentsForApplication, hardCopiesLine as hardCopiesLineFor, requirementsFor, stageForApplication,
+} from '../../core/domain/requirements-catalog';
 import { departmentName } from '../../core/domain/department.model';
 import {
   AppRow,
@@ -92,6 +94,8 @@ interface DocumentRow {
   departmentName: string;
   /** The evaluation stage that checks it: only that stage accepts it. */
   stage: ChecklistStage;
+  /** Migration 071: "Online only, no hard copy" or "Hard copies: n", and the office's note when there is one. */
+  hardCopies: { text: string; note: string | null };
   /** `contentType` is only ever known for a real (`isReal`) document — the local demo store never recorded one, since no local-demo document has real bytes to describe. */
   doc: {
     id: string; fileName: string; status: DocumentStatus; remarks: string | null; uploadedAt: string; contentType?: string;
@@ -2117,6 +2121,7 @@ export class Applications {
           required: req.required,
           departmentName: departmentName(req.reviewingDepartmentId),
           stage: stageForApplication(req, this.realDetail()?.checklist),
+          hardCopies: hardCopiesLineFor(req),
           isReal: true,
           doc: found
             ? {
@@ -2144,6 +2149,7 @@ export class Applications {
         required: req.required,
         departmentName: departmentName(req.reviewingDepartmentId),
           stage: stageForApplication(req, this.realDetail()?.checklist),
+        hardCopies: hardCopiesLineFor(req),
         isReal: false,
         doc: doc && { id: doc.id, fileName: doc.fileName, status: doc.status, remarks: doc.remarks, uploadedAt: doc.uploadedAt },
       };

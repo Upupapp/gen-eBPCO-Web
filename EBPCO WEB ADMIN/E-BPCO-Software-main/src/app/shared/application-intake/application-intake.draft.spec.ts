@@ -37,6 +37,8 @@ function fillBusiness(component: any): void {
 function fillApplication(component: any, permitType: string): void {
   component.applicationInfo.permitType = permitType;
   component.onPermitTypeChange();
+  // Migration 071: a Building Permit or Certificate of Occupancy asks the building's use.
+  if (permitType === 'Building Permit' || permitType === 'Certificate of Occupancy') component.occupancy.group = 'A';
   component.applicationInfo.scopeDescription = 'General merchandise retail.';
   component.applicationInfo.dateReceived = new Date().toISOString().slice(0, 10);
 }
@@ -314,5 +316,23 @@ describe('ApplicationIntake — resuming a staff-authored Draft', () => {
       expect(doc.alreadyAttached).toBe(true);
       expect(doc.fileName).toBe('lot-plan.pdf');
     }
+  });
+
+  it('reads back the use or character of occupancy a Building Permit draft was saved with, and sends it again', async () => {
+    const base = detailFor().detail;
+    setup(detailFor({
+      summary: { ...base.summary, permitType: 'Building Permit', applicationAction: 'New', renewsPermitNumber: null },
+      form: { ...base.form, occupancyGroup: 'other', occupancyOther: 'Chapel' },
+    }));
+    const fixture = TestBed.createComponent(ApplicationIntake);
+    fixture.componentRef.setInput('resumeDraftId', 'APP-1');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const component = fixture.componentInstance as any;
+
+    expect(component.occupancy).toEqual({ group: 'other', other: 'Chapel' });
+
+    await component.saveAsDraft();
+    expect(editCalls[0].patch['form']).toMatchObject({ occupancyGroup: 'other', occupancyOther: 'Chapel' });
   });
 });

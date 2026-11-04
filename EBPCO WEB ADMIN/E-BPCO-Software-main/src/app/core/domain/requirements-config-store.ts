@@ -268,6 +268,10 @@ function fromDto(dto: RequirementDocumentDto, permitType: PermitType): Requireme
     ...(stage !== undefined ? { stage } : {}),
     // Only on a row that has one, so a row for everyone reads exactly as before 068.
     ...(isApplicantKind(dto.applicantKind) ? { applicantKind: dto.applicantKind } : {}),
+    // Migration 071; absent from an older server, and then never sent back either.
+    ...(typeof dto.hardCopies === 'number'
+      ? { hardCopies: dto.hardCopies, hardCopyNote: dto.hardCopyNote ?? null }
+      : {}),
   };
 }
 
@@ -276,10 +280,15 @@ function fromDto(dto: RequirementDocumentDto, permitType: PermitType): Requireme
  * replaces the whole list and stores a row without it as for everyone, so
  * dropping it would quietly ask a residential applicant for a business's
  * documents. Left off the others, so a save still reaches an older server.
+ * The hard copies (071) likewise go on every row that has them (each row the
+ * server sent, each static default, each one the editor set); a blank note is
+ * sent as null, which clears it.
  */
 function toDto(doc: RequirementDocument): RequirementDocumentDto {
+  const note = doc.hardCopyNote?.trim() ?? '';
   return {
     code: doc.id, label: doc.label, description: doc.description ?? '', required: doc.required, stage: stageOf(doc),
     ...(doc.applicantKind !== undefined ? { applicantKind: doc.applicantKind } : {}),
+    ...(doc.hardCopies !== undefined ? { hardCopies: doc.hardCopies, hardCopyNote: note === '' ? null : note } : {}),
   };
 }

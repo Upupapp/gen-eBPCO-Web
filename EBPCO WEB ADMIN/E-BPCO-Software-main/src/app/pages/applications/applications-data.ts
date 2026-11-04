@@ -6,6 +6,7 @@ import {
 } from '../../core/domain/applicant.model';
 import { Business } from '../../core/domain/business.model';
 import { NOT_SENT } from '../../core/api/staff-applications.api';
+import { occupancyLabelOf } from '../../core/domain/occupancy';
 
 export type { AppStatus };
 
@@ -149,6 +150,13 @@ export interface AppDetail {
   applyingAs: string | null;
   /** The lot owner a residential application names when the applicant is not the owner; null otherwise. */
   propertyOwner: string | null;
+  /**
+   * Migration 071: the use or character of occupancy filed on the form
+   * ("Group A — Residential, Dwellings", "Others — <use>"). `null` when none
+   * was given (an older filing, or a permit type that does not ask for it),
+   * and the template then shows no line.
+   */
+  occupancy: string | null;
   region: string;
   email: string;
   phone: string;
@@ -322,6 +330,7 @@ export function buildDetailFor(
     businessLabel,
     applyingAs: applyingAsLabel(applyingAs, businessName || null),
     propertyOwner: applyingAs === 'residential' ? (real?.propertyOwner ?? row.propertyOwner ?? null) : null,
+    occupancy: occupancyLabelOf(form),
     region: 'Region V (Bicol Region)',
     email: realContact?.email || applicant?.email || 'Not on file',
     phone: realContact?.mobile || applicant?.mobileNumber || 'Not on file',

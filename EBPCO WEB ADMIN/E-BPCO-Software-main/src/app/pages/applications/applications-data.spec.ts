@@ -156,3 +156,27 @@ describe('Applying as (migration 067)', () => {
     expect(businessCellLabel({ businessName: '', applyingAs: undefined })).toBe('Not provided');
   });
 });
+
+describe('Use or character of occupancy (migration 071)', () => {
+  it('reads the group’s label from the filed form', () => {
+    const detail = buildDetailFor(row({ permitType: 'Building Permit' }), undefined, undefined, undefined, undefined, {
+      form: { occupancyGroup: 'D', occupancyOther: null },
+    });
+    expect(detail.occupancy).toBe('Group D — Institutional');
+  });
+
+  it('reads "Others — <use>" for Others (specify)', () => {
+    const detail = buildDetailFor(row({ permitType: 'Certificate of Occupancy' }), undefined, undefined, undefined, undefined, {
+      form: { occupancyGroup: 'other', occupancyOther: 'Chapel' },
+    });
+    expect(detail.occupancy).toBe('Others — Chapel');
+  });
+
+  it('shows no line for an older filing, another permit type, or a value it does not know', () => {
+    expect(buildDetailFor(row(), undefined, undefined, undefined, undefined, { form: {} }).occupancy).toBeNull();
+    expect(buildDetailFor(row()).occupancy).toBeNull();
+    expect(buildDetailFor(row(), undefined, undefined, undefined, undefined, {
+      form: { occupancyGroup: 'Z' },
+    }).occupancy).toBeNull();
+  });
+});

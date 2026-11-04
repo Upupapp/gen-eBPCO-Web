@@ -2,8 +2,10 @@ import { ALL_PERMIT_TYPES, PermitType } from './permit.model';
 import {
   REQUIREMENTS_CATALOG,
   assertCatalogComplete,
+  checklistVariesByAction,
   documentsFor,
   documentsForApplication,
+  hardCopiesLine,
   requirementsFor,
 } from './requirements-catalog';
 
@@ -226,5 +228,47 @@ describe('Requirements catalog — an application is judged against its own chec
     const [doc] = documentsForApplication('Building Permit', [{ code: 'bp-land-title', label: 'Land title', required: true, stage: null }]);
     expect(doc.stage).toBeUndefined();
     expect(doc.reviewingDepartmentId).toBe('obo');
+  });
+});
+
+/** ebpco-api migration 071 (the LGU's findings, 4 Nov 2026), in the static fallback too. */
+describe('Requirements catalog — if-applicable documents and hard copies (071)', () => {
+  const byId = (action: 'New' | 'Amendment', id: string) => documentsFor('Building Permit', action).find((d) => d.id === id)!;
+
+  it('no longer requires the four Building Permit documents that apply only to some projects, nor the added-load analysis', () => {
+    for (const id of ['bpnc-structural-design-analysis', 'bpnc-soil-analysis', 'bpnc-construction-safety-health', 'bpnc-road-clearance']) {
+      expect(byId('New', id).required).toBe(false);
+    }
+    expect(byId('Amendment', 'addition-struct-plan').required).toBe(false);
+    expect(byId('New', 'bpnc-construction-safety-health').description).toBe(
+      'Not required for the building permit since NBCDO Memorandum Circular No. 02, s. 2026. Your contractor files the CSHP with DOLE before construction starts; attach the approved CSHP here only if you already have it.',
+    );
+    expect(byId('New', 'bpnc-road-clearance').description).toBe(
+      'Issued by DPWH or the Provincial Engineering Office. Only if the project is along, or opens onto, a national or provincial road.',
+    );
+  });
+
+  it('asks one hard copy of the BFP’s documents, with its note, and none of the rest', () => {
+    expect(hardCopiesLine(byId('New', 'bpnc-fire-safety-clearance'))).toEqual({
+      text: 'Hard copies: 1', note: 'The BFP requires a hard copy. Submit it at the Castilla Fire Station.',
+    });
+    expect(hardCopiesLine(byId('New', 'bpnc-oct-tct'))).toEqual({ text: 'Online only, no hard copy', note: null });
+  });
+
+  it('reads a pre-071 checklist snapshot as 071 set it, and a newer one as filed', () => {
+    const [bfp, other, set] = documentsForApplication('Building Permit', [
+      { code: 'fsec', label: 'FSEC', required: true, stage: 'Fire Safety' },
+      { code: 'plans', label: 'Plans', required: true, stage: 'OBO' },
+      { code: 'cert', label: 'Certificate', required: true, stage: 'OBO', hardCopies: 2, hardCopyNote: 'Bring the originals.' },
+    ]);
+    expect(hardCopiesLine(bfp).text).toBe('Hard copies: 1');
+    expect(hardCopiesLine(other)).toEqual({ text: 'Online only, no hard copy', note: null });
+    expect(hardCopiesLine(set)).toEqual({ text: 'Hard copies: 2', note: 'Bring the originals.' });
+  });
+
+  it('only Building Permit keeps a checklist per application action', () => {
+    expect(checklistVariesByAction('Building Permit')).toBe(true);
+    expect(checklistVariesByAction('Sign Permit')).toBe(false);
+    expect(checklistVariesByAction(null)).toBe(false);
   });
 });

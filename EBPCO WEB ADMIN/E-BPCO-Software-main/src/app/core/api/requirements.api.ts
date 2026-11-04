@@ -12,7 +12,8 @@ import { ApplicantKind } from '../domain/requirements-catalog';
  * `PUT` replaces the *whole list* per permit type; there is no per-document
  * add/update/delete route, so a batched save is the only way to persist an
  * edit. `.strict()` server-side: sending anything beyond
- * `{code, label, description, required, stage, applicantKind}` per document — a
+ * `{code, label, description, required, stage, applicantKind, hardCopies,
+ * hardCopyNote}` per document — a
  * `reviewingDepartmentId`, an `id` — 400s the entire request. There is no
  * "reviewing department" concept anywhere server-side; keep that field
  * client-only, sourced from the static requirements catalog, never sent here.
@@ -38,6 +39,15 @@ export interface RequirementDocumentDto {
    * still reaches an older server, whose `.strict()` shape knows no such field.
    */
   readonly applicantKind?: ApplicantKind | null;
+  /**
+   * Paper copies the office wants (migration 071), 0-20; 0 is online only.
+   * Every row the GET sends has it; a save sends it on every row it knows, so
+   * the editor's answer is what is stored. Left out, the server keeps a row's
+   * own (and gives a new row 0).
+   */
+  readonly hardCopies?: number;
+  /** Where or why the copies go, at most 200 characters; null clears it. Left out, as above. */
+  readonly hardCopyNote?: string | null;
 }
 
 export type RequirementsReadResult =

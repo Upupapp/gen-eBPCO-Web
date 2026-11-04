@@ -11,6 +11,10 @@ import {
   BOTH_APPLICANT_KINDS, appliesToApplicant, documentsFor, requirementsFor,
 } from '../../core/domain/requirements-catalog';
 import { RequirementsConfigStore } from '../../core/domain/requirements-config-store';
+import {
+  OCCUPANCY_FIELD_LABEL, OCCUPANCY_GROUPS, OCCUPANCY_HINT, OCCUPANCY_OTHER_MAX, OccupancyGroup, asksOccupancy,
+  isOccupancyMessage, occupancyForm, occupancyFromForm, occupancyLabel, occupancyProblem,
+} from '../../core/domain/occupancy';
 import { departmentById, departmentName } from '../../core/domain/department.model';
 import {
   MOBILE_FORMAT_EXAMPLE,
@@ -250,6 +254,9 @@ export class ApplicationIntake {
     this.applicationInfo.priorPermitClaim = summary.priorPermitClaim ?? '';
     this.applicationInfo.scopeDescription = str('scopeOfWork');
     this.applicationInfo.dateReceived = str('dateReceived') || this.applicationInfo.dateReceived;
+    const savedOccupancy = occupancyFromForm(form);
+    this.occupancy.group = savedOccupancy.group ?? '';
+    this.occupancy.other = savedOccupancy.other;
 
     // Migration 070: a delivery asked for when the draft was saved.
     if (detail.delivery) {
@@ -464,6 +471,54 @@ export class ApplicationIntake {
     scopeDescription: '',
     dateReceived: this.todayInput(),
   };
+
+  // ---- Use or character of occupancy (server migration 071) ---------------
+  // The National Building Code's Groups A to J, or "Others (specify)" with
+  // the use. Asked of a Building Permit or a Certificate of Occupancy only,
+  // required to file one (the server refuses the filing without it), and
+  // kept on the form as `occupancyGroup` / `occupancyOther`.
+
+  protected occupancy = { group: '' as OccupancyGroup | '', other: '' };
+  protected readonly occupancyOptions = OCCUPANCY_GROUPS;
+  protected readonly occupancyFieldLabel = OCCUPANCY_FIELD_LABEL;
+  protected readonly occupancyHint = OCCUPANCY_HINT;
+  protected readonly occupancyOtherMax = OCCUPANCY_OTHER_MAX;
+  /** The server's own refusal of the answer (422), shown under the field until the officer changes it. */
+  protected readonly occupancyServerError = signal<string | null>(null);
+
+  /** True when the chosen permit type asks for it. */
+  protected asksOccupancy(): boolean {
+    return asksOccupancy(this.applicationInfo.permitType);
+  }
+
+  /** Why the answer cannot be filed, in the server's words; null when it can (or the type does not ask). */
+  protected occupancyError(): string | null {
+    if (!this.asksOccupancy()) return null;
+    return occupancyProblem(this.occupancy.group || null, this.occupancy.other);
+  }
+
+  /** The review line: the group's label, or "Others — <use>"; null when not asked or not chosen. */
+  protected occupancyReviewLabel(): string | null {
+    if (!this.asksOccupancy() || !this.occupancy.group) return null;
+    return occupancyLabel(this.occupancy.group, this.occupancy.other);
+  }
+
+  protected onOccupancyChange(): void {
+    this.occupancyServerError.set(null);
+  }
+
+  /**
+   * A refusal about the use of occupancy (the server's three messages) goes
+   * back to the field it is about, on the Application information step, as
+   * well as the usual banner and toast.
+   */
+  private routeOccupancyRefusal(message: string): void {
+    if (!isOccupancyMessage(message)) return;
+    this.occupancyServerError.set(message);
+    const step = this.steps.findIndex((s) => s.key === 'application');
+    this.attempted.update((set) => new Set(set).add('application'));
+    this.stepIndex.set(step);
+  }
 
   // `applicant`/`business`/`applicationInfo` above are plain mutable
   // objects (not signals) — the simplest binding target for ngModel
@@ -917,6 +972,8 @@ export class ApplicationIntake {
       if (!this.applicationInfo.permitType) errors.push('Permit type is required.');
       const closed = this.chosenKindClosed();
       if (closed !== null) errors.push(`${closed} ${this.kindClosedHint()}`);
+      const occupancy = this.occupancyError();
+      if (occupancy !== null) errors.push(occupancy);
       if (this.needsRelatedPermit()) {
         const hasNumber = !!this.applicationInfo.relatedPermitNumber.trim();
         const hasClaim = !!this.applicationInfo.priorPermitClaim.trim();
@@ -1095,6 +1152,8 @@ export class ApplicationIntake {
       ownerOrRepresentative: residential ? null : this.business.ownerOrRepresentative.trim(),
       dateReceived: this.applicationInfo.dateReceived,
       filedAtCounter: true,
+      // Migration 071: only for a type that asks, and only once chosen (a draft may be half-chosen).
+      ...(this.asksOccupancy() ? occupancyForm(this.occupancy.group || null, this.occupancy.other) : {}),
     };
   }
 
@@ -1189,6 +1248,7 @@ export class ApplicationIntake {
           return;
         }
         if (result.kind !== 'done') {
+          if (result.kind !== 'unavailable') this.routeOccupancyRefusal(result.message);
           this.toast.error(
             result.kind === 'unavailable' ? 'This deployment cannot save drafts yet.' : result.message,
           );
@@ -1201,6 +1261,7 @@ export class ApplicationIntake {
       } else {
         const editResult = await this.applicationsApi.edit(existing, this.buildDraftPatch());
         if (editResult.kind !== 'done') {
+          if (editResult.kind !== 'unavailable') this.routeOccupancyRefusal(editResult.message);
           this.toast.error(
             editResult.kind === 'unavailable'
               ? 'This deployment cannot save further changes yet.' : editResult.message,
@@ -1266,6 +1327,7 @@ export class ApplicationIntake {
         if (synced.kind !== 'done') {
           const message = synced.kind === 'unavailable'
             ? 'This deployment cannot save further changes yet.' : synced.message;
+          this.routeOccupancyRefusal(message);
           this.submitError.set(message);
           this.toast.error(message);
           return;
@@ -1274,6 +1336,7 @@ export class ApplicationIntake {
         if (finalized.kind !== 'done') {
           const message = finalized.kind === 'unavailable'
             ? 'This deployment cannot finalize a draft yet.' : finalized.message;
+          this.routeOccupancyRefusal(message);
           this.submitError.set(message);
           this.toast.error(message);
           return;
@@ -1299,6 +1362,7 @@ export class ApplicationIntake {
             result.kind === 'unavailable'
               ? 'This deployment cannot file applications on behalf of an applicant yet.'
               : result.message;
+          this.routeOccupancyRefusal(message);
           this.submitError.set(message);
           this.toast.error(message);
           return;
