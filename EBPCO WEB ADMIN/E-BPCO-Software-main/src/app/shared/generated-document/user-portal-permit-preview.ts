@@ -166,6 +166,20 @@ export class UserPortalPermitPreview {
     }
     return this.applicant()?.addressLine ?? null;
   });
+  /**
+   * The Owner / Applicant block. The permit's own copy, kept when it was
+   * generated (server migration 073): an issued permit is a legal record, and a
+   * citizen's later profile edit must not rewrite it. A null there was not on
+   * file at issue. From an older server, or for a demo record, the profile as
+   * before.
+   */
+  protected readonly owner = computed<{ name: string | null; contact: string | null; address: string | null }>(() => {
+    const kept = this.detail()?.permit;
+    if (kept && kept.ownerName !== undefined) {
+      return { name: kept.ownerName || null, contact: kept.ownerContact || null, address: kept.ownerAddress || null };
+    }
+    return { name: this.row()?.applicant || null, contact: this.contactMobile(), address: this.ownerAddress() };
+  });
 
   protected readonly permit = computed(() => {
     const real = this.detail()?.permit;

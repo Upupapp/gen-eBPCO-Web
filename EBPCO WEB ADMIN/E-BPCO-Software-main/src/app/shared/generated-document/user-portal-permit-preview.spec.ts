@@ -218,3 +218,81 @@ describe('UserPortalPermitPreview — the same field map as the citizen\'s copy'
     expect(el.querySelectorAll('.doc-generated-table td.num').length).toBeGreaterThan(0);
   }, MOUNT_BUDGET);
 });
+
+/**
+ * An issued permit is a legal record (design review, 4 Nov 2026): the Owner /
+ * Applicant block read the citizen's live profile, so a profile edit rewrote
+ * every permit. The server keeps the block on the permit since its migration
+ * 073; an older server sends none, and the preview reads the profile as before.
+ */
+describe('UserPortalPermitPreview — the owner as the permit was issued', () => {
+  const MOUNT_BUDGET = 20_000;
+
+  async function ownerRows(permitOwner: Record<string, string | null>) {
+    const detail = {
+      kind: 'ok',
+      detail: {
+        summary: { applyingAs: 'residential', location: '10 Rizal Street, Bonga, Castilla, Sorsogon' } as never,
+        payments: [],
+        orderOfPayment: null,
+        applicantEmail: 'citizen@example.com',
+        // The profile as the citizen has edited it since the permit was issued.
+        applicantMobile: '09998887777',
+        applicantAddress: { street: '3 Mabini St.', barangay: 'Burabod', city: 'Castilla', province: 'Sorsogon', postalCode: null },
+        business: null,
+        permit: { permitNumber: 'FP-2026-000001', issuedDate: '2026-11-04', scope: 'Perimeter fence', conditions: [], ...permitOwner },
+        timeline: [],
+        documents: [],
+        evaluations: [],
+      },
+    } as ApplicationDetailResult;
+    TestBed.configureTestingModule({
+      imports: [Host],
+      providers: [
+        { provide: USER_PORTAL_BASE_URL, useValue: '' },
+        { provide: StaffApplicationsApi, useValue: { detail: () => Promise.resolve(detail) } },
+      ],
+    });
+    const store = TestBed.inject(ApplicationStore);
+    const row = store.applications()[0];
+    const fixture = TestBed.createComponent(Host);
+    fixture.componentInstance.id = row.id;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const section = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.doc-generated-section')]
+      .find((s) => s.querySelector('h2')?.textContent?.trim() === 'Owner / Applicant');
+    const rows = [...(section?.querySelectorAll('.doc-generated-fields > div') ?? [])]
+      .map((r) => [r.querySelector('dt')?.textContent?.trim(), r.querySelector('dd')?.textContent?.trim()]);
+    return { rows, applicant: row.applicant };
+  }
+
+  it('prints the name, contact and address kept on the permit, not the profile as edited since', async () => {
+    const { rows } = await ownerRows({
+      ownerName: 'Maria Reyes Santos', ownerAddress: '12 Rizal St., Bonga, Castilla, Sorsogon', ownerContact: '09171234567',
+    });
+    expect(rows).toEqual([
+      ['Owner / Permittee name', 'Maria Reyes Santos'],
+      ['Contact number', '09171234567'],
+      ['Address', '12 Rizal St., Bonga, Castilla, Sorsogon'],
+    ]);
+  }, MOUNT_BUDGET);
+
+  it('says "Not on file" for what the permit recorded as missing, rather than reading the profile', async () => {
+    const { rows } = await ownerRows({ ownerName: 'Maria Reyes Santos', ownerAddress: null, ownerContact: null });
+    expect(rows).toEqual([
+      ['Owner / Permittee name', 'Maria Reyes Santos'],
+      ['Contact number', 'Not on file'],
+      ['Address', 'Not on file'],
+    ]);
+  }, MOUNT_BUDGET);
+
+  it('reads the profile, as before, from a server that keeps no owner on the permit', async () => {
+    const { rows, applicant } = await ownerRows({});
+    expect(rows).toEqual([
+      ['Owner / Permittee name', applicant || 'Not on file'],
+      ['Contact number', '09998887777'],
+      ['Address', '3 Mabini St., Burabod, Castilla, Sorsogon'],
+    ]);
+  }, MOUNT_BUDGET);
+});

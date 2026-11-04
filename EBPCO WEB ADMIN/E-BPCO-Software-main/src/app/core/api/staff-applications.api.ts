@@ -244,6 +244,14 @@ export interface ApplicationGeneratedPermit {
   readonly expiresOn?: string | null;
   readonly approvingOfficial?: string | null;
   readonly approvingOffice?: string | null;
+  /**
+   * The Owner / Applicant block as the permit was issued, kept on the permit
+   * since server migration 073 so a citizen's later profile edit does not
+   * rewrite it. Null where nothing was on file; absent from an older server.
+   */
+  readonly ownerName?: string | null;
+  readonly ownerAddress?: string | null;
+  readonly ownerContact?: string | null;
 }
 
 /**
