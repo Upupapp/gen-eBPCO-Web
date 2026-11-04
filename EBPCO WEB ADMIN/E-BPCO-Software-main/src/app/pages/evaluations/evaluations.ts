@@ -1,3 +1,5 @@
+import { applicantLabel } from '../../core/domain/applicant-label';
+import { formatDateTime } from '../../core/format/date';
 import { ListDatePipe } from '../../shared/utils/list-date.pipe';
 import { workStateFor } from '../../core/domain/teams';
 import { Component, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
@@ -85,15 +87,6 @@ interface RecordEvalStep {
   notNeeded: boolean;
 }
 
-// The server sends raw ISO timestamps. Mirrors applications.ts's own
-// formatDateTime (no shared util between pages yet in this codebase).
-function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  const when = new Date(iso);
-  if (Number.isNaN(when.getTime())) return iso;
-  return `${when.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' })} · `
-    + when.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' });
-}
 
 type View = 'list' | 'detail' | 'record';
 
@@ -126,6 +119,8 @@ const STEP_TONE_ACCENT: Record<KpiTone, string> = {
   styleUrl: './evaluations.scss',
 })
 export class Evaluations implements OnInit {
+  /** "Applying as": the business, or "Private individual" (design review, 4 Nov 2026). */
+  protected readonly applicantLabel = applicantLabel;
   /**
    * Whether this officer may decide anything here.
    *
@@ -579,9 +574,8 @@ export class Evaluations implements OnInit {
           return {
             id: `${row.id}-${i}`,
             action: e.toStatus,
-            timestamp: validDate
-              ? `${occurred.toLocaleDateString()}, ${occurred.toLocaleTimeString()}`
-              : e.occurredAt,
+            // "Nov 4, 2026 · 4:00 PM", as every timeline (it read "11/4/2026, 4:00:12 PM").
+            timestamp: validDate ? formatDateTime(occurred) : e.occurredAt,
             actor: e.actorName ?? e.office ?? (e.fromStatus ? `From ${e.fromStatus}` : 'Application filed'),
             // Their position beside the name (QA TC-02).
             role: e.actorPosition ?? '',
@@ -965,7 +959,7 @@ export class Evaluations implements OnInit {
       'Reference Number': row.referenceNumber,
       Applicant: row.applicant,
       'Business ID': row.businessId,
-      'Business / Project': row.businessName,
+      'Applying as': applicantLabel(row),
       Type: row.type,
       'Reviewing Department': row.department,
       'Date Submitted': row.dateSubmitted,

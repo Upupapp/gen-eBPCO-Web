@@ -650,7 +650,7 @@ describe('ApplicationIntake — Applying As', () => {
     fillResidential();
     fixture.detectChanges();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('For the applicant’s own home or private property. No business needed.');
+    expect(text).toContain('For the applicant’s own or their family’s property. No business needed.');
     expect(text).not.toMatch(/own the property/i);
     expect(text).not.toMatch(/owner’s full name/i);
     expect(text).not.toMatch(/relationship to the applicant/i);

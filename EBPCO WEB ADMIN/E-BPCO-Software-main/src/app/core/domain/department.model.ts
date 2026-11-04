@@ -14,6 +14,28 @@ import { EvaluationStage } from './status.model';
 // UNVERIFIED placeholders and must be confirmed against the Municipality
 // of Castilla's actual organizational chart before production use. Do
 // not present this list as Castilla's official directory until verified.
+/**
+ * The issuing offices by name, one source for every screen and document
+ * (design review, 4 Nov 2026: one office printed under five or six names).
+ * `full` is the backend's own, word for word (ebpco-api issuing-office.ts:
+ * BUILDING_OFFICIAL_OFFICE, ZONING_OFFICE), which the public website and the
+ * Citizen Portal use too. `short` only in chips and tight table cells.
+ */
+export const OFFICES = {
+  buildingOfficial: {
+    full: 'Office of the Building Official (Municipal Engineering Office)',
+    short: 'OBO',
+  },
+  zoning: {
+    full: 'Municipal Planning and Development Office (Zoning Administrator)',
+    short: 'MPDO',
+  },
+  treasurer: {
+    full: "Municipal Treasurer's Office",
+    short: "Treasurer's Office",
+  },
+} as const;
+
 export interface Department {
   id: string;
   name: string;
@@ -31,8 +53,8 @@ export interface Department {
 export const DEPARTMENTS: Department[] = [
   {
     id: 'obo',
-    name: 'Office of the Municipal Engineer / Building Official',
-    shortName: 'OBO',
+    name: OFFICES.buildingOfficial.full,
+    shortName: OFFICES.buildingOfficial.short,
     responsibility:
       "Evaluates and issues the Building Permit and every ancillary/certificate permit under the National Building Code (PD 1096) — this office is responsible for fourteen of this system's seventeen permit types (all except Zoning/Locational Clearance and the BFP-issued FSEC/FSIC).",
     formsHandled: [
@@ -66,8 +88,8 @@ export const DEPARTMENTS: Department[] = [
   },
   {
     id: 'zoning',
-    name: 'Municipal Planning and Development Office (Zoning Section)',
-    shortName: 'MPDO – Zoning',
+    name: OFFICES.zoning.full,
+    shortName: OFFICES.zoning.short,
     responsibility:
       'Reviews land-use classification, zoning compliance, and locational clearance for every permit application.',
     formsHandled: ['Zoning / Locational Clearance'],
@@ -119,7 +141,7 @@ export const DEPARTMENTS: Department[] = [
   },
   {
     id: 'treasury',
-    name: "Municipal Treasurer's Office (Assessment & Collection)",
+    name: OFFICES.treasurer.full,
     shortName: 'MTO',
     responsibility:
       'Computes fees and taxes due, and receives payment for every permit/license application.',

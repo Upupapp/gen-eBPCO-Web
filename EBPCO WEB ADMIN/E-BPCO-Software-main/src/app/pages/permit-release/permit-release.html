@@ -45,9 +45,10 @@
       <div class="table-toolbar">
         <div class="search-input">
           <app-icon name="search" [size]="16" />
-          <input aria-label="Search by reference, applicant, business, location or tracking no."
+          <input aria-label="Filter this list by reference, applicant, business, location or tracking no."
             type="text"
-            placeholder="Search by reference, applicant, business, location or tracking no."
+            placeholder="Filter this list"
+          title="Filter by reference, applicant, business, location or tracking no."
             [(ngModel)]="searchTerm"
             (ngModelChange)="onSearchChange()"
           />
@@ -155,8 +156,8 @@
                       <span class="identity-name" [title]="row.applicant">{{ row.applicant }}</span>
                       <span
                         class="identity-business"
-                        [title]="row.businessName || row.city || ''"
-                        >{{ row.businessName || row.city }}</span
+                        [title]="applicantLabel(row)"
+                        >{{ applicantLabel(row) }}</span
                       >
                     </div>
                   </div>
@@ -179,7 +180,13 @@
                       [class]="row.displayStatus.toLowerCase().replace(/\s+/g, '-')"
                       >{{ row.displayStatus }}</span
                     >
-                    <span class="cell-sub">{{ row.approvalStatus }} · {{ row.paymentStatus }}</span>
+                    <!-- "Awaiting Preparation" is the queue's bucket; the line under it matches the
+                         application's own status ("Permit Generated"), so the two can be told apart as one. -->
+                    @if (row.permitStage === 'Permit Generated') {
+                      <span class="cell-sub">Permit generated</span>
+                    } @else {
+                      <span class="cell-sub">{{ row.approvalStatus }} · {{ row.paymentStatus }}</span>
+                    }
                   </div>
                 </td>
                 <td (click)="$event.stopPropagation()">
@@ -288,8 +295,8 @@
 
           <dl class="info-list">
             <div>
-              <dt>Business / project</dt>
-              <dd>{{ row.businessName || 'Not provided' }}</dd>
+              <dt>Applying as</dt>
+              <dd>{{ applicantLabel(row) }}</dd>
             </div>
             <div>
               <dt>Location</dt>
@@ -490,7 +497,7 @@
         <div class="modal-head">
           <h2>Prepare release — {{ target.permitNumber }}</h2>
           <p class="modal-hint">
-            {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ target.businessName || 'Not provided' }}
+            {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ applicantLabel(target) }}
           </p>
         </div>
         <form class="create-form" (ngSubmit)="confirmPrepareRelease()">
@@ -537,7 +544,7 @@
         <div class="modal-head">
           <h2>Release permit {{ target.permitNumber }}</h2>
           <p class="modal-hint">
-            {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ target.businessName || 'Not provided' }}
+            {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ applicantLabel(target) }}
           </p>
         </div>
         @if (releaseDeliveryWarning(target); as warning) {
@@ -898,7 +905,7 @@
         <tr>
           <th>Application ID</th>
           <th>Citizen</th>
-          <th>Business / Project</th>
+          <th>Applying as</th>
           <th>Location</th>
           <th>Type</th>
           <th>Receive By</th>
@@ -912,7 +919,7 @@
           <tr>
             <td>{{ row.referenceNumber || row.id }}</td>
             <td>{{ row.applicant }}</td>
-            <td>{{ row.businessName || 'Not provided' }}</td>
+            <td>{{ applicantLabel(row) }}</td>
             <td>{{ row.city }}</td>
             <td>{{ row.type }}</td>
             <td>{{ row.receiveByLabel }}</td>
@@ -956,7 +963,7 @@
                 <span class="permit-type-name">{{ type }}</span>
                 <span class="permit-type-meta">{{ feeSummaryFor(type) }}</span>
               </span>
-              <span class="status-pill">
+              <span class="status-pill category">
                 {{ requirementsConfigDocCount(type) }} document{{ requirementsConfigDocCount(type) === 1 ? '' : 's' }}
               </span>
             </button>
@@ -990,7 +997,7 @@
         <section class="summary-card who-may-apply" aria-labelledby="who-may-apply-title">
           <div class="card-head">
             <h2 id="who-may-apply-title">Who may apply</h2>
-            <span class="status-pill kinds-pill">{{ applicantKindsLabel(selectedApplicantKinds()) }}</span>
+            <span class="status-pill kinds-pill category">{{ applicantKindsLabel(selectedApplicantKinds()) }}</span>
           </div>
           <div class="who-may-apply-options">
             @for (option of applicantKindOptions; track option.kind) {
@@ -1018,27 +1025,13 @@
 
       <section class="summary-card" aria-labelledby="required-documents-title">
         <div class="card-head">
-          <h2 id="required-documents-title">Required documents</h2>
+          <!-- "Documents": the list holds If-applicable rows too. -->
+          <h2 id="required-documents-title">Documents</h2>
           @if (canConfigureRequirements()) {
             <div class="card-head-actions">
-              <button type="button" class="btn-outline" (click)="resetDocumentsToDefault()">
-                Reset to Default
-              </button>
               <button type="button" class="btn-outline" id="add-document-btn" (click)="startAddDocument()">
                 <app-icon name="plus" [size]="16" />
                 Add Document
-              </button>
-              <button
-                type="button"
-                class="btn-primary"
-                [class.dirty]="checklistDirty()"
-                [disabled]="savingChecklist()"
-                (click)="saveChecklist()"
-              >
-                @if (checklistDirty()) {
-                  <span class="dirty-dot" aria-hidden="true">●</span>
-                }
-                {{ savingChecklist() ? 'Saving…' : 'Save Checklist' }}
               </button>
             </div>
           }
@@ -1056,13 +1049,14 @@
                 (click)="selectChecklistAction(action)"
               >
                 {{ action }}
+                <!-- Unsaved edits on that list. -->
+                @if (actionDirty(action)) {
+                  <span class="dirty-dot" aria-hidden="true">●</span>
+                  <span class="sr-only">(unsaved)</span>
+                }
               </button>
             }
           </nav>
-          <p class="muted checklist-actions-note">
-            Each kind of {{ selectedPermitType() }} application has its own checklist. Saving changes only the
-            {{ checklistAction() }} list.
-          </p>
         }
 
         <div class="table-wrap">
@@ -1086,25 +1080,29 @@
                       <span class="doc-cell-name">{{ doc.label }}</span>
                       @if (doc.applicantKind) {
                         <span class="kind-tag">{{
-                          doc.applicantKind === 'business' ? 'Business applications only' : 'Residential applications only'
+                          doc.applicantKind === 'business' ? 'Business applications only' : 'Private individuals only'
                         }}</span>
                       }
                       @if (doc.description) {
                         <span class="doc-cell-description">{{ doc.description }}</span>
                       }
+                      <!-- The office's note (the BFP's) on its own line under the description, not crushed into the copies cell. -->
+                      @if (hardCopiesCell(doc).note; as note) {
+                        <span class="hard-copies-note">{{ note }}</span>
+                      }
                     </div>
                   </td>
                   <td class="nowrap">
-                    <span class="status-pill requirement-chip" [class.is-required]="doc.required">{{
+                    <span class="status-pill requirement-chip category" [class.is-required]="doc.required">{{
                       doc.required ? 'Required' : 'If applicable'
                     }}</span>
                   </td>
                   <td class="nowrap">{{ checklistStageLabels[stageOf(doc)] }}</td>
-                  <td class="hard-copies-cell">
+                  <!-- A chip only where paper is asked for, in the Citizen Portal's words; online only says nothing. -->
+                  <td class="nowrap">
                     @let copies = hardCopiesCell(doc);
-                    <span class="hard-copies-count" [class.is-online]="copies.online">{{ copies.text }}</span>
-                    @if (copies.note) {
-                      <span class="hard-copies-note">{{ copies.note }}</span>
+                    @if (!copies.online) {
+                      <span class="status-pill warning category hard-copies-count">{{ copies.text }}</span>
                     }
                   </td>
                   @if (canConfigureRequirements()) {
@@ -1144,7 +1142,7 @@
                         document{{ referenceCount(type) === 1 ? '' : 's' }}.
                       }
                       @if (canConfigureRequirements()) {
-                        Select "Reset to Default" then "Save Checklist" to publish it.
+                        Select "Reset to Default" then "{{ saveChecklistLabel() }}" to publish it.
                       }
                     } @else {
                       No documents are required for this permit type.
@@ -1155,6 +1153,27 @@
             </tbody>
           </table>
         </div>
+
+        <!-- Reset and Save under the list they act on, named for it ("Save New Checklist"). -->
+        @if (canConfigureRequirements()) {
+          <div class="checklist-save-bar">
+            <button type="button" class="btn-outline" (click)="resetDocumentsToDefault()">
+              Reset to Default
+            </button>
+            <button
+              type="button"
+              class="btn-primary"
+              [class.dirty]="checklistDirty()"
+              [disabled]="savingChecklist()"
+              (click)="saveChecklist()"
+            >
+              @if (checklistDirty()) {
+                <span class="dirty-dot" aria-hidden="true">●</span>
+              }
+              {{ savingChecklist() ? 'Saving…' : saveChecklistLabel() }}
+            </button>
+          </div>
+        }
       </section>
 
       <section class="summary-card" aria-labelledby="fee-rules-title">
@@ -1165,7 +1184,7 @@
             <app-icon name="chevron-right" [size]="16" />
           </button>
         </div>
-        <p class="muted">Reference only — may not reflect the live fee schedule.</p>
+        <p class="muted">From the built-in fee list, for reference. The Fee schedule sets the amounts.</p>
         <div class="table-wrap">
           <table class="detail-table">
             <thead>
@@ -1180,9 +1199,13 @@
                 <tr>
                   <td>
                     {{ entry.rule.name }} <span class="muted">({{ entry.rule.code }})</span>
+                    <!-- The BFP collects the fire-code fee itself, as Permit Services tells citizens. -->
+                    @if (entry.rule.collectingOfficeId === 'bfp') {
+                      <span class="status-pill neutral category fee-collector">Collected by BFP</span>
+                    }
                   </td>
                   <td>
-                    <span class="status-pill" [class]="entry.applicability">{{
+                    <span class="status-pill category" [class]="entry.applicability">{{
                       applicabilityLabel(entry.applicability)
                     }}</span>
                   </td>
@@ -1196,6 +1219,10 @@
             </tbody>
           </table>
         </div>
+        <!-- One note for the column, not "Requires assessor input" on every row. -->
+        @if (anyFeeNeedsAssessor()) {
+          <p class="muted fee-column-note">— in Amount: the assessor sets it for each application.</p>
+        }
         <p class="release-note">{{ referenceFor(selectedPermitType()!).paymentRequirements }}</p>
       </section>
     </div>

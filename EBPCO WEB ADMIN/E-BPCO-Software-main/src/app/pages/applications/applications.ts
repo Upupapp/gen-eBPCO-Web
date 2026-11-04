@@ -1,3 +1,5 @@
+import { applicantLabel } from '../../core/domain/applicant-label';
+import { formatDateTime } from '../../core/format/date';
 import { Component, DestroyRef, EffectRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
@@ -96,8 +98,8 @@ interface DocumentRow {
   departmentName: string;
   /** The evaluation stage that checks it: only that stage accepts it. */
   stage: ChecklistStage;
-  /** Migration 071: "Online only, no hard copy" or "Hard copies: n", and the office's note when there is one. */
-  hardCopies: { text: string; note: string | null };
+  /** Migration 071: "Hard copies: n" and the office's note; `count` 0 (online only) prints no line. */
+  hardCopies: { count: number; text: string; note: string | null };
   /** `contentType` is only ever known for a real (`isReal`) document — the local demo store never recorded one, since no local-demo document has real bytes to describe. */
   doc: {
     id: string; fileName: string; status: DocumentStatus; remarks: string | null; uploadedAt: string; contentType?: string;
@@ -170,16 +172,6 @@ interface LifecyclePhase {
   state: 'done' | 'current' | 'upcoming';
 }
 
-// The server sends raw ISO timestamps (e.g. "2026-09-17T11:24:32.301Z"). The
-// Documents tab's "Uploaded" column rendered that directly, which reads like
-// a debug log rather than something written for an officer to read.
-function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  const when = new Date(iso);
-  if (Number.isNaN(when.getTime())) return iso;
-  return `${when.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' })} · `
-    + when.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' });
-}
 
 /**
  * A calendar date the server sends as `YYYY-MM-DD` (a document's issue or
@@ -606,14 +598,20 @@ export class Applications {
     // Teams (ebpco-api 062): name who HAS it, then the team. Listing the whole
     // team as "Assigned To" read as if every member had it, beside a card
     // saying it was unassigned.
-    if (r.team !== undefined) {
-      const team = r.officers.map((o) => (o.lead ? `${o.name} (lead)` : o.name)).join(', ');
-      const label = r.team ? teamName(r.team) : r.holder;
-      return r.assignee
-        ? `${r.assignee.name} — ${label} team: ${team}`
-        : `Unassigned — any of the ${label} team can take it: ${team}`;
-    }
+    // The team and its names are under the tile (`assignedTeam`), not in this line.
+    if (r.team !== undefined) return r.assignee ? r.assignee.name : 'Unassigned';
     return `${names} (${r.holder})`;
+  }
+
+  /** "Releasing team (3)" and its members, for the Assigned to tile's toggle; null when no team owns the step. */
+  protected assignedTeam(row: AppRow): { label: string; names: string } | null {
+    const r = row.responsibility;
+    if (!r || r.team === undefined || r.awaitingApplicant || r.holder === null || r.officers.length === 0) return null;
+    const label = r.team ? teamName(r.team) : r.holder;
+    return {
+      label: `${label} team (${r.officers.length})`,
+      names: r.officers.map((o) => (o.lead ? `${o.name} (lead)` : o.name)).join(', '),
+    };
   }
 
   /** Whether this officer may archive applications (the Records Officer, a super admin) — the server's own rule. */
@@ -1825,7 +1823,7 @@ export class Applications {
       'Application ID': row.id,
       Applicant: row.applicant,
       'Business ID': row.businessId,
-      'Business / Project': row.businessName,
+      'Applying as': applicantLabel(row),
       Location: row.location,
       Type: row.type,
       'Date Submitted': row.dateSubmitted,
@@ -2182,6 +2180,20 @@ export class Applications {
     () => this.documentRows().filter((r) => r.required && r.doc && r.doc.status !== 'Accepted').length,
   );
 
+  /** How many documents the checklist requires (the subtitle's "All n required documents accepted"). */
+  protected readonly requiredCount = computed(() => this.documentRows().filter((r) => r.required).length);
+
+  /** If-applicable documents with no file: a neutral "Not attached", never a red "Missing" (design review, 4 Nov 2026). */
+  protected readonly ifApplicableNotAttached = computed(
+    () => this.documentRows().filter((r) => !r.required && !r.doc).length,
+  );
+
+  /** The office that issues the open application's permit: a row says "Checked by …" only when another office checks it. */
+  protected readonly issuingOfficeName = computed(() => {
+    const row = this.selectedRow();
+    return row ? departmentName(requirementsFor(row.permitType).responsibleDepartmentId) : null;
+  });
+
   /** The requirements catalog's own source citations for the open application's permit type — surfaced so "reference data pending confirmation" is a visible, sourced fact in the UI, not just a code comment. */
   protected readonly requirementSources = computed(() => {
     const row = this.selectedRow();
@@ -2243,11 +2255,11 @@ export class Applications {
       'documents',
       (selected.length > 0 ? selected : all).map((r) => ({
         Document: r.label,
-        Required: r.required ? 'Required' : 'Optional',
+        Required: r.required ? 'Required' : 'If applicable',
         'Reviewing Department': r.departmentName,
         File: r.doc?.fileName ?? '—',
         'Uploaded Date': r.doc?.uploadedAt ?? '—',
-        Status: r.doc?.status ?? 'Missing',
+        Status: r.doc?.status ?? (r.required ? 'Missing' : 'Not attached'),
       })),
     );
     this.toast.success('Exported.');

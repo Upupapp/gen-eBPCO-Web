@@ -89,10 +89,10 @@ export function hardCopiesText(hardCopies: number): string {
   return hardCopies > 0 ? `Hard copies: ${hardCopies}` : 'Online only, no hard copy';
 }
 
-/** A document's hard-copies line and the office's note under it (shown whenever there is one, as on the Citizen Portal). */
-export function hardCopiesLine(document: RequirementDocument): { text: string; note: string | null } {
+/** A document's hard-copies line and the office's note under it; `count` 0 is online only, which screens no longer print on every row. */
+export function hardCopiesLine(document: RequirementDocument): { count: number; text: string; note: string | null } {
   const { hardCopies, hardCopyNote } = hardCopiesOf({ ...document, stage: stageOf(document) });
-  return { text: hardCopiesText(hardCopies), note: hardCopyNote };
+  return { count: hardCopies, text: hardCopiesText(hardCopies), note: hardCopyNote };
 }
 
 /**
@@ -605,14 +605,14 @@ const BUILDING_PERMIT_NEW_CONSTRUCTION_DOCS: RequirementDocument[] = [
     'Structural Design and Analysis',
     false,
     'obo',
-    'Only if applicable: for structures that need structural computations, as the Office of the Building Official advises.',
+    'For structures that need structural computations, as the Office of the Building Official advises.',
   ),
   doc(
     'bpnc-soil-analysis',
     'Soil Analysis / Plate Load Test / Seismic Analysis',
     false,
     'obo',
-    'Only if applicable: when the structural design or the Building Official calls for it.',
+    'When the structural design or the Building Official calls for it.',
   ),
   doc(
     'bpnc-professional-licenses',
@@ -621,7 +621,7 @@ const BUILDING_PERMIT_NEW_CONSTRUCTION_DOCS: RequirementDocument[] = [
     'obo',
   ),
   doc('bpnc-valid-id', 'Valid ID of Applicant and Owner of Lot', true, 'obo'),
-  doc('bpnc-zoning-locational', 'Zoning / Locational Clearance', true, 'zoning', 'Issued by MPDC.'),
+  doc('bpnc-zoning-locational', 'Zoning / Locational Clearance', true, 'zoning', 'Issued by the MPDO.'),
   doc('bpnc-fire-safety-clearance', 'Fire Safety Evaluation Clearance', true, 'bfp', 'Issued by BFP.'),
   doc(
     'bpnc-construction-safety-health',
@@ -671,7 +671,7 @@ const BUILDING_PERMIT_AMENDMENT_DOCS: RequirementDocument[] = [
     'Structural Analysis for the added load (signed and sealed)',
     false,
     'obo',
-    'Only if applicable: when the added load needs structural computations, as the Office of the Building Official advises.',
+    'When the added load needs structural computations, as the Office of the Building Official advises.',
   ),
   doc('addition-bom', 'Bill of Materials and Specifications', true, 'obo'),
   doc('addition-prc', 'PRC License and PTR of Engineer/Architect of Record', true, 'obo'),

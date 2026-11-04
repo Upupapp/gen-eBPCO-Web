@@ -49,9 +49,10 @@
     <div class="table-toolbar">
       <div class="search-input">
         <app-icon name="search" [size]="16" />
-        <input aria-label="Search by reference, applicant, business or location"
+        <input aria-label="Filter this list by reference, applicant, business or location"
           type="text"
-          placeholder="Search by reference, applicant, business or location"
+          placeholder="Filter this list"
+          title="Filter by reference, applicant, business or location"
           [(ngModel)]="searchTerm"
           (ngModelChange)="onSearchChange()"
         />
@@ -250,8 +251,9 @@
                   }
                   <span class="cell-sub" [title]="officerNames(row)">
                     {{ row.officer }}
+                    <!-- "Unassigned · <holder>" already names the holder (assignedToLabel). -->
                     @if (row.responsibility; as r) {
-                      @if (!r.awaitingApplicant && r.holder && r.officers.length > 0) {
+                      @if (!r.awaitingApplicant && r.holder && r.officers.length > 0 && !row.officer.startsWith('Unassigned')) {
                         · {{ r.holder }}
                       }
                     }
@@ -347,7 +349,8 @@
       } @else {
         <span class="status-pill" [class]="pillClass(detail.row)">{{ pillLabel(detail.row) }}</span>
       }
-      <span class="mode-pill" [class.is-edit]="editing()">{{ editing() ? 'Editing' : 'View only' }}</span>
+      <!-- The house chip (the uppercase pill was a one-off): "View only" neutral, "Editing" info. -->
+      <span class="status-pill category" [class.neutral]="!editing()" [class.info]="editing()">{{ editing() ? 'Editing' : 'View only' }}</span>
     </div>
     <div class="header-actions">
       @if (editing()) {
@@ -443,20 +446,14 @@
     </div>
   </div>
 
+  <!-- "View only" in the header says what the banner said; only a reason the officer cannot act stays. -->
   @if (!editing()) {
-    <div class="mode-note" role="note">
-      <app-icon name="eye" [size]="16" />
-      <span>
-        You are viewing this application.
-        @if (canWork() && work().canWork) {
-          Choose <strong>Edit</strong> to decide on it, review its documents, assess its fees or add a note.
-        } @else if (canWork() && work().reason) {
-          {{ work().reason }}
-        } @else {
-          Your position can read it but not change it.
-        }
-      </span>
-    </div>
+    @if (canWork() && !work().canWork && work().reason) {
+      <div class="mode-note" role="note">
+        <app-icon name="info" [size]="16" />
+        <span>{{ work().reason }}</span>
+      </div>
+    }
   } @else if (assignedToMe()) {
     <div class="mode-note is-mine" role="note">
       <app-icon name="user-check" [size]="16" />
@@ -575,7 +572,7 @@
           <!-- A residential application has no business: "Applying as" above says so. -->
           @if (detail.row.applyingAs !== 'residential') {
             <div>
-              <dt>Business / project</dt>
+              <dt>Business name</dt>
               <dd>{{ detail.businessLabel }}</dd>
             </div>
           }
@@ -594,7 +591,12 @@
           <!-- Migration 070: picked up at the office, or delivered by courier. -->
           <div>
             <dt>Receive by</dt>
-            <dd id="application-receive-by">{{ receiveByText() }}</dd>
+            <!-- The same chip as the Release queue: violet for a courier delivery, neutral for pick up. -->
+            <dd id="application-receive-by">
+              <span class="status-pill category" [class.violet]="selectedReceiveBy() === 'delivery'" [class.neutral]="selectedReceiveBy() !== 'delivery'"
+                ><app-icon [name]="selectedReceiveBy() === 'delivery' ? 'truck' : 'building'" [size]="14" />{{ receiveByText() }}</span
+              >
+            </dd>
           </div>
           <div>
             <dt>Email</dt>
@@ -702,9 +704,10 @@
           @case ('timeline') {
             <div class="phase-head">
               <h2>Progress</h2>
-              <span class="status-pill" [class]="statusSlug(offSequenceStatus() ?? detail.row.lifecycleStatus)">
-                Now: {{ offSequenceStatus() ?? detail.row.lifecycleStatus }}
-              </span>
+              <!-- The header's chip already says the status; "Now:" only for a status off the five steps. -->
+              @if (offSequenceStatus(); as off) {
+                <span class="status-pill" [class]="statusSlug(off)">Now: {{ off }}</span>
+              }
             </div>
             <ol class="phase-stepper" aria-label="Application progress">
               @for (phase of lifecyclePhases(); track phase.label; let i = $index) {
@@ -725,8 +728,11 @@
               }
             </ol>
             <!-- Every one of the fifteen steps, one click away. -->
-            <details class="all-steps">
-              <summary>All {{ lifecycleStepper().length }} steps</summary>
+            <details class="all-steps house-details">
+              <summary>
+                <app-icon name="chevron-right" [size]="16" class="house-details-chevron" />
+                All {{ lifecycleStepper().length }} steps
+              </summary>
               <ol class="lifecycle-stepper">
                 @for (step of lifecycleStepper(); track step.status; let i = $index) {
                   <li
@@ -762,6 +768,16 @@
                     <span class="mine-badge">You</span>
                   }
                 </strong>
+                <!-- The team's names one click away, not seven lines beside tiles that hold "0 days". -->
+                @if (assignedTeam(detail.row); as team) {
+                  <details class="house-details team-names">
+                    <summary>
+                      <app-icon name="chevron-right" [size]="16" class="house-details-chevron" />
+                      {{ team.label }}
+                    </summary>
+                    <p>{{ team.names }}</p>
+                  </details>
+                }
               </div>
               <div class="quick-tile">
                 <span>Next step</span>
@@ -840,11 +856,11 @@
           @case ('documents') {
             <div class="card-head">
               <div>
-                <h2>Required Documents</h2>
+                <h2>Documents</h2>
                 <p class="muted-sub">
                   Checklist for {{ detail.row.permitType }}
                   @if (missingRequiredCount() > 0) {
-                    —
+                    ·
                     <strong class="missing-count"
                       >{{ missingRequiredCount() }} required document{{
                         missingRequiredCount() === 1 ? '' : 's'
@@ -852,12 +868,15 @@
                       still missing</strong
                     >
                   } @else if (requiredAwaitingReview() > 0) {
-                    — every required document is uploaded;
+                    · Every required document is uploaded;
                     <strong class="missing-count"
                       >{{ requiredAwaitingReview() }} not accepted yet</strong
                     >. Each evaluation stage accepts the documents it checks before it can pass.
                   } @else {
-                    — every required document is accepted
+                    · All {{ requiredCount() }} required document{{ requiredCount() === 1 ? '' : 's' }} accepted
+                  }
+                  @if (ifApplicableNotAttached() > 0) {
+                    · {{ ifApplicableNotAttached() }} if-applicable not attached
                   }
                 </p>
               </div>
@@ -907,8 +926,9 @@
               </div>
             </div>
 
-            <details class="requirement-sources">
+            <details class="requirement-sources house-details">
               <summary>
+                <app-icon name="chevron-right" [size]="16" class="house-details-chevron" />
                 Requirement sources &amp; verification status ({{ requirementSources().length }})
               </summary>
               <ul>
@@ -964,9 +984,8 @@
                       />
                     </th>
                     <th>Document</th>
-                    <th>Required</th>
                     <th>Status</th>
-                    <th></th>
+                    <th><span class="sr-only">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -983,20 +1002,28 @@
                       </td>
                       <td>
                         <div class="doc-cell">
-                          <span class="doc-icon"><app-icon name="file-check" [size]="18" /></span>
+                          <!-- A file gets the file-check; no file, a plain grey outline. -->
+                          <span class="doc-icon" [class.empty]="!r.doc"><app-icon [name]="r.doc ? 'file-check' : 'file'" [size]="18" /></span>
                           <div>
-                            <div class="doc-name">{{ r.label }}</div>
-                            <div class="doc-file">{{ r.doc?.fileName ?? 'No file attached' }}</div>
-                            @if (r.doc?.uploadedAt) {
-                              <div class="doc-department">Uploaded {{ formatDateTime(r.doc?.uploadedAt) }}</div>
-                            }
-                            @if (r.departmentName) {
+                            <!-- The Required / If applicable chip sits after the name: its own column hid Status at 1280px. -->
+                            <div class="doc-name">
+                              {{ r.label }}
+                              <span class="badge-req" [class.optional-badge]="!r.required">{{
+                                r.required ? 'Required' : 'If applicable'
+                              }}</span>
+                            </div>
+                            <div class="doc-file">
+                              {{ r.doc?.fileName ?? 'No file attached' }}@if (r.doc?.uploadedAt) {<span class="doc-uploaded"> · Uploaded {{ formatDateTime(r.doc?.uploadedAt) }}</span>}
+                            </div>
+                            @if (r.departmentName && r.departmentName !== issuingOfficeName()) {
                               <div class="doc-department">Checked by {{ r.departmentName }}</div>
                             }
-                            <!-- Migration 071: whether the citizen also brings paper copies, as the checklist asked. -->
-                            <div class="doc-hard-copies" data-testid="doc-hard-copies">{{ r.hardCopies.text }}</div>
-                            @if (r.hardCopies.note) {
-                              <div class="doc-hard-copies doc-hard-copies-note">{{ r.hardCopies.note }}</div>
+                            <!-- Migration 071: paper copies, only when the checklist asks for any. -->
+                            @if (r.hardCopies.count > 0) {
+                              <div class="doc-hard-copies" data-testid="doc-hard-copies">{{ r.hardCopies.text }}</div>
+                              @if (r.hardCopies.note) {
+                                <div class="doc-hard-copies doc-hard-copies-note">{{ r.hardCopies.note }}</div>
+                              }
                             }
                             @if (r.doc?.issuingOffice || r.doc?.issuedOn || r.doc?.expiresOn) {
                               <div class="doc-provenance">
@@ -1018,16 +1045,14 @@
                         </div>
                       </td>
                       <td>
-                        <span class="badge-req" [class.optional-badge]="!r.required">{{
-                          r.required ? 'Required' : 'If applicable'
-                        }}</span>
-                      </td>
-                      <td>
-                        <span
-                          class="status-pill"
-                          [class]="(r.doc?.status ?? 'Missing').toLowerCase().replace(' ', '-')"
-                          >{{ r.doc?.status ?? 'Missing' }}</span
-                        >
+                        <!-- Red "Missing" only for a REQUIRED document with no file; an if-applicable one reads "Not attached", neutral. -->
+                        @if (r.doc) {
+                          <span class="status-pill" [class]="r.doc.status.toLowerCase().replace(' ', '-')">{{ r.doc.status }}</span>
+                        } @else if (r.required) {
+                          <span class="status-pill missing">Missing</span>
+                        } @else {
+                          <span class="status-pill neutral">Not attached</span>
+                        }
                       </td>
                       <td>
                         <div class="doc-actions">
@@ -1334,7 +1359,8 @@
       } @else {
         <span class="status-pill" [class]="pillClass(detail.row)">{{ pillLabel(detail.row) }}</span>
       }
-      <span class="mode-pill" [class.is-edit]="editing()">{{ editing() ? 'Editing' : 'View only' }}</span>
+      <!-- The house chip (the uppercase pill was a one-off): "View only" neutral, "Editing" info. -->
+      <span class="status-pill category" [class.neutral]="!editing()" [class.info]="editing()">{{ editing() ? 'Editing' : 'View only' }}</span>
     </div>
     <div class="header-actions">
       <button type="button" class="btn-outline" (click)="exportDetail()">
@@ -1455,7 +1481,7 @@
             <input id="date-submitted" type="text" disabled [value]="detail.meta.dateSubmitted" />
             <label for="permit-type">Permit type</label>
             <input id="permit-type" type="text" disabled [value]="detail.meta.permitType ?? 'Not on file'" />
-            <label for="transaction-type">Transaction type</label>
+            <label for="transaction-type">Application type</label>
             <input id="transaction-type" type="text" disabled [value]="detail.meta.applicationAction" />
             @if (detail.meta.applicationAction !== 'New' && detail.meta.renewsPermitNumber) {
               <label for="renews-permit">Renews permit</label>

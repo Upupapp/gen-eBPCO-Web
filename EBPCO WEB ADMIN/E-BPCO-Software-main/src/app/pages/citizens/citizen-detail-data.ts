@@ -144,7 +144,7 @@ export function accountVerificationPillClass(status: AccountVerificationStatus |
 /** What the citizen chose at sign-up. Only a starting point; it restricts nothing they can file. */
 export function registeredAsLabel(value: RegisteredAs | null | undefined): string {
   switch (value) {
-    case 'residential': return 'Residential / Private Individual';
+    case 'residential': return 'Private individual';
     case 'business': return 'Business';
     case 'both': return 'Both (Residential and Business)';
     default: return '—';

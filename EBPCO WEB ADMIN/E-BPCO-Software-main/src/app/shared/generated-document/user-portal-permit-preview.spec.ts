@@ -73,7 +73,8 @@ describe('UserPortalPermitPreview — the verification QR link', () => {
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     if (text.includes('/verify/')) {
-      expect(text).toContain('https://portal.castillasorsogon.gov.ph/verify/');
+      // The caption prints the address without its scheme, the number on its own line.
+      expect(text).toContain('Scan to verify at portal.castillasorsogon.gov.ph/verify/');
       expect(text).not.toContain(window.location.origin);
     }
   }, MOUNT_BUDGET);
@@ -129,5 +130,91 @@ describe('UserPortalPermitPreview — a real, backend-generated permit', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('FP-2026-000001');
     expect(text).not.toContain('Not yet assigned');
+  }, MOUNT_BUDGET);
+});
+
+/**
+ * The one field map (design review, 4 Nov 2026): the office's copy and the
+ * citizen's printed about six fields differently. A spec cannot render the
+ * Citizen Portal's page from here, so this list is COPIED from that page
+ * (ebpco-user-portal permit-document.page.ts) and each repo checks its own
+ * renderer against it. Change both copies together.
+ */
+const PERMIT_LABELS = {
+  sections: ['Owner / Applicant', 'Property', 'Project', 'Assessment / Payment', 'Conditions', 'Approval'],
+  fields: [
+    'Owner / Permittee name', 'Business name', 'Contact number', 'Address',
+    'Location',
+    'Application type', 'Date applied', 'Use or character of occupancy', 'Scope',
+  ],
+  feeColumns: ['Fee', 'Amount'],
+  totals: ['Total amount due', 'Balance'],
+};
+
+describe('UserPortalPermitPreview — the same field map as the citizen\'s copy', () => {
+  const MOUNT_BUDGET = 20_000;
+
+  async function render(applyingAs: 'residential' | 'business') {
+    const detail: ApplicationDetailResult = {
+      kind: 'ok',
+      detail: {
+        summary: { applyingAs, location: '10 Rizal Street, Bonga, Castilla, Sorsogon' } as never,
+        form: { occupancyGroup: 'A' },
+        payments: [],
+        orderOfPayment: {
+          id: 'op-1', number: 'OP-2026-000004', totalCentavos: 682000, filingCentavos: 100000,
+          processingCentavos: 82000, architecturalCentavos: 0, structuralCentavos: 500000,
+          electricalCentavos: 0, othersCentavos: 0, feeScheduleVersion: '2026.1',
+          assessedAt: '2026-11-04T07:00:00.000Z', dueDate: null,
+        },
+        applicantEmail: 'citizen@example.com',
+        applicantMobile: '09170000101',
+        applicantAddress: { street: '10 Rizal Street', barangay: 'Bonga', city: 'Castilla', province: 'Sorsogon', postalCode: null },
+        business: applyingAs === 'business' ? {
+          id: 'b-1', name: 'Villanueva Hardware', category: 'Retail', street: 'Rizal St', barangay: 'Poblacion',
+          city: 'Castilla', province: 'Sorsogon', registrationNumber: 'DTI-1', dateRegistered: '2026-01-01', status: 'Active',
+        } : null,
+        permit: { permitNumber: 'FP-2026-000001', issuedDate: '2026-11-04', scope: 'Perimeter fence', conditions: [] },
+        timeline: [],
+        documents: [],
+        evaluations: [],
+      },
+    } as ApplicationDetailResult;
+    TestBed.configureTestingModule({
+      imports: [Host],
+      providers: [
+        { provide: USER_PORTAL_BASE_URL, useValue: 'https://citizen.castilla-ebpco.online' },
+        { provide: StaffApplicationsApi, useValue: { detail: () => Promise.resolve(detail) } },
+      ],
+    });
+    const store = TestBed.inject(ApplicationStore);
+    const fixture = TestBed.createComponent(Host);
+    fixture.componentInstance.id = store.applications()[0].id;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const texts = (selector: string) => [...el.querySelectorAll(selector)].map((n) => (n.textContent ?? '').trim());
+    return { el, texts };
+  }
+
+  it('prints exactly the citizen copy\'s sections, rows, fee columns and totals', async () => {
+    const { texts } = await render('business');
+    expect(texts('.doc-generated-section > h2')).toEqual(PERMIT_LABELS.sections);
+    expect(texts('.doc-generated-fields dt')).toEqual(PERMIT_LABELS.fields);
+    expect(texts('.doc-generated-table thead th')).toEqual(PERMIT_LABELS.feeColumns);
+    expect(texts('.doc-generated-table tfoot td:first-child')).toEqual(PERMIT_LABELS.totals);
+  }, MOUNT_BUDGET);
+
+  it('names no business for a private individual, and never the fee schedule version as an authority', async () => {
+    const { el, texts } = await render('residential');
+    expect(texts('.doc-generated-fields dt')).toEqual(PERMIT_LABELS.fields.filter((f) => f !== 'Business name'));
+    const text = el.textContent ?? '';
+    expect(text).not.toContain('2026.1');
+    expect(text).not.toContain('Pending authorized signature');
+    expect(text).toContain('Signed copy available at the release desk');
+    expect(text).toContain('Scan to verify at citizen.castilla-ebpco.online/verify/');
+    // The amounts line up on the right.
+    expect(el.querySelectorAll('.doc-generated-table td.num').length).toBeGreaterThan(0);
   }, MOUNT_BUDGET);
 });

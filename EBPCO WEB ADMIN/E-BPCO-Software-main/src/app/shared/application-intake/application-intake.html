@@ -303,9 +303,9 @@
                   [disabled]="!!draftId() || !!kindClosedReason('residential')"
                 />
                 <span class="choice-text">
-                  <strong>Residential / Private Individual</strong>
+                  <strong>Private individual</strong>
                   <small>{{
-                    kindClosedReason('residential') ?? 'For the applicant’s own home or private property. No business needed.'
+                    kindClosedReason('residential') ?? 'For the applicant’s own or their family’s property. No business needed.'
                   }}</small>
                 </span>
               </label>
@@ -332,7 +332,7 @@
               </label>
             </div>
             @if (showStepErrors() && !applyingAs) {
-              <span class="field-error">Choose Residential / Private Individual or Business.</span>
+              <span class="field-error">Choose Private individual or Business.</span>
             } @else if (chosenKindClosed(); as closed) {
               <span class="field-error">{{ closed }}</span>
             } @else if (draftId()) {
@@ -567,7 +567,7 @@
                 name="occupancyGroup"
                 (ngModelChange)="onOccupancyChange()"
               >
-                <option value="" disabled>Select the use</option>
+                <option value="" disabled>Select the building's use</option>
                 @for (option of occupancyOptions; track option.value) {
                   <option [value]="option.value">{{ option.label }}</option>
                 }
@@ -594,7 +594,7 @@
                   [(ngModel)]="occupancy.other"
                   name="occupancyOther"
                   (ngModelChange)="onOccupancyChange()"
-                  placeholder="e.g. Chapel, Telecommunications tower"
+                  placeholder="e.g. Chapel, water refilling station"
                 />
                 @if (occupancyServerError(); as serverError) {
                   <span class="field-error">{{ serverError }}</span>
@@ -606,7 +606,7 @@
           }
           <label class="field">
             <span class="field-label"
-              >Transaction type&nbsp;<span class="field-label-required" aria-hidden="true"
+              >Application type&nbsp;<span class="field-label-required" aria-hidden="true"
                 >*</span
               ></span
             >
@@ -1016,7 +1016,7 @@
                 </div>
               }
               <div>
-                <dt>Transaction</dt>
+                <dt>Application type</dt>
                 <dd>{{ applicationInfo.applicationAction }}</dd>
               </div>
               @if (needsRelatedPermit() && applicationInfo.relatedPermitNumber.trim()) {
@@ -1103,30 +1103,31 @@
       }
     </div>
 
-    @if (canSaveAsDraft()) {
-      <div class="intake-draft-row">
-        <button
-          type="button"
-          class="modal-btn neutral"
-          [disabled]="submitting() || savingDraft()"
-          (click)="saveAsDraft()"
-        >
-          {{ savingDraft() ? 'Saving…' : 'Save as Draft' }}
-        </button>
-        @switch (draftSaveStatus()) {
-          @case ('saved') { <span class="field-hint">Saved{{ draftReference() ? ' as ' + draftReference() : '' }}.</span> }
-          @case ('error') { <span class="field-error">Could not save. Try again.</span> }
-        }
-        @if (draftId()) {
-          <span class="field-hint">
-            Applicant{{ isResidential() ? ' and “Applying As”' : ', Business and “Applying As”' }} were saved
-            when this draft was created. To correct them, use the Citizens or Businesses module once it is filed.
-          </span>
-        }
-      </div>
+    @if (canSaveAsDraft() && draftId()) {
+      <p class="field-hint intake-draft-note">
+        Applicant{{ isResidential() ? ' and “Applying As”' : ', Business and “Applying As”' }} were saved
+        when this draft was created. To correct them, use the Citizens or Businesses module once it is filed.
+      </p>
     }
 
+    <!-- Save as Draft with the dialog's other actions, at the left; Back and Next stay on the right. -->
     <div class="modal-actions intake-actions">
+      @if (canSaveAsDraft()) {
+        <div class="intake-draft">
+          <button
+            type="button"
+            class="modal-btn neutral"
+            [disabled]="submitting() || savingDraft()"
+            (click)="saveAsDraft()"
+          >
+            {{ savingDraft() ? 'Saving…' : 'Save as Draft' }}
+          </button>
+          @switch (draftSaveStatus()) {
+            @case ('saved') { <span class="field-hint" role="status">Saved{{ draftReference() ? ' as ' + draftReference() : '' }}.</span> }
+            @case ('error') { <span class="field-error" role="alert">Could not save. Try again.</span> }
+          }
+        </div>
+      }
       @if (stepIndex() > 0) {
         <button type="button" class="modal-btn neutral" [disabled]="submitting()" (click)="back()">Back</button>
       } @else {

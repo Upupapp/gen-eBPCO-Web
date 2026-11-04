@@ -234,15 +234,8 @@
         </thead>
         <tbody>
           @for (app of pagedListApps(); track app.id) {
-            <tr
-              class="row-clickable"
-              tabindex="0"
-              role="button"
-              [attr.aria-label]="'View application ' + app.id + ' for ' + app.applicant"
-              (click)="select(app)"
-              (keydown.enter)="select(app)"
-              (keydown.space)="$event.preventDefault(); select(app)"
-            >
+            <!-- Rows with buttons inside are not buttons themselves (nested controls): the click is for the mouse, the row's own button for the keyboard. -->
+            <tr class="row-clickable" (click)="select(app)">
               <td>
                 <div class="list-identity">
                   <span class="list-identity-name">{{ app.applicant }}</span>

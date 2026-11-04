@@ -58,18 +58,21 @@
 .doc-generated-numberblock .num-value { font-size: 12pt; font-weight: 700; letter-spacing: 0.02em; }
 .doc-generated-numberblock .num-dates { display: flex; gap: 20px; font-size: 8.5pt; color: #5a5a5a; }
 
-.doc-generated-signature { width: 260px; margin: 24px auto 0; text-align: center; }
-.doc-generated-signature .sig-pending { height: 48px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; font-style: italic; font-size: 8.5pt; color: #8a8a8a; }
+// 320px: the issuing office's full name wraps without leaving one word alone on a line.
+.doc-generated-signature { width: 320px; margin: 24px auto 0; text-align: center; }
+.doc-generated-signature .sig-pending { height: 48px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; font-size: 8.5pt; color: #6b7080; }
 .doc-generated-signature .sig-line { border-top: 1px solid #000; margin-top: 3px; }
 .doc-generated-signature .sig-name { font-weight: 700; font-size: 9.5pt; margin-top: 5px; }
 .doc-generated-signature .sig-position { font-family: Arial, Helvetica, sans-serif; font-size: 8pt; color: #5a5a5a; }
 
 .doc-generated-qr { display: flex; flex-direction: column; align-items: center; gap: 5px; margin: 16px 0 8px; }
 .doc-generated-qr svg { width: 78px; height: 78px; border: 1px solid #333; }
-.doc-generated-qr .qr-caption { font-family: Arial, Helvetica, sans-serif; font-size: 7pt; color: #5a5a5a; text-align: center; margin: 0; max-width: 220px; word-break: break-all; }
-.doc-generated-qr .qr-unavailable { font-style: italic; color: #8a8a8a; max-width: 200px; }
+// The address, then the permit number whole on its own line: break-all split it mid-number.
+.doc-generated-qr .qr-caption { font-family: Arial, Helvetica, sans-serif; font-size: 7pt; color: #5a5a5a; text-align: center; margin: 0; max-width: 260px; overflow-wrap: anywhere; }
+.doc-generated-qr .qr-number { white-space: nowrap; font-weight: 700; }
+.doc-generated-qr .qr-unavailable { color: #6b7080; max-width: 200px; }
 
-.doc-generated-footer { margin-top: 24px; padding-top: 8px; border-top: 1px solid #333; font-family: Arial, Helvetica, sans-serif; font-size: 7.5pt; color: #8a8a8a; text-align: center; }
+.doc-generated-footer { margin-top: 24px; padding-top: 8px; border-top: 1px solid #333; font-family: Arial, Helvetica, sans-serif; font-size: 7.5pt; color: #6b7080; text-align: center; }
 .doc-generated-footer p { margin: 2px 0; }
 
 .doc-generated-watermark {
@@ -96,3 +99,16 @@
   line-height: 1.1;
   padding: 0 10%;
 }
+
+// Same reflow as the Citizen Portal's copy under 840px (the base rules are in
+// _generated-document.scss); print keeps A4.
+@media screen and (max-width: 840px) {
+  .doc-generated-numberblock .num-dates { flex-wrap: wrap; gap: 4px 16px; }
+  .doc-generated-signature { width: auto; max-width: 320px; }
+}
+
+// "No conditions were recorded by the office.": body ink, upright (the pale italic read as greyed out).
+.doc-generated-empty { margin: 0; color: #454a58; }
+
+// "Approval" centred over the signature line, as on the Citizen Portal's copy (an inline left-align pushed it off-centre).
+.doc-generated-signature h2 { border: none; text-align: center; }

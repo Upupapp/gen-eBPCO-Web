@@ -1,5 +1,7 @@
 @if (row(); as a) {
   @if (config(); as cfg) {
+    <!-- The field map is the Citizen Portal's own (permit-document.page.ts): same rows, same words, same order. -->
+    <div class="doc-scroll">
     <article class="doc-generated-page">
       @if (watermarkText()) {
         <div class="doc-generated-watermark" aria-hidden="true">{{ watermarkText() }}</div>
@@ -26,15 +28,15 @@
 
       <div class="doc-generated-numberblock">
         <div class="num-main">
-          <span class="num-label">Permit No.</span>
+          <span class="num-label">{{ L.permitNo }}</span>
           <span class="num-value" [class.doc-generated-placeholder]="!permit()">
             {{ permit()?.permitNumber ?? 'Not yet assigned' }}
           </span>
         </div>
         <div class="num-dates">
-          <span>Application No.: <strong>{{ a.referenceNumber ?? a.id }}</strong></span>
-          <span>Date Issued: <strong>{{ formatDocDate(permit()?.issuedDate) }}</strong></span>
-          <span>Valid until: <strong data-testid="permit-valid-until">{{ permit() ? validUntil(a.permitType, permit()!.expiryDate) : 'Not yet assigned' }}</strong></span>
+          <span>{{ L.applicationNo }}: <strong>{{ documentRef() }}</strong></span>
+          <span>{{ L.dateIssued }}: <strong>{{ formatDocDate(permit()?.issuedDate) }}</strong></span>
+          <span>{{ L.validUntil }}: <strong data-testid="permit-valid-until">{{ permit() ? validUntil(a.permitType, permit()!.expiryDate) : 'Not yet assigned' }}</strong></span>
         </div>
       </div>
 
@@ -42,19 +44,22 @@
         <h2>Owner / Applicant</h2>
         <dl class="doc-generated-fields">
           <div>
-            <dt>Owner / Permittee Name</dt>
+            <dt>{{ L.ownerName }}</dt>
             <dd>{{ a.applicant || 'Not on file' }}</dd>
           </div>
+          <!-- Only a business application names a business: the occupancy below is the one statement of use. -->
+          @if (businessName(); as name) {
+            <div>
+              <dt>{{ L.businessName }}</dt>
+              <dd data-testid="permit-business-name">{{ name }}</dd>
+            </div>
+          }
           <div>
-            <dt>Business / Project</dt>
-            <dd>{{ a.businessName || 'Not provided' }}</dd>
-          </div>
-          <div>
-            <dt>Contact Number</dt>
+            <dt>{{ L.contactNumber }}</dt>
             <dd>{{ contactMobile() ?? 'Not on file' }}</dd>
           </div>
-          <div>
-            <dt>Address</dt>
+          <div style="grid-column: 1 / -1;">
+            <dt>{{ L.address }}</dt>
             <dd>{{ ownerAddress() ?? 'Not on file' }}</dd>
           </div>
         </dl>
@@ -62,7 +67,7 @@
 
       <section class="doc-generated-section">
         <h2>Property</h2>
-        <!-- The application's own address first; the business's only when it gave none (property-address.ts). -->
+        <!-- The application's own site address, printed once (property-address.ts). -->
         <dl class="doc-generated-fields" data-testid="permit-property">
           @for (field of propertyFields(); track field.label) {
             <div [style.grid-column]="field.wide ? '1 / -1' : null">
@@ -77,22 +82,22 @@
         <h2>Project</h2>
         <dl class="doc-generated-fields">
           <div>
-            <dt>Transaction</dt>
+            <dt>{{ L.applicationType }}</dt>
             <dd>{{ a.applicationAction }}</dd>
           </div>
           <div>
-            <dt>Date Applied</dt>
-            <dd>{{ a.dateSubmitted || 'Pending' }}</dd>
+            <dt>{{ L.dateApplied }}</dt>
+            <dd>{{ formatDocDate(a.dateSubmitted, 'Pending') }}</dd>
           </div>
           @if (occupancy(); as occupancyLabel) {
             <div style="grid-column: 1 / -1;">
-              <dt>Use or character of occupancy</dt>
+              <dt>{{ L.occupancy }}</dt>
               <dd data-testid="permit-occupancy">{{ occupancyLabel }}</dd>
             </div>
           }
           @if (permitScope(); as sc) {
             <div style="grid-column: 1 / -1;">
-              <dt>Scope</dt>
+              <dt>{{ L.scope }}</dt>
               <dd>{{ sc }}</dd>
             </div>
           }
@@ -102,36 +107,49 @@
       <section class="doc-generated-section">
         <h2>Assessment / Payment</h2>
         @if (assessment(); as asmt) {
-          <table class="doc-generated-table">
-            <thead>
-              <tr><th>Fee</th><th>Authority</th><th>Amount</th></tr>
-            </thead>
-            <tbody>
-              @for (line of asmt.lineItems; track line.code) {
+          <div class="doc-scroll">
+            <table class="doc-generated-table">
+              <thead>
                 <tr>
-                  <td>{{ line.name }}</td>
-                  <td>{{ line.legalBasisTitle || line.authority }}</td>
-                  <td>{{ formatPHP(line.amountCentavos) }}</td>
+                  <th>{{ L.fee }}</th>
+                  <!-- A legal basis when one is recorded; never the fee schedule's version number. -->
+                  @if (asmt.showAuthority) {
+                    <th>Authority</th>
+                  }
+                  <th class="num">{{ L.amount }}</th>
                 </tr>
-              }
-              <tr>
-                <td colspan="2"><strong>Total Amount Due</strong></td>
-                <td><strong>{{ formatPHP(asmt.totalCentavos) }}</strong></td>
-              </tr>
-              <tr>
-                <td colspan="2">Outstanding Balance</td>
-                <td>{{ formatPHP(asmt.balanceCentavos) }}</td>
-              </tr>
-            </tbody>
-          </table>
-          <p class="doc-generated-note">Order of Payment No.: {{ asmt.opsNumber ?? ('Not yet issued (' + asmt.status + ')') }}</p>
+              </thead>
+              <tbody>
+                @for (line of asmt.lineItems; track line.code) {
+                  <tr>
+                    <td>{{ line.name }}</td>
+                    @if (asmt.showAuthority) {
+                      <td>{{ line.legalBasisTitle }}</td>
+                    }
+                    <td class="num">{{ formatPHP(line.amountCentavos) }}</td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td [attr.colspan]="asmt.showAuthority ? 2 : 1">{{ L.totalAmountDue }}</td>
+                  <td class="num">{{ formatPHP(asmt.totalCentavos) }}</td>
+                </tr>
+                <tr>
+                  <td [attr.colspan]="asmt.showAuthority ? 2 : 1">{{ L.balance }}</td>
+                  <td class="num">{{ formatPHP(asmt.balanceCentavos) }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <p class="doc-generated-note">{{ L.orderOfPaymentNo }}: {{ asmt.opsNumber ?? ('Not yet issued (' + asmt.status + ')') }}</p>
         } @else {
           <p class="doc-generated-note doc-generated-placeholder">No assessment has been issued yet for this application.</p>
         }
       </section>
 
       <section class="doc-generated-section">
-        <h2>Conditions / Remarks</h2>
+        <h2>Conditions</h2>
         @if (permitConditions(); as conditions) {
           @if (conditions.length > 0) {
             <ol class="doc-generated-conditions">
@@ -140,16 +158,17 @@
               }
             </ol>
           } @else {
-            <p>No conditions were recorded by the office.</p>
+            <p class="doc-generated-empty">{{ noConditions }}</p>
           }
         } @else {
-          <p>No permit has been generated yet.</p>
+          <p class="doc-generated-empty">{{ permit() ? noConditions : 'No permit has been generated yet.' }}</p>
         }
       </section>
 
       <section class="doc-generated-section doc-generated-signature">
-        <h2 style="text-align:left; border:none;">Approval</h2>
-        <div class="sig-pending">Pending Authorized Signature</div>
+        <h2>Approval</h2>
+        <!-- An issued permit is signed on paper at the release desk; it never reads "Pending" (design review, 4 Nov 2026). -->
+        <div class="sig-pending">{{ permit() ? 'Signed copy available at the release desk' : 'Pending authorized signature' }}</div>
         <div class="sig-line"></div>
         <!-- An issued permit from before migration 064 may name neither: a neutral "Not recorded", never "Pending". -->
         <div class="sig-name">{{ permit()?.approvingOfficial ?? (permit() ? notRecorded : 'Pending') }}</div>
@@ -164,7 +183,7 @@
               <rect [attr.x]="cell.x" [attr.y]="cell.y" width="1" height="1" fill="#000000" />
             }
           </svg>
-          <p class="qr-caption">Scan to verify this document at<br />{{ verificationUrl() }}</p>
+          <p class="qr-caption">Scan to verify at {{ verifyAddress() }}<br /><span class="qr-number">{{ permit()?.permitNumber }}</span></p>
         } @else {
           <p class="qr-caption qr-unavailable">{{ qrUnavailableReason() }}</p>
         }
@@ -172,9 +191,10 @@
 
       <footer class="doc-generated-footer">
         <p>This is a system-generated document issued by the Municipality of Castilla, Sorsogon.</p>
-        <p>Document Ref. {{ a.referenceNumber ?? a.id }} &middot; Generated {{ generatedOn }} &middot; Page 1 of 1</p>
+        <p>Document Ref. {{ documentRef() }} &middot; Generated {{ generatedOn }} &middot; Page 1 of 1</p>
       </footer>
     </article>
+    </div>
   }
 } @else {
   <p class="doc-generated-note">We couldn't find that application.</p>

@@ -69,7 +69,7 @@ describe('account verification (migration 067)', () => {
   });
 
   it('reads what the citizen registered as, or a dash', () => {
-    expect(registeredAsLabel('residential')).toBe('Residential / Private Individual');
+    expect(registeredAsLabel('residential')).toBe('Private individual');
     expect(registeredAsLabel('business')).toBe('Business');
     expect(registeredAsLabel('both')).toContain('Both');
     expect(registeredAsLabel(null)).toBe('—');

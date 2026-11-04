@@ -113,10 +113,12 @@
   }
 }
 
-.required-legend {
+// `p.`: the dialog's `.modal-box p { margin: 0 }` outranked the bare class and
+// left the legend flush on the first label (design review, 4 Nov 2026).
+p.required-legend {
   font-size: 0.75rem;
   color: $color-ink-400;
-  margin: 0 0 0.75rem;
+  margin: 0 0 8px;
   text-align: left;
 }
 
@@ -204,6 +206,9 @@
       background: $color-bg-muted;
       color: $color-ink-400;
     }
+
+    // Set by FieldErrorLink while the field shows its message.
+    @include ui.control-invalid;
   }
 
   // One control height (40px, house style) for a text box, a date and a
@@ -224,10 +229,16 @@
   }
 }
 
+// 12px #b91c1c with an alert icon (house style).
 .field-error {
-  color: $color-danger;
-  font-size: 0.72rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  color: #b91c1c;
+  font-size: 0.75rem;
   font-weight: 500;
+  line-height: 1.45;
+  @include ui.field-error-icon;
 }
 
 .field-hint {
@@ -645,4 +656,18 @@
   .choice-row {
     grid-template-columns: 1fr;
   }
+}
+
+// Save as Draft at the left of the dialog's actions, its "Saved" beside it
+// (design review, 4 Nov 2026: it sat flush under the cards, a class with no rule).
+.intake-draft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  min-width: 0;
+}
+
+.intake-draft-note {
+  margin: 16px 0 0;
 }

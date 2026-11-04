@@ -1,10 +1,12 @@
+import { formatDateTime } from '../../core/format/date';
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { AssessmentStore } from '../../core/domain/assessment-store';
 import { requirementsFor } from '../../core/domain/requirements-catalog';
-import { departmentName } from '../../core/domain/department.model';
+import { OFFICES, departmentName } from '../../core/domain/department.model';
+import { paymentReferenceText } from '../../core/domain/payment.model';
 import { permitFormUrl, permitChecklistUrl } from '../../core/domain/permit-form-templates';
 import {
   ApplicationDetail,
@@ -42,13 +44,6 @@ const RECEIPT_LINE_LABELS: Record<FeeLine, string> = {
   others: 'Other Fees',
 };
 
-function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  const when = new Date(iso);
-  if (Number.isNaN(when.getTime())) return iso;
-  return `${when.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' })} · `
-    + when.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' });
-}
 
 function formatPHP(centavos: number | null): string {
   if (centavos === null) return 'Requires assessor input';
@@ -307,13 +302,8 @@ export class DocumentPreview {
     return order ? amountInWords(order.totalCentavos) : '';
   });
 
-  protected readonly generatedOn = new Date().toLocaleString('en-PH', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
+  /** "Nov 4, 2026 · 4:00 PM", as every document footer ("November 4, 2026 at 9:29 PM" before). */
+  protected readonly generatedOn = formatDateTime(new Date());
 
   protected readonly title = computed(() => {
     if (this.kind() === 'official-receipt' && !this.hasOfficialReceipt()) {
@@ -350,6 +340,13 @@ export class DocumentPreview {
 
   protected departmentLabel(id: string): string {
     return departmentName(id);
+  }
+
+  protected readonly treasurerOffice = OFFICES.treasurer.full;
+
+  /** "Onsite · OR No. …" in place of the Citizen Portal's stand-in "ONSITE-<ms>" reference. */
+  protected referenceText(txn: { referenceNumber: string; officialReceiptNumber?: string | null }): string {
+    return paymentReferenceText(txn.referenceNumber, txn.officialReceiptNumber ?? null);
   }
 
   protected close(): void {

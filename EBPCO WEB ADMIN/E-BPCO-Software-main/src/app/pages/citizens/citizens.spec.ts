@@ -462,7 +462,7 @@ describe('Citizens — account verification (migration 067)', () => {
     expect(text()).toContain('Account Verification');
     expect(text()).toContain('PhilSys National ID (PhilID / ePhilID)');
     expect(text()).toContain('1234-5678-9012-3456');
-    expect(text()).toContain('Residential / Private Individual');
+    expect(text()).toContain('Private individual');
     expect(text()).toContain('1990-05-12');
     expect(text()).toContain('Verify Account');
     expect(text()).toContain('Return ID');

@@ -1,3 +1,5 @@
+import { applicantLabel, businessNameOf } from '../../core/domain/applicant-label';
+import { formatDateTime } from '../../core/format/date';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SlicePipe } from '@angular/common';
@@ -18,7 +20,9 @@ import { PaymentConfigStore } from '../../core/domain/payment-config-store';
 import {
   DEFAULT_BANK_INFO, GCASH_CONFIG_LABEL, GCASH_TEST_MODE_NOTE, OfficeBankInfo,
 } from '../../core/domain/payment-config.model';
-import { GCASH_METHOD, gcashPaymentLine, isGcashTestPayment, paymentMethodText } from '../../core/domain/payment.model';
+import {
+  GCASH_METHOD, gcashPaymentLine, isGcashTestPayment, isOnsitePlaceholder, paymentMethodText, paymentReferenceText,
+} from '../../core/domain/payment.model';
 import { PayrollStore } from '../../core/domain/payroll-store';
 import { PayrollStaffMember } from '../../core/domain/payroll.model';
 import { SessionService } from '../../core/session/session.service';
@@ -59,16 +63,6 @@ function formatPHP(centavos: number | null): string {
   return `₱${(centavos / 100).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-// The server sends raw ISO timestamps (e.g. "2026-09-17T12:36:15.463Z").
-// Rendering that directly, as `order.assessedAt` used to, reads like a
-// debug log rather than something written for an officer to read.
-function formatDateTime(iso: string | null): string {
-  if (!iso) return '—';
-  const when = new Date(iso);
-  if (Number.isNaN(when.getTime())) return iso;
-  return `${when.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' })} · `
-    + when.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' });
-}
 
 function statusClass(status: string): string {
   return status.toLowerCase().replace(/[\s_]+/g, '-');
@@ -115,6 +109,13 @@ interface PaymentRow {
  * applicant, never by staff — see `StaffPaymentsApi.recordOnsitePayment`'s
  * own doc comment) goes through a later verify()/reject().
  */
+type AdjustType = 'Void' | 'Reverse' | 'Refund';
+
+/** An application from here on has its permit: payments on it can no longer be undone. */
+const PERMIT_ISSUED_STATUSES: ReadonlySet<string> = new Set([
+  'Permit Generated', 'Ready for Release', 'Out for Delivery', 'Released', 'Completed',
+]);
+
 @Component({
   selector: 'app-payments',
   imports: [
@@ -136,6 +137,8 @@ interface PaymentRow {
   styleUrl: './payments.scss',
 })
 export class Payments {
+  /** "Applying as": the business, or "Private individual" (design review, 4 Nov 2026). */
+  protected readonly applicantLabel = applicantLabel;
   private readonly store = inject(ApplicationStore);
   private readonly applicationsApi = inject(StaffApplicationsApi);
   protected readonly paymentsApi = inject(StaffPaymentsApi);
@@ -257,7 +260,7 @@ export class Payments {
     return {
       applicant: payment.applicantName || ctx?.applicant || '—',
       applicantHasPhoto: payment.applicantHasPhoto ?? ctx?.applicantHasPhoto ?? false,
-      businessName: payment.businessName ?? ctx?.businessLabel ?? 'Not provided',
+      businessName: applicantLabel({ businessName: businessNameOf(payment.businessName) ?? ctx?.businessLabel }),
       permitType: ctx?.permitType ?? '—',
     };
   }
@@ -625,6 +628,16 @@ export class Payments {
     return paymentMethodText(payment.method, payment.referenceNumber);
   }
 
+  /** The reference as the Cashier reads it: "Onsite · OR No. at verification", never "ONSITE-<ms>". */
+  protected referenceText(payment: { referenceNumber: string; officialReceiptNumber?: string | null }): string {
+    return paymentReferenceText(payment.referenceNumber, payment.officialReceiptNumber);
+  }
+
+  /** The detail's title: "Payment GC-…", or "Onsite payment" for one with only the stand-in reference. */
+  protected paymentTitle(payment: { referenceNumber: string }): string {
+    return isOnsitePlaceholder(payment.referenceNumber) ? 'Onsite payment' : `Payment ${payment.referenceNumber}`;
+  }
+
   /** A payment made on the GCash test checkout: its method shows a "Test mode" chip. */
   protected gcashTestMode(payment: { method: string; referenceNumber: string }): boolean {
     return isGcashTestPayment(payment.method, payment.referenceNumber);
@@ -814,14 +827,41 @@ export class Payments {
     }
   }
 
-  protected readonly adjustTarget = signal<{ payment: PaymentQueueRow; type: 'Void' | 'Reverse' | 'Refund' } | null>(null);
+  protected readonly adjustTarget = signal<{ payment: PaymentQueueRow; type: AdjustType } | null>(null);
 
-  protected openAdjust(payment: PaymentQueueRow, type: 'Void' | 'Reverse' | 'Refund'): void {
+  /**
+   * The three ways to undo a payment, in the server's own words
+   * (payment.service.ts): one "Undo Payment…" button and a choice in the
+   * dialog, not three equal red buttons a cashier has to guess between
+   * (design review, 4 Nov 2026). Each still calls its own route.
+   */
+  protected readonly adjustOptions: readonly { type: AdjustType; label: string; hint: string }[] = [
+    { type: 'Void', label: 'Void', hint: 'Recorded by mistake: the wrong application, or twice.' },
+    { type: 'Reverse', label: 'Reverse', hint: 'The money never arrived: a bounced cheque or a failed transfer. The fee is still owed.' },
+    { type: 'Refund', label: 'Refund', hint: 'The money is returned to the applicant: a lower fee, or a withdrawn application.' },
+  ];
+
+  /**
+   * Whether the payment's application already has its permit: the server
+   * refuses every undo then, so the screen says so instead of offering it.
+   * Unknown (the application is not in this officer's list) offers it, and
+   * the server still decides.
+   */
+  protected permitGenerated(applicationId: string): boolean {
+    const status = this.store.getById(applicationId)?.lifecycleStatus;
+    return !!status && PERMIT_ISSUED_STATUSES.has(status);
+  }
+
+  protected openAdjust(payment: PaymentQueueRow, type: AdjustType = 'Void'): void {
     if (!this.canAdjustPayment()) {
       this.toast.error("You don't have permission to adjust this payment.");
       return;
     }
     this.adjustTarget.set({ payment, type });
+  }
+
+  protected chooseAdjust(type: AdjustType): void {
+    this.adjustTarget.update((target) => (target ? { ...target, type } : target));
   }
 
   protected cancelAdjust(): void {
@@ -1258,7 +1298,7 @@ export class Payments {
         'Payment ID': r.payment.id,
         Application: r.payment.applicationReference,
         Applicant: r.applicant,
-        'Business / Project': r.businessName,
+        'Applying as': r.businessName,
         Amount: formatPHP(r.payment.amountCentavos),
         Method: r.payment.method,
         Status: r.payment.status,

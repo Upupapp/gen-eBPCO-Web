@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 
 import { Capabilities } from '../../core/session/capabilities';
 import { Icon } from '../icon/icon';
+import { ALL_PERMIT_TYPES } from '../../core/domain/permit.model';
 
 /**
  * Explains a queue that is scoped to the officer's assigned forms.
@@ -57,6 +58,10 @@ export class AssignedFormsNotice {
       return 'Your account is assigned no forms, so nothing can appear here. '
         + 'An administrator has to assign at least one.';
     }
+    // Assigned every permit type: nothing is hidden, so there is nothing to
+    // explain (design review, 4 Nov 2026: a 3-line banner listed all 15 to an
+    // Administrator).
+    if (ALL_PERMIT_TYPES.every((type) => forms.includes(type))) return '';
     return `You are assigned ${forms.length} form${forms.length === 1 ? '' : 's'}: `
       + `${forms.join(', ')}. Applications for other permit types are not shown here.`;
   });

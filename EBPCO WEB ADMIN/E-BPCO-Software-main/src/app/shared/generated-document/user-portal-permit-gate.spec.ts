@@ -127,6 +127,7 @@ describe('UserPortalPermitPreview — the watermark gate', () => {
       permit: { permitNumber: 'BP-2026-0001' }, canApprove: true, paymentFinal: true,
       baseUrl: 'https://portal.castillasorsogon.gov.ph',
     });
-    expect(text).toContain('https://portal.castillasorsogon.gov.ph/verify/BP-2026-0001');
+    // The caption prints the address without its scheme, the number whole on its own line (the QR holds the full link).
+    expect(text).toContain('Scan to verify at portal.castillasorsogon.gov.ph/verify/BP-2026-0001');
   }, BUDGET);
 });

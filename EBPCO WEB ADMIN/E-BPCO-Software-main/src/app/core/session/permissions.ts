@@ -107,7 +107,8 @@ export const NAV_MODULES: NavModule[] = [
   {
     key: 'applications',
     label: 'Applications',
-    icon: 'user',
+    // A document on a clipboard: the person icons are Citizens and Staff (design review, 4 Nov 2026).
+    icon: 'clipboard',
     path: '/applications',
     group: 'operations',
     // Payment Officer added alongside the 'Send to Approval' quick action

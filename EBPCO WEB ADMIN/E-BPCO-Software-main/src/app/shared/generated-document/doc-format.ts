@@ -2,6 +2,8 @@
 // library — every one renders an honest placeholder rather than blank or
 // fabricated text when a value isn't available yet.
 
+import { formatDate } from '../../core/format/date';
+
 export const PLACEHOLDER_PENDING = 'Pending';
 export const PLACEHOLDER_NOT_ASSIGNED = 'Not yet assigned';
 export const PLACEHOLDER_FOR_VERIFICATION = 'For verification';
@@ -15,11 +17,7 @@ export const PLACEHOLDER_NOT_AVAILABLE = 'Not available';
  * a local calendar date so it never shifts a day west of Greenwich.
  */
 export function formatDocDate(value: string | null | undefined, placeholder: string = PLACEHOLDER_NOT_ASSIGNED): string {
-  if (!value) return placeholder;
-  const plain = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  const when = plain ? new Date(Number(plain[1]), Number(plain[2]) - 1, Number(plain[3])) : new Date(value);
-  if (Number.isNaN(when.getTime())) return value;
-  return when.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
+  return formatDate(value, placeholder);
 }
 
 export function formatPHP(centavos: number | null | undefined): string {

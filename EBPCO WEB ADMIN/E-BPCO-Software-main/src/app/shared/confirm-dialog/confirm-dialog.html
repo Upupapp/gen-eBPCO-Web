@@ -18,6 +18,9 @@
       </div>
     </div>
 
+    <!-- A choice the caller adds above the reason (Undo payment: void, reverse or refund). -->
+    <ng-content />
+
     @if (reasonLabel(); as label) {
       <label class="modal-reason-label" for="confirm-reason">{{ label }}</label>
       <textarea

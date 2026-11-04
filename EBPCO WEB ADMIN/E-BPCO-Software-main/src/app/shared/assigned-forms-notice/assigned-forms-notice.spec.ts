@@ -4,6 +4,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 
 import { AssignedFormsNotice } from './assigned-forms-notice';
+import { ALL_PERMIT_TYPES } from '../../core/domain/permit.model';
 import { SessionService, Session } from '../../core/session/session.service';
 import { API_BASE_URL } from '../../core/api/api.config';
 
@@ -74,6 +75,11 @@ describe('Assigned forms notice', () => {
     expect(text).toContain('Fencing Permit, Sign Permit');
     expect(text).toContain('not shown here');
     expect(fixture.nativeElement.querySelector('.warn')).toBeNull();
+  });
+
+  it('says nothing to an officer assigned every permit type: nothing is hidden', () => {
+    const fixture = mount(session([...ALL_PERMIT_TYPES]));
+    expect(fixture.nativeElement.querySelector('.assigned-forms-notice')).toBeNull();
   });
 
   it('renders nothing at all when nobody is signed in', () => {

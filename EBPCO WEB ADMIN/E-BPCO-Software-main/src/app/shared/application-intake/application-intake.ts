@@ -1,3 +1,4 @@
+import { FieldErrorLink } from '../utils/field-error.directive';
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Icon } from '../icon/icon';
@@ -33,7 +34,7 @@ import { CapitalizeNameDirective } from '../utils/capitalize-name.directive';
 import { DeliveryAddressForm } from '../delivery/delivery-address-form';
 import { PermitDeliveryApi } from '../../core/api/permit-delivery.api';
 import {
-  DELIVERY_FEE_NOTE, DeliveryAddressDraft, ReceiveBy, addressDraftFrom, addressFromDraft, addressLine, addressProblem,
+  STAFF_DELIVERY_FEE_NOTE, DeliveryAddressDraft, ReceiveBy, addressDraftFrom, addressFromDraft, addressLine, addressProblem,
   emptyAddressDraft, localMobile,
 } from '../../core/domain/delivery.model';
 
@@ -125,7 +126,7 @@ function withArticle(permitType: string): string {
  */
 @Component({
   selector: 'app-application-intake',
-  imports: [FormsModule, Icon, CapitalizeNameDirective, DeliveryAddressForm],
+  imports: [FormsModule, Icon, CapitalizeNameDirective, DeliveryAddressForm, FieldErrorLink],
   templateUrl: './application-intake.html',
   styleUrl: './application-intake.scss',
 })
@@ -360,7 +361,7 @@ export class ApplicationIntake {
 
   protected receiveBy: ReceiveBy = 'pickup';
   protected deliveryAddress: DeliveryAddressDraft = emptyAddressDraft();
-  protected readonly deliveryFeeNote = DELIVERY_FEE_NOTE;
+  protected readonly deliveryFeeNote = STAFF_DELIVERY_FEE_NOTE;
   /** Whether the server holds a delivery for this application (a resumed or saved draft) — switching back to Pick up must clear it. */
   private deliverySaved = false;
 
@@ -432,7 +433,7 @@ export class ApplicationIntake {
   /** What the officer can do about `chosenKindClosed` — a saved draft's Applying As cannot change here. */
   protected kindClosedHint(): string {
     if (this.draftId() !== null) return 'Choose another permit type.';
-    const other = this.applyingAs === 'residential' ? 'Business' : 'Residential / Private Individual';
+    const other = this.applyingAs === 'residential' ? 'Business' : 'Private individual';
     return `Go back to Applying As & Business and choose ${other}, or choose another permit type.`;
   }
 
@@ -949,7 +950,7 @@ export class ApplicationIntake {
     } else if (step === 'business') {
       const closed = this.chosenKindClosed();
       if (!this.applyingAs) {
-        errors.push('Choose what the applicant is applying as: Residential / Private Individual, or Business.');
+        errors.push('Choose what the applicant is applying as: Private individual, or Business.');
       } else if (closed !== null) {
         // Migration 068: the server refuses this kind for the chosen permit type.
         errors.push(closed);

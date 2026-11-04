@@ -315,9 +315,10 @@
     <div class="table-toolbar">
       <div class="search-input">
         <app-icon name="search" [size]="16" />
-        <input aria-label="Search by reference, applicant, business or permit type"
+        <input aria-label="Filter this list by reference, applicant, business or permit type"
           type="text"
-          placeholder="Search by reference, applicant, business or permit type"
+          placeholder="Filter this list"
+          title="Filter by reference, applicant, business or permit type"
           [(ngModel)]="searchTerm"
           (ngModelChange)="onSearchChange()"
         />
@@ -358,15 +359,8 @@
         </thead>
         <tbody>
           @for (row of pagedRows(); track row.id) {
-            <tr
-              class="row-clickable"
-              tabindex="0"
-              role="button"
-              [attr.aria-label]="'View evaluation for ' + row.id + ', ' + row.applicant"
-              (click)="openRecord(row)"
-              (keydown.enter)="openRecord(row)"
-              (keydown.space)="$event.preventDefault(); openRecord(row)"
-            >
+            <!-- Rows with buttons inside are not buttons themselves (nested controls): the click is for the mouse, the row's own button for the keyboard. -->
+            <tr class="row-clickable" (click)="openRecord(row)">
               <td (click)="$event.stopPropagation()">
                   <input type="checkbox" [attr.aria-label]="'Select ' + row.id" />
                 </td>
@@ -381,8 +375,8 @@
                   <app-avatar [name]="row.applicant" [size]="30" [photoUrl]="photos.urlFor(row.id, row.applicantHasPhoto)()" />
                   <div class="identity-text">
                     <span class="identity-name" [title]="row.applicant">{{ row.applicant }}</span>
-                    <span class="identity-business" [title]="row.businessName || 'Not provided'">{{
-                      row.businessName || 'Not provided'
+                    <span class="identity-business" [title]="applicantLabel(row)">{{
+                      applicantLabel(row)
                     }}</span>
                   </div>
                 </div>
@@ -548,8 +542,8 @@
 
         <dl class="info-list">
           <div>
-            <dt>Business / project</dt>
-            <dd>{{ row.businessName || 'Not provided' }}</dd>
+            <dt>Applying as</dt>
+            <dd>{{ applicantLabel(row) }}</dd>
           </div>
           <div>
             <dt>Type</dt>
@@ -678,17 +672,20 @@
                   }
                 </td>
                 <td>
-                  <span class="status-pill requirement-chip" [class.is-required]="r.required">{{
+                  <span class="status-pill requirement-chip category" [class.is-required]="r.required">{{
                     r.required ? 'Required' : 'If applicable'
                   }}</span>
                 </td>
                 <td class="wrap date">{{ formatDateTime(r.doc?.uploadedAt) }}</td>
                 <td>
-                  <span
-                    class="status-pill"
-                    [class]="(r.doc?.status ?? 'Missing').toLowerCase().replace(' ', '-')"
-                    >{{ r.doc?.status ?? 'Missing' }}</span
-                  >
+                  <!-- Red "Missing" only for a REQUIRED document with no file; an if-applicable one reads "Not attached", neutral. -->
+                  @if (r.doc) {
+                    <span class="status-pill" [class]="r.doc.status.toLowerCase().replace(' ', '-')">{{ r.doc.status }}</span>
+                  } @else if (r.required) {
+                    <span class="status-pill missing">Missing</span>
+                  } @else {
+                    <span class="status-pill neutral">Not attached</span>
+                  }
                 </td>
                 <td>
                   <div class="doc-row-actions">

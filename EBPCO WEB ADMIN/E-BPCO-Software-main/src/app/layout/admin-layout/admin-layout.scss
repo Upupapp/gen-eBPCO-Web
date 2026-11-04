@@ -84,3 +84,10 @@
     width: 76px;
   }
 }
+
+// A phone: the page keeps more of its 314px beside the icon rail.
+@media (max-width: 560px) {
+  .admin-content {
+    padding: 1rem 0.75rem 2rem;
+  }
+}

@@ -215,6 +215,19 @@ const ICONS: Record<string, Shape[]> = {
     { tag: 'path', d: 'M14 3.5V7a1 1 0 0 0 1 1h3.5' },
     { tag: 'path', d: 'm8.7 14.7 2 2 4-4.4' },
   ],
+  // The file-check's outline without the check: a document with no file yet.
+  file: [
+    { tag: 'path', d: 'M6 3.5h8l4 4V20a.8.8 0 0 1-.8.8H6a.8.8 0 0 1-.8-.8V4.3A.8.8 0 0 1 6 3.5Z' },
+    { tag: 'path', d: 'M14 3.5V7a1 1 0 0 0 1 1h3.5' },
+  ],
+  // Applications in the sidebar: a document on a clipboard, apart from the people icons.
+  clipboard: [
+    { tag: 'rect', x: 5.5, y: 4.8, width: 13, height: 15.7, rx: 1.6 },
+    { tag: 'rect', x: 9, y: 3.2, width: 6, height: 3.2, rx: 0.8 },
+    { tag: 'line', x1: 8.8, y1: 11, x2: 15.2, y2: 11 },
+    { tag: 'line', x1: 8.8, y1: 14.4, x2: 15.2, y2: 14.4 },
+    { tag: 'line', x1: 8.8, y1: 17.6, x2: 12.6, y2: 17.6 },
+  ],
   sparkles: [
     { tag: 'path', d: 'M12 3.5 13.6 8l4.5 1.6-4.5 1.6L12 15.7l-1.6-4.5L5.9 9.6l4.5-1.6Z' },
     { tag: 'path', d: 'M18.5 15v3.2' },

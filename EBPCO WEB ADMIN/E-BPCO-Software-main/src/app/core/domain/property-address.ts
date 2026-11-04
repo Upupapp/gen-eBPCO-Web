@@ -39,29 +39,18 @@ export function barangayIn(address: string): string | null {
   return named.size === 1 ? [...named][0] : null;
 }
 
-function orNotOnFile(value: string | null | undefined): string {
-  const text = value?.trim() ?? '';
-  return text === '' ? 'Not on file' : text;
-}
-
 /**
- * The "Property" rows: the application's address as filed, with its barangay
- * when it names exactly one; else the business's address; else the four rows
- * marked "Not on file".
+ * The "Property" section: one "Location" row, printed once (design review,
+ * 4 Nov 2026: a Barangay row repeated what the address already said). The
+ * application's address as filed; else the business's registered address on
+ * one line; else "Not on file".
  */
 export function propertyRows(location: string | null | undefined, business: BusinessAddress | null | undefined): PropertyRow[] {
   const address = location?.trim() ?? '';
-  if (address !== '') {
-    const barangay = barangayIn(address);
-    return [
-      ...(barangay !== null ? [{ label: 'Barangay', value: barangay, wide: false }] : []),
-      { label: 'Street / Location', value: address, wide: true },
-    ];
-  }
-  return [
-    { label: 'Barangay', value: orNotOnFile(business?.barangay), wide: false },
-    { label: 'City / Municipality', value: orNotOnFile(business?.city), wide: false },
-    { label: 'Street / Location', value: orNotOnFile(business?.street), wide: false },
-    { label: 'Province', value: orNotOnFile(business?.province), wide: false },
-  ];
+  const fallback = [business?.street, business?.barangay, business?.city, business?.province]
+    .map((part) => part?.trim() ?? '')
+    .filter((part) => part !== '')
+    .join(', ');
+  const value = address !== '' ? address : fallback !== '' ? fallback : 'Not on file';
+  return [{ label: 'Location', value, wide: true }];
 }

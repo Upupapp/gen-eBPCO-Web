@@ -404,6 +404,7 @@ h2 {
 .status-pill {
   @include ui.chip-shape;
   @include ui.chip-tones;
+  @include ui.chip-dot;
 }
 
 // The one row-action look (_data-table.scss): a 32px ghost square.

@@ -273,6 +273,52 @@ input[type='file']:focus-visible {
   border: 0;
 }
 
+// The house <details> toggle (design review, 4 Nov 2026): the browser's bare
+// ▶ marker was the one unstyled control left. A 16px chevron that turns when
+// open, 13px/600 ink-700, 32px tall, a muted hover and the brand focus ring.
+// Put `<app-icon name="chevron-right" [size]="16" class="house-details-chevron" />`
+// first in the <summary>. Values mirror _tokens.scss (this file never imports it).
+.house-details > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px 0 4px;
+  margin-left: -4px;
+  border-radius: 8px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: #2b2f3a;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &::marker {
+    content: '';
+  }
+
+  &:hover {
+    background: #f4f4f7;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(200, 30, 44, 0.25);
+  }
+
+  .house-details-chevron {
+    flex: none;
+    transition: transform 0.15s ease;
+  }
+}
+
+.house-details[open] > summary .house-details-chevron {
+  transform: rotate(90deg);
+}
+
 // Global reduced-motion backstop. Individual screens (splash, login,
 // register) already define their own tailored reduced-motion behavior —
 // this exists for the other ~60 entrance/hover/tab animations across the

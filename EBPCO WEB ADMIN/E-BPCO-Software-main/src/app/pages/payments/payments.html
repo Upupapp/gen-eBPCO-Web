@@ -1,6 +1,6 @@
 <app-topbar
   title="Payments"
-  [crumb]="applicationId() ? 'Payment assessment' : activeTab() === 'transactions' && queueView() === 'detail' ? (selectedPayment()?.referenceNumber ?? null) : null"
+  [crumb]="applicationId() ? 'Payment assessment' : activeTab() === 'transactions' && queueView() === 'detail' && selectedPayment() ? referenceText(selectedPayment()!) : null"
   searchPlaceholder="Search by reference or name"
   [searchTerm]="searchTerm()"
   (searchChange)="searchTerm.set($event); onSearchChange()"
@@ -21,7 +21,7 @@
         <h1>Payment Assessment</h1>
         @if (workspaceApp(); as app) {
           <p class="detail-subtitle">
-            {{ app.applicant }} · {{ app.businessName || 'Not provided' }} · {{ app.permitType }}
+            {{ app.applicant }} · {{ applicantLabel(app) }} · {{ app.permitType }}
           </p>
         }
       </div>
@@ -47,16 +47,16 @@
           </dl>
           <div class="table-wrap">
             <table class="detail-table">
-              <thead><tr><th>Line</th><th>Amount</th></tr></thead>
+              <thead><tr><th>Line</th><th class="num">Amount</th></tr></thead>
               <tbody>
                 <!-- Only the fees that apply: a ₱0.00 line beside the real ones read as a charge (QA TC-05). -->
-                @if (order.filingCentavos > 0) { <tr><td>{{ lineLabel('filing') }}</td><td>{{ formatPHP(order.filingCentavos) }}</td></tr> }
-                @if (order.processingCentavos > 0) { <tr><td>{{ lineLabel('processing') }}</td><td>{{ formatPHP(order.processingCentavos) }}</td></tr> }
-                @if (order.architecturalCentavos > 0) { <tr><td>{{ lineLabel('architectural') }}</td><td>{{ formatPHP(order.architecturalCentavos) }}</td></tr> }
-                @if (order.structuralCentavos > 0) { <tr><td>{{ lineLabel('structural') }}</td><td>{{ formatPHP(order.structuralCentavos) }}</td></tr> }
-                @if (order.electricalCentavos > 0) { <tr><td>{{ lineLabel('electrical') }}</td><td>{{ formatPHP(order.electricalCentavos) }}</td></tr> }
-                @if (order.othersCentavos > 0) { <tr><td>{{ lineLabel('others') }}</td><td>{{ formatPHP(order.othersCentavos) }}</td></tr> }
-                <tr class="strong-cell"><td>Total</td><td>{{ formatPHP(order.totalCentavos) }}</td></tr>
+                @if (order.filingCentavos > 0) { <tr><td>{{ lineLabel('filing') }}</td><td class="num">{{ formatPHP(order.filingCentavos) }}</td></tr> }
+                @if (order.processingCentavos > 0) { <tr><td>{{ lineLabel('processing') }}</td><td class="num">{{ formatPHP(order.processingCentavos) }}</td></tr> }
+                @if (order.architecturalCentavos > 0) { <tr><td>{{ lineLabel('architectural') }}</td><td class="num">{{ formatPHP(order.architecturalCentavos) }}</td></tr> }
+                @if (order.structuralCentavos > 0) { <tr><td>{{ lineLabel('structural') }}</td><td class="num">{{ formatPHP(order.structuralCentavos) }}</td></tr> }
+                @if (order.electricalCentavos > 0) { <tr><td>{{ lineLabel('electrical') }}</td><td class="num">{{ formatPHP(order.electricalCentavos) }}</td></tr> }
+                @if (order.othersCentavos > 0) { <tr><td>{{ lineLabel('others') }}</td><td class="num">{{ formatPHP(order.othersCentavos) }}</td></tr> }
+                <tr class="strong-cell"><td>Total amount due</td><td class="num">{{ formatPHP(order.totalCentavos) }}</td></tr>
               </tbody>
             </table>
           </div>
@@ -81,7 +81,7 @@
                 <tbody>
                   @for (p of workspacePayments(); track p.id) {
                     <tr>
-                      <td>{{ p.referenceNumber }}</td>
+                      <td>{{ referenceText(p) }}</td>
                       <td class="nowrap">
                         {{ p.method }}
                         @if (gcashTestMode(p)) {
@@ -99,18 +99,20 @@
                             <button type="button" class="pill-btn reject" (click)="openReject(toQueueRow(p, appId))">Reject</button>
                           }
                           @if (p.status === 'Paid' && canAdjustPayment()) {
-                            <button type="button" class="btn-outline small danger" (click)="openAdjust(toQueueRow(p, appId), 'Void')">Void</button>
-                            <button type="button" class="btn-outline small danger" (click)="openAdjust(toQueueRow(p, appId), 'Reverse')">Reverse</button>
-                            <button type="button" class="btn-outline small danger" (click)="openAdjust(toQueueRow(p, appId), 'Refund')">Refund</button>
+                            @if (permitGenerated(appId)) {
+                              <span class="undo-locked" data-testid="undo-locked">Can't be undone: a permit has been generated.</span>
+                            } @else {
+                              <button type="button" class="btn-outline small danger" (click)="openAdjust(toQueueRow(p, appId))">Undo Payment…</button>
+                            }
                           }
                           @if (p.proofDocumentId) {
-                            <button type="button" class="link-btn" (click)="openProof(toQueueRow(p, appId))">View Proof</button>
+                            <button type="button" class="btn-outline small" (click)="openProof(toQueueRow(p, appId))">View Proof</button>
                           }
                           @if (p.officialReceiptNumber) {
-                            <button type="button" class="link-btn" (click)="openReceipt(toQueueRow(p, appId))">View Receipt</button>
+                            <button type="button" class="btn-outline small" (click)="openReceipt(toQueueRow(p, appId))">View Receipt</button>
                           }
                           @if (p.officialReceiptNumber && canVerifyPayment()) {
-                            <button type="button" class="link-btn" (click)="openCorrectReceipt(toQueueRow(p, appId))">Correct OR No.</button>
+                            <button type="button" class="btn-outline small" (click)="openCorrectReceipt(toQueueRow(p, appId))">Correct OR Number</button>
                           }
                         </div>
                       </td>
@@ -244,9 +246,10 @@
         <div class="table-toolbar">
           <div class="search-input">
             <app-icon name="search" [size]="16" />
-            <input aria-label="Search by reference, applicant or business"
+            <input aria-label="Filter this list by reference, applicant or business"
               type="text"
-              placeholder="Search by reference, applicant or business"
+              placeholder="Filter this list"
+          title="Filter by reference, applicant or business"
               [(ngModel)]="searchTerm"
               (ngModelChange)="onSearchChange()"
             />
@@ -292,14 +295,16 @@
               </thead>
               <tbody>
                 @for (row of pagedQueueRows(); track row.payment.id) {
-                  <tr
-                    class="row-clickable"
-                    tabindex="0"
-                    role="button"
-                    (click)="openPayment(row)"
-                    (keydown.enter)="openPayment(row)"
-                  >
-                    <td class="id-cell">{{ row.payment.applicationReference }}</td>
+                  <!-- Rows with buttons inside are not buttons themselves (nested controls): the click is for the mouse, the row's own button for the keyboard. -->
+                  <tr class="row-clickable" (click)="openPayment(row)">
+                    <td class="id-cell">
+                      <button
+                        type="button"
+                        class="row-open"
+                        [attr.aria-label]="'Open payment for ' + row.payment.applicationReference"
+                        (click)="$event.stopPropagation(); openPayment(row)"
+                      >{{ row.payment.applicationReference }}</button>
+                    </td>
                     <!-- The citizen and their business in one cell, the payment
                          method under the reference: seven columns at most. -->
                     <td>
@@ -315,9 +320,17 @@
                         </div>
                       </div>
                     </td>
-                    <td class="nowrap">
-                      {{ row.payment.referenceNumber }}
-                      <span class="cell-sub" [attr.title]="gcashLine(row.payment)">{{ methodText(row.payment) }}</span>
+                    <!-- The reference, then the method as a chip (a "Test" chip for the GCash test checkout), as on the detail. -->
+                    <td>
+                      <div class="cell-stack">
+                        <span class="nowrap">{{ referenceText(row.payment) }}</span>
+                        <span class="method-chips" [attr.title]="gcashLine(row.payment)">
+                          <span class="status-pill neutral small category">{{ row.payment.method }}</span>
+                          @if (gcashTestMode(row.payment)) {
+                            <span class="status-pill warning small" data-testid="gcash-test-chip">Test</span>
+                          }
+                        </span>
+                      </div>
                     </td>
                     <td class="num">{{ formatPHP(row.payment.amountCentavos) }}</td>
                     <td>
@@ -357,7 +370,7 @@
         <div class="detail-head">
           <div class="detail-head-text">
             <div class="detail-title">
-              <h1>Payment {{ p.referenceNumber }}</h1>
+              <h1>{{ paymentTitle(p) }}</h1>
               <span class="status-pill" [class]="statusClass(p.status)">{{ p.status }}</span>
             </div>
             <p class="detail-subtitle">{{ p.applicantName }} · {{ p.applicationReference }}</p>
@@ -379,7 +392,7 @@
             </div>
             <dl class="detail-fields">
               <div><dt>Application</dt><dd>{{ p.applicationReference }}</dd></div>
-              <div><dt>Reference</dt><dd>{{ p.referenceNumber }}</dd></div>
+              <div><dt>Reference</dt><dd>{{ referenceText(p) }}</dd></div>
               <div>
                 <dt>Method</dt>
                 <dd>
@@ -393,25 +406,27 @@
             </dl>
 
             <div class="assessment-actions">
+              <!-- One destructive action, at the left (house style); then the secondary ones. -->
+              @if (p.status === 'Paid' && canAdjustPayment()) {
+                @if (permitGenerated(p.applicationId)) {
+                  <span class="undo-locked" data-testid="undo-locked">Can't be undone: a permit has been generated.</span>
+                } @else {
+                  <button type="button" class="btn-outline danger" (click)="openAdjust(p)">Undo Payment…</button>
+                }
+                <span class="actions-spacer"></span>
+              }
               @if (p.status === 'Pending Verification' && canVerifyPayment()) {
                 <button type="button" class="btn-primary" (click)="openVerify(p)">Verify payment</button>
                 <button type="button" class="btn-outline danger" (click)="openReject(p)">Reject</button>
               }
               @if (p.proofDocumentId) {
-                <button type="button" class="btn-outline" (click)="openProof(p)">View proof</button>
+                <button type="button" class="btn-outline" (click)="openProof(p)">View Proof</button>
               }
               @if (p.officialReceiptNumber) {
-                <button type="button" class="btn-outline" (click)="openReceipt(p)">View receipt</button>
+                <button type="button" class="btn-outline" (click)="openReceipt(p)">View Receipt</button>
               }
               @if (p.officialReceiptNumber && canVerifyPayment()) {
-                <button type="button" class="btn-outline" (click)="openCorrectReceipt(p)">Correct OR No.</button>
-              }
-              <!-- Corrections undo money already taken: outlined in red, apart on the right. -->
-              @if (p.status === 'Paid' && canAdjustPayment()) {
-                <span class="actions-spacer"></span>
-                <button type="button" class="btn-outline danger" (click)="openAdjust(p, 'Void')">Void</button>
-                <button type="button" class="btn-outline danger" (click)="openAdjust(p, 'Reverse')">Reverse</button>
-                <button type="button" class="btn-outline danger" (click)="openAdjust(p, 'Refund')">Refund</button>
+                <button type="button" class="btn-outline" (click)="openCorrectReceipt(p)">Correct OR Number</button>
               }
             </div>
           </div>
@@ -453,8 +468,11 @@
             </p>
           }
 
-          <details class="fee-howto">
-            <summary>How fee schedules work</summary>
+          <details class="fee-howto house-details">
+            <summary>
+              <app-icon name="chevron-right" [size]="16" class="house-details-chevron" />
+              How fee schedules work
+            </summary>
             <ul>
               <li>
                 A fee schedule is the price list for every permit type. When the Assessor starts an assessment,
@@ -763,16 +781,35 @@
 
 @if (adjustTarget(); as target) {
   <app-confirm-dialog
-    [title]="target.type + ' this payment?'"
-    [message]="'For ' + target.payment.applicationReference + ', ' + formatPHP(target.payment.amountCentavos) + '. Refused once a permit has been generated from this application.'"
-    [confirmLabel]="target.type"
+    title="Undo this payment?"
+    [message]="'For ' + target.payment.applicationReference + ', ' + formatPHP(target.payment.amountCentavos) + '. Choose what happened.'"
+    [confirmLabel]="target.type + ' Payment'"
     tone="danger"
     reasonLabel="Reason"
     reasonPlaceholder="State a reason an applicant can be told."
     [reasonMinLength]="10"
     (confirmed)="confirmAdjust($event)"
     (cancelled)="cancelAdjust()"
-  />
+  >
+    <fieldset class="undo-choices">
+      <legend class="sr-only">What happened</legend>
+      @for (option of adjustOptions; track option.type) {
+        <label class="undo-choice" [class.selected]="target.type === option.type">
+          <input
+            type="radio"
+            name="undoType"
+            [value]="option.type"
+            [checked]="target.type === option.type"
+            (change)="chooseAdjust(option.type)"
+          />
+          <span>
+            <strong>{{ option.label }}</strong>
+            <small>{{ option.hint }}</small>
+          </span>
+        </label>
+      }
+    </fieldset>
+  </app-confirm-dialog>
 }
 
 @if (proofPreview(); as proof) {

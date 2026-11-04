@@ -98,15 +98,8 @@
           </thead>
           <tbody>
             @for (row of pagedUsers(); track row.id) {
-              <tr
-                class="row-clickable"
-                tabindex="0"
-                role="button"
-                [attr.aria-label]="'View ' + row.name"
-                (click)="openDetail(row)"
-                (keydown.enter)="openDetail(row)"
-                (keydown.space)="$event.preventDefault(); openDetail(row)"
-              >
+              <!-- Rows with buttons inside are not buttons themselves (nested controls): the click is for the mouse, the row's own button for the keyboard. -->
+              <tr class="row-clickable" (click)="openDetail(row)">
                 <td>
                   <div class="user-cell">
                     <app-avatar [name]="row.name" [size]="34" />

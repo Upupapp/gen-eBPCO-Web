@@ -118,8 +118,10 @@ td.num {
   white-space: nowrap;
 }
 
-// Money and counts: right-aligned, figures in columns.
-th.num,
+// Money and counts: right-aligned, figures in columns. `thead th.num`, not
+// `th.num`: scoped, `thead th` above outranks a bare `th.num`, which left
+// every money header left-aligned over right-aligned figures.
+thead th.num,
 td.num {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -189,6 +191,7 @@ tbody tr.row-clickable {
 .status-pill {
   @include ui.chip-shape;
   @include ui.chip-tones;
+  @include ui.chip-dot;
 }
 
 // A row's action buttons. Never put this (or any flex) on the <td> itself:

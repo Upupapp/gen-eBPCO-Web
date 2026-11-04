@@ -2,7 +2,7 @@ import { Component, OnInit, inject, input, output, signal } from '@angular/core'
 
 import { PermitDeliveryApi } from '../../core/api/permit-delivery.api';
 import {
-  DELIVERY_FEE_NOTE, DeliveryAddressDraft, DeliveryView, ReceiveBy, addressDraftFrom, addressFromDraft, addressProblem,
+  STAFF_DELIVERY_FEE_NOTE, DeliveryAddressDraft, DeliveryView, ReceiveBy, addressDraftFrom, addressFromDraft, addressProblem,
   emptyAddressDraft,
 } from '../../core/domain/delivery.model';
 import { DeliveryAddressForm } from './delivery-address-form';
@@ -35,7 +35,7 @@ export class DeliveryChoiceDialog implements OnInit {
   readonly saved = output<{ receiveBy: ReceiveBy; delivery: DeliveryView | null }>();
   readonly cancelled = output<void>();
 
-  protected readonly feeNote = DELIVERY_FEE_NOTE;
+  protected readonly feeNote = STAFF_DELIVERY_FEE_NOTE;
   protected readonly choice = signal<ReceiveBy>('pickup');
   protected readonly saving = signal(false);
   protected readonly error = signal('');

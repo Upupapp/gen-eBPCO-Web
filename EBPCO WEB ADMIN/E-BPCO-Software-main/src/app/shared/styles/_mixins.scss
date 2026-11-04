@@ -177,6 +177,24 @@
   @include chip-tone(neutral);
 }
 
+// A status chip's 6px dot in the chip's own colour, as on the Citizen Portal
+// (design review, 4 Nov 2026: "Accepted" had a dot there and none here). A
+// category that borrows the chip (`.category`: a method, Required) has none.
+@mixin chip-dot {
+  &::before {
+    content: '';
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &.category::before {
+    display: none;
+  }
+}
+
 // The one status → tone map (DESIGN-SPEC "Status → tone"), so a status has
 // the same colour on every screen. The classes are the status words as the
 // templates slugify them ("Revision Required" → .revision-required), plus
@@ -345,4 +363,30 @@
   background-position: right 0.65rem center;
   background-size: 12px 12px;
   cursor: pointer;
+}
+
+// ── Field errors (design review, 4 Nov 2026) ───────────────────────────────
+// The spec's error: 12px #b91c1c with an icon. A 14px alert circle in the
+// text's colour before a `.field-error` that has no <app-icon> of its own, so
+// every message gets it without a template change.
+@mixin field-error-icon {
+  &:not(:has(app-icon))::before {
+    content: '';
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-top: 1px;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.2'/%3E%3Cpath d='M12 16.3v.2'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.2'/%3E%3Cpath d='M12 16.3v.2'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+}
+
+// A control whose field shows an error: the danger border and the danger
+// callout's soft fill, so "this is wrong" differs from the red focus ring.
+@mixin control-invalid {
+  &[aria-invalid='true'] {
+    border-color: #b91c1c;
+    background-color: #fef5f5;
+  }
 }

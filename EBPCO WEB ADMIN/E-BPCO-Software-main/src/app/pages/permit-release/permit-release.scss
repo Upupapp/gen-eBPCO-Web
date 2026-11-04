@@ -564,9 +564,9 @@
 }
 
 // On a checklist row asked of one kind of applicant only.
+// Who a row is asked of is a category, so a neutral chip (not the warning amber).
 .kind-tag {
   @include ui.chip-shape;
-  @include ui.chip-tone(warning);
 }
 
 // ---- Permit delivery (migration 070) ----------------------------------------
@@ -662,8 +662,22 @@
   margin: 0 0 0.5rem;
 }
 
-.checklist-actions-note {
-  margin: 0 0 1rem;
+// Reset and Save under the checklist they act on.
+.checklist-save-bar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid $color-border;
+}
+
+.fee-collector {
+  margin-left: 6px;
+}
+
+.fee-column-note {
+  margin: 0.5rem 0 0;
   font-size: 0.8rem;
 }
 
@@ -706,24 +720,19 @@
   color: $color-ink-700;
 }
 
-// Hard copies per document (migration 071): "Online only" muted, or "2 hard
-// copies" with the office's note under it.
-.hard-copies-cell {
-  min-width: 140px;
-}
-
-.hard-copies-count {
-  display: block;
-  white-space: nowrap;
-
-  &.is-online {
-    color: $color-ink-400;
-  }
+// Hard copies per document (migration 071): a warning chip "Hard copies: 1"
+// only where paper is asked for; the office's note is a line in the document
+// cell. A tab's unsaved dot is the brand red.
+.checklist-actions .tab-btn .dirty-dot {
+  margin-left: 4px;
+  font-size: 0.6rem;
+  vertical-align: middle;
+  color: $color-brand-600;
 }
 
 .hard-copies-note {
   display: block;
-  margin-top: 2px;
+  margin-top: 4px;
   font-size: 0.75rem;
   line-height: 1.45;
   color: $color-ink-400;

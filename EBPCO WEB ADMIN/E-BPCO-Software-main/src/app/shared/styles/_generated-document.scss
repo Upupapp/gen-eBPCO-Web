@@ -8,7 +8,8 @@
 $doc-ink: #1a1a1a;
 $doc-line: #333333;
 $doc-muted: #5a5a5a;
-$doc-faint: #8a8a8a;
+// The lightest ink the house style allows on white (#8a8a8a read as greyed out).
+$doc-faint: #6b7080;
 $doc-border: #000000;
 $doc-watermark: rgba(150, 20, 20, 0.14);
 $doc-font: Georgia, 'Times New Roman', 'Cambria', serif;
@@ -109,7 +110,6 @@ $doc-page-min-height: 297mm;
 }
 
 .doc-generated-placeholder {
-  font-style: italic;
   color: $doc-faint;
   font-weight: 400;
 }
@@ -134,10 +134,44 @@ $doc-page-min-height: 297mm;
     letter-spacing: 0.03em;
     background: #f2f2f2;
   }
+
+  // Money lines up on the right, as in every Admin table.
+  th.num,
+  td.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  tfoot td {
+    font-weight: 700;
+  }
 }
 
 .doc-generated-note {
   font-size: 8.5pt;
   color: $doc-muted;
   margin: 0.3rem 0 0;
+}
+
+// The paper scrolls sideways inside its own box rather than being cut off by
+// a parent that hides overflow (design review, 4 Nov 2026).
+.doc-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+// Under 840px the A4 sheet reflows to the screen: one column of fields, the
+// number block's dates wrapping. Print keeps true A4 (the rules above).
+@media screen and (max-width: 840px) {
+  .doc-generated-page {
+    width: 100%;
+    max-width: $doc-page-width;
+    min-height: 0;
+    padding: 20px 16px;
+  }
+
+  .doc-generated-fields {
+    grid-template-columns: 1fr;
+  }
 }

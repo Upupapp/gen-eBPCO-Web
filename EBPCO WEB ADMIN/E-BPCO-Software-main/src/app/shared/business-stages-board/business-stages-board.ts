@@ -1,3 +1,4 @@
+import { applicantLabel } from '../../core/domain/applicant-label';
 import { Component, computed, inject, signal, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -106,10 +107,9 @@ export class BusinessStagesBoard {
 
   protected readonly previewCount = PREVIEW_COUNT;
 
-  /** The business, or "Residential" for a private individual's application (migration 067). */
+  /** The business, or "Private individual" (applicantLabel). */
   protected businessLine(app: ApplicationRecord): string {
-    if (app.applyingAs === 'residential') return 'Residential';
-    return app.businessName && app.businessName !== '—' ? app.businessName : 'Not provided';
+    return applicantLabel(app);
   }
 
   protected readonly presetOptions: PresetOption[] = [

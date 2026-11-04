@@ -1,3 +1,4 @@
+import { applicantLabel } from '../../core/domain/applicant-label';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -25,7 +26,7 @@ import {
 } from './requirement-document-dialog';
 import {
   ApplicantKind, BOTH_APPLICANT_KINDS, CHECKLIST_STAGE_LABELS, RequirementDocument, applicantKindsLabel,
-  checklistVariesByAction, departmentForStage, hardCopiesOf, requirementsFor, stageOf,
+  checklistVariesByAction, departmentForStage, hardCopiesOf, hardCopiesText, requirementsFor, stageOf,
 } from '../../core/domain/requirements-catalog';
 import { RequirementsConfigStore } from '../../core/domain/requirements-config-store';
 import { PaymentConfigStore } from '../../core/domain/payment-config-store';
@@ -153,6 +154,8 @@ interface RingStat {
   styleUrl: './permit-release.scss',
 })
 export class PermitRelease implements OnInit {
+  /** "Applying as": the business, or "Private individual" (design review, 4 Nov 2026). */
+  protected readonly applicantLabel = applicantLabel;
   private readonly store = inject(ApplicationStore);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
@@ -253,6 +256,16 @@ export class PermitRelease implements OnInit {
     const key = this.checklistKey();
     return key !== null && this.dirtyChecklists().has(key);
   });
+
+  /** Whether `action`'s list has unsaved edits: the dot on its tab. */
+  protected actionDirty(action: ApplicationAction): boolean {
+    const type = this.selectedPermitType();
+    return type !== null && this.dirtyChecklists().has(`${type}::${action}`);
+  }
+
+  /** "Save New Checklist" on a permit type with a list per action; "Save Checklist" otherwise. */
+  protected readonly saveChecklistLabel = computed(() =>
+    this.checklistHasActions() ? `Save ${this.checklistAction()} Checklist` : 'Save Checklist');
 
   private setChecklistDirty(dirty: boolean): void {
     const key = this.checklistKey();
@@ -367,13 +380,19 @@ export class PermitRelease implements OnInit {
     const entry = this.selectedFeeRules().find((e) => e.rule.id === ruleId);
     if (!entry) return '—';
     const rule = entry.rule;
-    if (rule.requiresAssessorInput) return 'Requires assessor input';
+    // "—", with one note under the table (anyFeeNeedsAssessor), not the same words on every row.
+    if (rule.requiresAssessorInput) return '—';
     if (rule.flatAmountCentavos !== null) return formatPHP(rule.flatAmountCentavos);
     return 'Formula-based';
   }
 
+  /** Whether any fee's amount is the assessor's to set: the table's one note says what "—" means. */
+  protected readonly anyFeeNeedsAssessor = computed(() =>
+    this.selectedFeeRules().some((entry) => entry.rule.requiresAssessorInput));
+
+  /** The documents' words ("If applicable"), not "Conditional" (design review, 4 Nov 2026). */
   protected applicabilityLabel(a: FeeApplicability): string {
-    return a === 'required' ? 'Required' : a === 'conditional' ? 'Conditional' : 'Not Applicable';
+    return a === 'required' ? 'Required' : a === 'conditional' ? 'If applicable' : 'Not applicable';
   }
 
   /** Fee Schedule has no per-permit-type filtering concept anymore (Stage 3 rebuilt it around published schedule *versions*, not a matrix) — this deep-links to the tab only, dropping the dead `permitType` query param. */
@@ -485,7 +504,7 @@ export class PermitRelease implements OnInit {
       ...this.hardCopiesPatch(this.editDraft),
     }, this.checklistAction());
     this.setChecklistDirty(true);
-    this.toast.success(`"${label}" added to the checklist. Select "Save Checklist" to publish it.`);
+    this.toast.success(`"${label}" added to the checklist. Select "${this.saveChecklistLabel()}" to publish it.`);
     this.closeDocumentDialog();
   }
 
@@ -511,16 +530,14 @@ export class PermitRelease implements OnInit {
       ...this.hardCopiesPatch(this.editDraft),
     }, this.checklistAction());
     this.setChecklistDirty(true);
-    this.toast.success(`"${label}" updated. Select "Save Checklist" to publish it.`);
+    this.toast.success(`"${label}" updated. Select "${this.saveChecklistLabel()}" to publish it.`);
     this.closeDocumentDialog();
   }
 
-  /** "Online only", or "2 hard copies" with the office's note under it (the editor's Hard copies column). */
+  /** "Hard copies: 2", in the Citizen Portal's words, and the office's note; `online` when none are asked for. */
   protected hardCopiesCell(doc: RequirementDocument): { text: string; note: string | null; online: boolean } {
     const { hardCopies, hardCopyNote } = hardCopiesOf({ ...doc, stage: stageOf(doc) });
-    return hardCopies > 0
-      ? { text: `${hardCopies} hard ${hardCopies === 1 ? 'copy' : 'copies'}`, note: hardCopyNote, online: false }
-      : { text: 'Online only', note: hardCopyNote, online: true };
+    return { text: hardCopiesText(hardCopies), note: hardCopyNote, online: hardCopies === 0 };
   }
 
   /** Archive asks first (the portal's archive confirm), then takes the row out of the draft. */
@@ -534,7 +551,7 @@ export class PermitRelease implements OnInit {
   protected archiveDocumentMessage(): string {
     const action = this.checklistAction();
     const list = action === undefined ? 'this checklist' : `the ${action} checklist`;
-    return `It comes off ${list} for new applications when you select "Save Checklist". Applications already filed `
+    return `It comes off ${list} for new applications when you select "${this.saveChecklistLabel()}". Applications already filed `
       + 'keep it, and it can be restored from the Archive.';
   }
 
@@ -553,7 +570,7 @@ export class PermitRelease implements OnInit {
     this.requirementsConfig.removeDocument(type, doc.id, this.checklistAction());
     this.setChecklistDirty(true);
     this.toast.success(
-      `"${doc.label}" taken out of the draft. Select "Save Checklist" to publish it — it is then archived, `
+      `"${doc.label}" taken out of the draft. Select "${this.saveChecklistLabel()}" to publish it — it is then archived, `
       + 'not deleted, and can be restored from the Archive.',
     );
   }
@@ -566,7 +583,7 @@ export class PermitRelease implements OnInit {
     }
     this.requirementsConfig.resetToDefault(type, this.checklistAction());
     this.setChecklistDirty(true);
-    this.toast.success('Checklist reset to default in this draft. Select "Save Checklist" to publish it.');
+    this.toast.success(`Checklist reset to default in this draft. Select "${this.saveChecklistLabel()}" to publish it.`);
   }
 
   /**
@@ -608,7 +625,7 @@ export class PermitRelease implements OnInit {
   // first whenever it narrows who may apply.
 
   protected readonly applicantKindOptions: readonly { kind: ApplicantKind; label: string }[] = [
-    { kind: 'residential', label: 'Residential / Private Individual' },
+    { kind: 'residential', label: 'Private individual' },
     { kind: 'business', label: 'Business' },
   ];
 
@@ -667,7 +684,7 @@ export class PermitRelease implements OnInit {
     const onlyBusiness = target.kinds[0] === 'business';
     return `${onlyBusiness ? 'Only businesses' : 'Only private individuals'} will be able to apply for a `
       + `${target.permitType}. The citizen portal, the mobile app and the counter will refuse an application filed as `
-      + `${onlyBusiness ? 'Residential / Private Individual' : 'Business'}. By law (PD 1096) every permit type is open `
+      + `${onlyBusiness ? 'Private individual' : 'Business'}. By law (PD 1096) every permit type is open `
       + 'to both: restrict one only if a Castilla ordinance requires it.';
   }
 
@@ -960,7 +977,7 @@ export class PermitRelease implements OnInit {
       'Reference Number': row.referenceNumber,
       Applicant: row.applicant,
       'Business ID': row.businessId,
-      'Business / Project': row.businessName,
+      'Applying as': applicantLabel(row),
       Location: row.city,
       Type: row.type,
       'Receive By': row.receiveByLabel,

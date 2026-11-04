@@ -237,21 +237,13 @@ h3 {
   flex-wrap: wrap;
 }
 
-.mode-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.25rem 0.7rem;
-  border-radius: 999px;
-  background: #eef0f4;
-  color: #565c6b;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-
-  &.is-edit {
-    background: #fde8ea;
-    color: #a5182a;
+// The Assigned to tile's team toggle: the names in the tile's own muted body text.
+.team-names {
+  p {
+    margin: 4px 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: $color-ink-600;
   }
 }
 
@@ -349,6 +341,14 @@ h3 {
   grid-template-columns: 320px 1fr;
   gap: 1.5rem;
   align-items: start;
+}
+
+// A 1280-1366px laptop (the LGU's): a narrower profile column, so the
+// Documents table fits Document | Status | actions with no sideways scroll.
+@media (min-width: 1201px) and (max-width: 1366px) {
+  .detail-grid {
+    grid-template-columns: 280px 1fr;
+  }
 }
 
 .applicant-card {
@@ -535,16 +535,9 @@ h3 {
   }
 }
 
+// The toggle is the house <details> style (.house-details, styles.scss).
 .all-steps {
   margin: 0 0 1rem;
-
-  summary {
-    width: fit-content;
-    cursor: pointer;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: $color-ink-500;
-  }
 
   .lifecycle-stepper {
     margin-top: 0.75rem;
@@ -814,8 +807,9 @@ h3 {
     line-height: 1.35;
   }
 
+  // Break a long file name only where it must, never inside every word.
   .doc-file {
-    word-break: break-all;
+    overflow-wrap: anywhere;
   }
 
   .doc-actions {
@@ -836,7 +830,7 @@ h3 {
   margin-top: 0.1rem;
 }
 
-// Migration 071: "Online only, no hard copy" / "Hard copies: n" and the office's note.
+// Migration 071: "Hard copies: n" and the office's note (online only prints nothing).
 .doc-hard-copies {
   // The row's other lines (file, uploaded, checked by): one muted size.
   font-size: 0.74rem;
@@ -868,12 +862,27 @@ h3 {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+
+  // No file: the neutral tone, so only an uploaded document looks filled in.
+  &.empty {
+    background: ui.tone(neutral, bg);
+    color: ui.tone(neutral, text);
+  }
 }
 
 .doc-name {
   font-weight: 700;
   font-size: 0.87rem;
   color: #1f2430;
+
+  .badge-req {
+    margin-left: 6px;
+  }
+}
+
+// "· Uploaded Nov 4, 2026 · 3:59 PM" stays whole ("3:59 / PM" wrapped).
+.doc-uploaded {
+  white-space: nowrap;
 }
 
 .doc-file {
@@ -925,15 +934,10 @@ h3 {
   color: $color-danger;
 }
 
+// The toggle itself is the house <details> style (.house-details, styles.scss).
 .requirement-sources {
   margin-bottom: 0.9rem;
   font-size: 0.78rem;
-
-  summary {
-    cursor: pointer;
-    font-weight: 700;
-    color: $color-ink-600;
-  }
 
   ul {
     list-style: none;

@@ -63,25 +63,20 @@
           ></textarea>
         </div>
 
-        <div class="field span-2">
-          <div class="switch-row">
-            <span class="switch">
-              <input
-                id="doc-dialog-required"
-                type="checkbox"
-                role="switch"
-                name="required"
-                [(ngModel)]="draft.required"
-                aria-describedby="doc-dialog-required-hint"
-              />
-              <span class="switch-track" aria-hidden="true"></span>
-            </span>
-            <span class="switch-text">
-              <label class="field-label" for="doc-dialog-required">Required</label>
-              <span class="field-hint" id="doc-dialog-required-hint">Off = If applicable</span>
-            </span>
+        <!-- The two answers by name, as the checklist shows them: "Off = If applicable" made a switch say it. -->
+        <fieldset class="field span-2 segmented-field">
+          <legend class="field-label">Requirement</legend>
+          <div class="segmented">
+            <label class="segmented-option" for="doc-dialog-required" [class.active]="draft.required">
+              <input id="doc-dialog-required" type="radio" name="required" [value]="true" [(ngModel)]="draft.required" />
+              Required
+            </label>
+            <label class="segmented-option" for="doc-dialog-if-applicable" [class.active]="!draft.required">
+              <input id="doc-dialog-if-applicable" type="radio" name="required" [value]="false" [(ngModel)]="draft.required" />
+              If applicable
+            </label>
           </div>
-        </div>
+        </fieldset>
 
         <div class="field">
           <label class="field-label" for="doc-dialog-stage">Checked at</label>

@@ -92,7 +92,7 @@
                     <dd>{{ row.permitType }}</dd>
                   </div>
                   <div>
-                    <dt>Transaction</dt>
+                    <dt>Application type</dt>
                     <dd>{{ row.applicationAction }}</dd>
                   </div>
                   <div>
@@ -162,11 +162,11 @@
                         </tr>
                       }
                       <tr class="doc-total">
-                        <td colspan="2">Total Amount Due</td>
+                        <td colspan="2">Total amount due</td>
                         <td>{{ totalDue() }}</td>
                       </tr>
                       <tr>
-                        <td colspan="2">Outstanding Balance</td>
+                        <td colspan="2">Balance</td>
                         <td>{{ balanceDue() }}</td>
                       </tr>
                     </tbody>
@@ -263,7 +263,7 @@
                     </div>
                     <div>
                       <dt>Payer Reference</dt>
-                      <dd>{{ txn.referenceNumber }}</dd>
+                      <dd>{{ referenceText(txn) }}</dd>
                     </div>
                     <div>
                       <dt>Payment Method</dt>
@@ -330,7 +330,8 @@
                       <strong class="doc-signature-name">{{ txn.verifiedByName }}</strong>
                     }
                     <div class="doc-signature-line"></div>
-                    <span>Collecting Officer</span>
+                    <!-- The Treasurer issues official receipts (design review, 4 Nov 2026). -->
+                    <span>Cashier, {{ treasurerOffice }}</span>
                   </div>
                 </section>
               } @else {
@@ -424,7 +425,7 @@
 
           <footer class="doc-footer">
             <p>This is a system-generated document issued by the Electronic Building Permit and Certificate of Occupancy (eBPCO).</p>
-            <p class="doc-footer-meta">Document Ref. {{ row.id }} · Generated {{ generatedOn }}</p>
+            <p class="doc-footer-meta">Document Ref. {{ row.referenceNumber ?? row.id }} · Generated {{ generatedOn }}</p>
           </footer>
         </article>
       }

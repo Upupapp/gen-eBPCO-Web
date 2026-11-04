@@ -250,9 +250,9 @@ describe('Requirements catalog — if-applicable documents and hard copies (071)
 
   it('asks one hard copy of the BFP’s documents, with its note, and none of the rest', () => {
     expect(hardCopiesLine(byId('New', 'bpnc-fire-safety-clearance'))).toEqual({
-      text: 'Hard copies: 1', note: 'The BFP requires a hard copy. Submit it at the Castilla Fire Station.',
+      count: 1, text: 'Hard copies: 1', note: 'The BFP requires a hard copy. Submit it at the Castilla Fire Station.',
     });
-    expect(hardCopiesLine(byId('New', 'bpnc-oct-tct'))).toEqual({ text: 'Online only, no hard copy', note: null });
+    expect(hardCopiesLine(byId('New', 'bpnc-oct-tct'))).toEqual({ count: 0, text: 'Online only, no hard copy', note: null });
   });
 
   it('reads a pre-071 checklist snapshot as 071 set it, and a newer one as filed', () => {
@@ -262,8 +262,8 @@ describe('Requirements catalog — if-applicable documents and hard copies (071)
       { code: 'cert', label: 'Certificate', required: true, stage: 'OBO', hardCopies: 2, hardCopyNote: 'Bring the originals.' },
     ]);
     expect(hardCopiesLine(bfp).text).toBe('Hard copies: 1');
-    expect(hardCopiesLine(other)).toEqual({ text: 'Online only, no hard copy', note: null });
-    expect(hardCopiesLine(set)).toEqual({ text: 'Hard copies: 2', note: 'Bring the originals.' });
+    expect(hardCopiesLine(other)).toEqual({ count: 0, text: 'Online only, no hard copy', note: null });
+    expect(hardCopiesLine(set)).toEqual({ count: 2, text: 'Hard copies: 2', note: 'Bring the originals.' });
   });
 
   it('only Building Permit keeps a checklist per application action', () => {

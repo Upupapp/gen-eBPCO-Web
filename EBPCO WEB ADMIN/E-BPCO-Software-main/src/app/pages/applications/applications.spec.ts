@@ -120,6 +120,7 @@ describe('Applications — a failed queue load is visible on the list', () => {
       selectedRow: { set(v: unknown): void };
       teamHasNobody(): boolean;
       assignedLine(row: unknown): string;
+      assignedTeam(row: unknown): { label: string; names: string } | null;
     };
     const responsibility = { step: 'Receiving', holder: 'Receiving', stage: null, awaitingApplicant: false, officers: [], team: 'receiving', assignee: null };
     const empty = { id: 'APP-1', officer: '', responsibility };
@@ -130,7 +131,9 @@ describe('Applications — a failed queue load is visible on the list', () => {
     const staffed = { ...empty, responsibility: { ...responsibility, officers: [{ id: 'o1', name: 'Ana Reyes' }] } };
     c.selectedRow.set(staffed);
     expect(c.teamHasNobody()).toBe(false);
-    expect(c.assignedLine(staffed)).toContain('any of the');
+    // "Unassigned" on the tile; the team and its names under a toggle (design review, 4 Nov 2026).
+    expect(c.assignedLine(staffed)).toBe('Unassigned');
+    expect(c.assignedTeam(staffed)).toEqual({ label: 'Receiving team (1)', names: 'Ana Reyes' });
   }, MOUNT_BUDGET);
 
   // Live test 2026-10-12: right after generating FP-2026-000001 the panel read
@@ -348,7 +351,8 @@ describe('Applications — occupancy, if-applicable documents and hard copies (0
     const badges = [...el.querySelectorAll('.badge-req')].map((b) => b.textContent?.trim());
     expect(badges).toEqual(['Required', 'If applicable']);
     const copies = [...el.querySelectorAll('[data-testid="doc-hard-copies"]')].map((d) => d.textContent?.trim());
-    expect(copies).toEqual(['Hard copies: 1', 'Online only, no hard copy']);
+    // Online only prints nothing on the row (design review, 4 Nov 2026): only the BFP's copy shows.
+    expect(copies).toEqual(['Hard copies: 1']);
     expect(el.textContent).toContain('Submit it at the Castilla Fire Station.');
   }, MOUNT_BUDGET);
 });

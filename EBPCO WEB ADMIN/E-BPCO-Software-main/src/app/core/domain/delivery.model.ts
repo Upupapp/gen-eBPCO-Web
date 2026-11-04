@@ -85,6 +85,13 @@ export function courierName(choice: string, other: string): string {
 export const DELIVERY_FEE_NOTE =
   'Delivery is at your expense: you pay the courier when the permit arrives. The Municipality collects nothing for it.';
 
+/**
+ * The same cost as staff read it (design review, 4 Nov 2026): the walk-in
+ * intake and the staff delivery dialog told the encoder "you pay the courier".
+ */
+export const STAFF_DELIVERY_FEE_NOTE =
+  'The applicant pays the courier when the permit arrives. The Municipality collects nothing for it.';
+
 /** The Receive by column: "Pick up", or "Delivery · Castilla". */
 export function receiveByLabel(receiveBy: ReceiveBy | null | undefined, delivery: { readonly city?: string | null } | null | undefined): string {
   if (receiveBy !== 'delivery') return 'Pick up';

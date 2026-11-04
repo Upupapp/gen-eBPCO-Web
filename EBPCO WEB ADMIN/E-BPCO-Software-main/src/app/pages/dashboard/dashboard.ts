@@ -1,3 +1,4 @@
+import { PRIVATE_INDIVIDUAL, applicantLabel } from '../../core/domain/applicant-label';
 import { ListDatePipe } from '../../shared/utils/list-date.pipe';
 import { Component, computed, signal, inject } from '@angular/core';
 import { Router } from '@angular/router';
@@ -132,6 +133,8 @@ const STAGE_DISPLAY_LABEL = EVALUATION_STAGE_TITLES;
   styleUrl: './dashboard.scss',
 })
 export class Dashboard {
+  /** "Applying as": the business, or "Private individual" (design review, 4 Nov 2026). */
+  protected readonly applicantLabel = applicantLabel;
   private readonly store = inject(ApplicationStore);
   /**
    * Permits imported from the Municipality's registers (migration 069). Owner,
@@ -271,7 +274,8 @@ export class Dashboard {
       label: 'Ready for Release',
       value: String(this.store.readyForRelease()),
       trend: monthlyTrend(this.store.readyForReleaseMonthly(), true),
-      footnote: 'Permit generated, awaiting claim',
+      // Signed and at the desk; a permit just generated is "Awaiting Preparation" in the Release queue, not counted here.
+      footnote: 'Signed and waiting at the release desk',
     },
   ]);
 
@@ -401,17 +405,17 @@ export class Dashboard {
     for (const app of this.store.applications()) {
       // An application with no business is a private individual's ("—"
       // drew an avatar of a dash).
-      const name = app.businessName && app.businessName.trim() !== '—' ? app.businessName : 'Individual';
+      const name = applicantLabel(app);
       counts.set(name, (counts.get(name) ?? 0) + 1);
     }
-    // Permits imported from before eBPCO: by their business, and the rest as Individual.
+    // Permits imported from before eBPCO: by their business, and the rest as private individuals.
     let importedWithBusiness = 0;
     for (const row of this.imported.byBusiness()) {
       counts.set(row.business, (counts.get(row.business) ?? 0) + row.count);
       importedWithBusiness += row.count;
     }
     const importedIndividual = this.imported.permits() - importedWithBusiness;
-    if (importedIndividual > 0) counts.set('Individual', (counts.get('Individual') ?? 0) + importedIndividual);
+    if (importedIndividual > 0) counts.set(PRIVATE_INDIVIDUAL, (counts.get(PRIVATE_INDIVIDUAL) ?? 0) + importedIndividual);
     return Array.from(counts.entries())
       .map(([name, value]) => ({ name, value }))
       .sort((a, b) => b.value - a.value);
@@ -716,7 +720,7 @@ export class Dashboard {
         'Application ID': row.id,
         Applicant: row.applicant,
         'Business ID': row.businessId,
-        'Business / Project': row.businessName,
+        'Applying as': applicantLabel(row),
         Location: row.location,
         Type: row.type,
         'Date Submitted': row.dateSubmitted,

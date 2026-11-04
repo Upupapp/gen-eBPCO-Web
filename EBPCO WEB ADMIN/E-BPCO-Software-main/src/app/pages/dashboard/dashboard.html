@@ -151,7 +151,7 @@
             <span class="overdue-dot" [style.background]="item.color"></span>
             <div class="overdue-body">
               <p>{{ item.text }}</p>
-              <p class="overdue-business">{{ item.businessName || 'Not provided' }}</p>
+              <p class="overdue-business">{{ applicantLabel(item) }}</p>
               <div class="overdue-footer">
                 <span class="ago">Submitted {{ item.agoLabel }}</span>
                 <button
@@ -292,8 +292,8 @@
                   <app-avatar [name]="row.applicant" [size]="30" />
                   <div class="identity-text">
                     <span class="identity-name" [title]="row.applicant">{{ row.applicant }}</span>
-                    <span class="identity-business" [title]="row.businessName || 'Not provided'">{{
-                      row.businessName || 'Not provided'
+                    <span class="identity-business" [title]="applicantLabel(row)">{{
+                      applicantLabel(row)
                     }}</span>
                   </div>
                 </div>

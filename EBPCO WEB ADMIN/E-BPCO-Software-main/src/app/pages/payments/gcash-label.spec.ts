@@ -99,8 +99,9 @@ describe('GCash payments: the Payments page', () => {
     const c = fixture.componentInstance as unknown as Testable;
 
     expect(el.textContent).toContain('GC-TEST-ABCDE12345');
-    const method = [...el.querySelectorAll('.cell-sub')].find((s) => s.textContent?.trim() === 'GCash (test mode)');
-    expect(method).toBeDefined();
+    // The method as a chip under the reference, with a "Test" chip (design review, 4 Nov 2026).
+    const method = el.querySelector('.method-chips');
+    expect([...(method?.querySelectorAll('.status-pill') ?? [])].map((chip) => chip.textContent?.trim())).toEqual(['GCash', 'Test']);
     expect(method?.getAttribute('title')).toBe('Paid through GCash (test mode) · ref GC-TEST-ABCDE12345');
 
     c.openPayment(c.queueTableRows()[0]);

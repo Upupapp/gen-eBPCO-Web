@@ -256,7 +256,7 @@ describe('Permit Types — who may apply', () => {
     const { fixture } = await open('Administrator', ['residential', 'business']);
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Who may apply');
-    expect(text).toContain('Residential / Private Individual');
+    expect(text).toContain('Private individual');
     expect(text).toContain('By law (PD 1096) every permit type is open to both.');
     expect(text).toContain('Business applications only');
   });
@@ -390,7 +390,8 @@ describe('Permit Types — checklist editor: actions and hard copies', () => {
     const { fixture } = await open('Administrator', 'Building Permit');
     const cells = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.hard-copies-count')]
       .map((cell) => cell.textContent?.trim());
-    expect(cells).toEqual(['Online only', '1 hard copy']);
+    // A chip only where paper is asked for, in the Citizen Portal's words (design review, 4 Nov 2026).
+    expect(cells).toEqual(['Hard copies: 1']);
     expect((fixture.nativeElement as HTMLElement).querySelector('.hard-copies-note')?.textContent).toContain(BFP_NOTE);
   });
 
@@ -410,7 +411,9 @@ describe('Permit Types — checklist editor: actions and hard copies', () => {
     const copies = dialog.querySelector<HTMLInputElement>('#doc-dialog-copies')!;
     expect(copies.value).toBe('1');
     expect(dialog.querySelector('label[for="doc-dialog-required"]')?.textContent?.trim()).toBe('Required');
-    expect(dialog.querySelector('#doc-dialog-required-hint')?.textContent).toContain('Off = If applicable');
+    // Required | If applicable as two named answers, not a switch (design review, 4 Nov 2026).
+    expect(dialog.querySelector('label[for="doc-dialog-if-applicable"]')?.textContent?.trim()).toBe('If applicable');
+    expect(dialog.querySelector('[role="switch"]')).toBeNull();
 
     copies.value = '2';
     copies.dispatchEvent(new Event('input'));
@@ -732,7 +735,7 @@ describe('Permit release — delivery by courier', () => {
   it('fills in where to claim a returned permit from the issuing office', () => {
     const { c, row } = open();
     c.requestMarkReturned(row('000003'));
-    expect(c.returnedClaimLocation).toBe('Office of the Municipal Engineer / Building Official');
+    expect(c.returnedClaimLocation).toBe('Office of the Building Official (Municipal Engineering Office)');
     expect(c.returnedOfficeHours).toBe('Monday–Friday, 8:00 AM–5:00 PM');
   });
 

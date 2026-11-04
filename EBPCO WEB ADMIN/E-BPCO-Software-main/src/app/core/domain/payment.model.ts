@@ -37,6 +37,24 @@ export function paymentMethodText(method: string, reference: string | null | und
   return method === GCASH_METHOD && isGcashTest(reference) ? 'GCash (test mode)' : method;
 }
 
+/** The Citizen Portal's stand-in reference for an onsite payment the citizen gave no OR number for ("ONSITE-<ms>"). */
+const ONSITE_PLACEHOLDER = /^ONSITE-\d+$/;
+
+/** Whether `reference` is that stand-in, a timestamp that means nothing to the Cashier. */
+export function isOnsitePlaceholder(reference: string | null | undefined): boolean {
+  return ONSITE_PLACEHOLDER.test(reference?.trim() ?? '');
+}
+
+/**
+ * A payment's reference as staff read it: "Onsite · OR No. at verification"
+ * (or the OR number once recorded) in place of the stand-in "ONSITE-1793779254699"
+ * (design review, 4 Nov 2026); any real reference as it is.
+ */
+export function paymentReferenceText(reference: string, officialReceiptNumber: string | null | undefined): string {
+  if (!isOnsitePlaceholder(reference)) return reference;
+  return officialReceiptNumber ? `Onsite · OR No. ${officialReceiptNumber}` : 'Onsite · OR No. at verification';
+}
+
 export type PaymentTransactionStatus = 'Pending Verification' | 'Verified' | 'Rejected' | 'Voided';
 
 /** Which liability this transaction pays toward — OBO/LGU fees (building/ancillary/filing) are collected separately from BFP fire-code fees in real practice, and each carries its own OR series. */

@@ -1,3 +1,4 @@
+import { formatDateTime } from '../../core/format/date';
 import { Component, HostListener, computed, inject, input, output, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Icon } from '../icon/icon';
@@ -9,12 +10,6 @@ import { Capabilities } from '../../core/session/capabilities';
 import { StaffNotificationsApi, StaffNotificationRow } from '../../core/api/staff-notifications.api';
 import { onTick } from '../../core/session/live-refresh';
 
-function formatDateTime(iso: string): string {
-  const when = new Date(iso);
-  if (Number.isNaN(when.getTime())) return iso;
-  return `${when.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' })} · `
-    + when.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' });
-}
 
 /**
  * Where a notice opens. An "Account to verify" notice (migration 067) links to

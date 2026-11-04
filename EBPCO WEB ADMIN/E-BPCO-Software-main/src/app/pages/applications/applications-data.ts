@@ -1,3 +1,4 @@
+import { PRIVATE_INDIVIDUAL, applicantLabel } from '../../core/domain/applicant-label';
 import { ApplicationRecord, AppStatus } from '../../core/domain/application.model';
 import {
   Applicant,
@@ -140,10 +141,10 @@ export const TIMELINE: TimelineItem[] = [
 
 export interface AppDetail {
   row: AppRow;
-  /** The application's real linked Business — resolved via businessId (never the applicant's name); 'Residential' for a residential application with none; 'Not provided' only when neither the real Business record nor the legacy businessName can be resolved. */
+  /** The application's real linked Business — resolved via businessId (never the applicant's name); 'Private individual' for a residential application with none; 'Not provided' only when neither the real Business record nor the legacy businessName can be resolved. */
   businessLabel: string;
   /**
-   * Migration 067: "Residential / Private Individual", or "Business — <name>".
+   * Migration 067: "Private individual", or "Business — <name>".
    * `null` when the server did not say (an older server, a local-demo row),
    * and the template then shows no line rather than a guess.
    */
@@ -225,25 +226,21 @@ export interface AppDetail {
 }
 
 /** The label residential applications carry where a business name would be (no business is filed for them). */
-export const RESIDENTIAL_LABEL = 'Residential';
+export const RESIDENTIAL_LABEL = PRIVATE_INDIVIDUAL;
 
 /**
- * What the list's business line says: the business, or "Residential" for an
- * application the server says is residential and has none. Any other row
- * shows what it showed before (the "—" of a name not sent, or "Not provided")
- * — a missing business is not evidence of a residential filing.
+ * What the list's "Applying as" line says: the business, or "Private
+ * individual" (applicantLabel, core/domain/applicant-label.ts).
  */
 export function businessCellLabel(row: Pick<AppRow, 'businessName' | 'applyingAs'>): string {
-  const hasBusiness = !!row.businessName && row.businessName !== NOT_SENT;
-  if (!hasBusiness && row.applyingAs === 'residential') return RESIDENTIAL_LABEL;
-  return row.businessName || 'Not provided';
+  return applicantLabel(row);
 }
 
-/** "Residential / Private Individual", or "Business — <name>" ("Business" alone when the name is unknown). */
+/** "Private individual", or "Business — <name>" ("Business" alone when the name is unknown). */
 export function applyingAsLabel(
   applyingAs: 'residential' | 'business' | null | undefined, businessName: string | null,
 ): string | null {
-  if (applyingAs === 'residential') return 'Residential / Private Individual';
+  if (applyingAs === 'residential') return PRIVATE_INDIVIDUAL;
   if (applyingAs === 'business') return businessName ? `Business — ${businessName}` : 'Business';
   return null;
 }

@@ -4,11 +4,14 @@ import { USER_PORTAL_BASE_URL } from '../../core/config/user-portal.config';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { AssessmentStore } from '../../core/domain/assessment-store';
 import { requirementsFor } from '../../core/domain/requirements-catalog';
-import { departmentName } from '../../core/domain/department.model';
+import { OFFICES, departmentName } from '../../core/domain/department.model';
+import { businessNameOf } from '../../core/domain/applicant-label';
+import { formatDateTime } from '../../core/format/date';
 import { occupancyLabelOf } from '../../core/domain/occupancy';
 import { propertyRows } from '../../core/domain/property-address';
 import { NOT_RECORDED, permitValidityText } from '../../core/domain/permit-validity';
 import { formatDocDate, formatPHP } from './doc-format';
+import { NO_CONDITIONS_NOTE, PERMIT_LABELS } from './permit-fields';
 import { agencyHeaderFor, documentTitleFor } from './user-portal-document-helpers';
 import { ApplicationDetail, StaffApplicationsApi } from '../../core/api/staff-applications.api';
 import { FeeLine, FEE_LINES } from '../../core/api/staff-payments.api';
@@ -39,6 +42,8 @@ interface PermitAssessmentLine {
 }
 interface PermitAssessmentView {
   readonly lineItems: readonly PermitAssessmentLine[];
+  /** An "Authority" column only when a line names its legal basis; the fee schedule's version ("2026.1") is not one. */
+  readonly showAuthority: boolean;
   readonly totalCentavos: number;
   readonly balanceCentavos: number;
   readonly opsNumber: string | null;
@@ -70,6 +75,9 @@ export class UserPortalPermitPreview {
 
   protected readonly formatPHP = formatPHP;
   protected readonly notRecorded = NOT_RECORDED;
+  /** The one field map, the Citizen Portal's own words (permit-fields.ts). */
+  protected readonly L = PERMIT_LABELS;
+  protected readonly noConditions = NO_CONDITIONS_NOTE;
 
   /** "Valid until": the date; a Certificate of Occupancy's "No fixed expiry (…)"; otherwise "Not recorded". */
   protected validUntil(permitType: string | null | undefined, expiryDate: string | null | undefined): string {
@@ -101,15 +109,16 @@ export class UserPortalPermitPreview {
     this.detail.set(result.kind === 'ok' ? result.detail : null);
   }
 
-  protected readonly generatedOn = new Date().toLocaleString('en-PH', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
+  protected readonly generatedOn = formatDateTime(new Date());
 
   protected readonly row = computed(() => this.store.getById(this.applicationId()));
+  /** The application's reference ("E-BPCO-2026-000018") on the number block and footer; never the internal UUID. */
+  protected readonly documentRef = computed(() => {
+    const row = this.row();
+    if (row?.referenceNumber) return row.referenceNumber;
+    const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    return row && !UUID.test(row.id) ? row.id : 'Not yet assigned';
+  });
   /** Contact mobile number: real, from the applicant's account — `applicant()`'s own `mobileNumber` is a local-demo-only field that a real application never has. */
   protected readonly contactMobile = computed(() => this.detail()?.applicantMobile ?? null);
   protected readonly applicant = computed(() => {
@@ -121,6 +130,16 @@ export class UserPortalPermitPreview {
     if (real) return real;
     const row = this.row();
     return row ? this.store.getBusiness(row.businessId) : undefined;
+  });
+  /**
+   * "Business name", printed only for a business application, so the
+   * occupancy is the permit's one statement of use (design review, 4 Nov
+   * 2026: "Business / Project: Residential" sat next to a Group E occupancy).
+   */
+  protected readonly businessName = computed<string | null>(() => {
+    const applyingAs = this.detail()?.summary?.applyingAs ?? this.row()?.applyingAs;
+    if (applyingAs === 'residential') return null;
+    return businessNameOf(this.business()?.name) ?? businessNameOf(this.row()?.businessName);
   });
   /**
    * The "Property" section: the application's own project / property address
@@ -195,6 +214,7 @@ export class UserPortalPermitPreview {
       const settled = (this.detail()?.payments ?? []).some((p) => p.status === 'Paid');
       return {
         lineItems,
+        showAuthority: false,
         totalCentavos: order.totalCentavos,
         balanceCentavos: settled ? 0 : order.totalCentavos,
         opsNumber: order.number,
@@ -212,6 +232,7 @@ export class UserPortalPermitPreview {
         authority: l.authority,
         amountCentavos: l.amountCentavos,
       })),
+      showAuthority: demo.lineItems.some((l) => !!l.legalBasisTitle),
       totalCentavos: demo.totalCentavos,
       balanceCentavos: demo.balanceCentavos,
       opsNumber: demo.opsNumber,
@@ -232,7 +253,7 @@ export class UserPortalPermitPreview {
     const row = this.row();
     if (!row) return null;
     return {
-      header: agencyHeaderFor(this.reviewingOffice() ?? 'Office of the Building Official (OBO)'),
+      header: agencyHeaderFor(this.reviewingOffice() ?? OFFICES.buildingOfficial.full),
       // A document cannot be titled for a permit the portal cannot name. The
       // subtitle says so rather than the header implying a specific permit.
       title:
@@ -242,10 +263,10 @@ export class UserPortalPermitPreview {
     };
   });
 
-  // Owner decision: this system produces no real permits — there is no real
-  // LGU behind any of it — so every stage gets the SAME watermark rather
-  // than a "DRAFT" / "FOR REVIEW" progression that reads as if the document
-  // itself were becoming more real as it moves along. `cleared` still tracks
+  // Every stage gets the SAME watermark rather than a "DRAFT" / "FOR REVIEW"
+  // progression that reads as if the document itself were becoming more real
+  // as it moves along. Whether an issued permit keeps it now that Castilla is
+  // live is the owner's open decision (design review, 4 Nov 2026). `cleared` still tracks
   // whether a genuine permit record exists (it gates the QR code below), but
   // the watermark text no longer varies with it.
   private readonly gate = computed(() => {
@@ -268,6 +289,10 @@ export class UserPortalPermitPreview {
     if (base === '') return null;
     return `${base}/verify/${p.permitNumber}`;
   });
+
+  /** The caption's address without the scheme ("citizen.castilla-ebpco.online/verify/"); the number goes on its own line. */
+  protected readonly verifyAddress = computed(() =>
+    `${this.userPortalBaseUrl.replace(/^https?:\/\//, '').replace(/\/+$/, '')}/verify/`);
 
   /**
    * Why there is no QR, in the reader's terms.

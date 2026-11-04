@@ -120,15 +120,15 @@ describe('Applying as (migration 067)', () => {
     province: 'Sorsogon', registrationNumber: 'DTI-1', dateRegistered: '2026-01-01', status: 'Active',
   };
 
-  it('reads "Residential / Private Individual" and names the property owner the applicant applies for', () => {
+  it('reads "Private individual" and names the property owner the applicant applies for', () => {
     const detail = buildDetailFor(
       row({ businessName: '—', applyingAs: 'residential', propertyOwner: 'Rosario Villanueva' }),
       undefined, undefined, undefined, undefined,
       { business: null, applyingAs: 'residential', propertyOwner: 'Rosario Villanueva' },
     );
-    expect(detail.applyingAs).toBe('Residential / Private Individual');
+    expect(detail.applyingAs).toBe('Private individual');
     expect(detail.propertyOwner).toBe('Rosario Villanueva');
-    expect(detail.businessLabel).toBe('Residential');
+    expect(detail.businessLabel).toBe('Private individual');
   });
 
   it('reads "Business — <name>" from the linked business, with no property owner', () => {
@@ -148,12 +148,12 @@ describe('Applying as (migration 067)', () => {
     expect(detail.businessLabel).toBe('Villanueva Hardware');
   });
 
-  it('the list shows "Residential" only for a residential application with no business', () => {
-    expect(businessCellLabel({ businessName: '—', applyingAs: 'residential' })).toBe('Residential');
+  it('the list says "Private individual" where no business is filed, never a dash', () => {
+    expect(businessCellLabel({ businessName: '—', applyingAs: 'residential' })).toBe('Private individual');
     expect(businessCellLabel({ businessName: 'Villanueva Hardware', applyingAs: 'business' })).toBe('Villanueva Hardware');
-    // A row merely missing its business is not a residential filing.
-    expect(businessCellLabel({ businessName: '—', applyingAs: undefined })).toBe('—');
-    expect(businessCellLabel({ businessName: '', applyingAs: undefined })).toBe('Not provided');
+    // A business application always names its business; no name is a private individual.
+    expect(businessCellLabel({ businessName: '—', applyingAs: undefined })).toBe('Private individual');
+    expect(businessCellLabel({ businessName: '', applyingAs: 'business' })).toBe('Business');
   });
 });
 
