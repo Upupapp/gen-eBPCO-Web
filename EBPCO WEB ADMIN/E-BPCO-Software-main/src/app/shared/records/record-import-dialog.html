@@ -639,7 +639,7 @@
                           type="button"
                           class="btn-outline small danger"
                           [disabled]="!i.canUndo || pastWorking() === i.id"
-                          [attr.title]="i.canUndo ? 'Take every record of this import back out' : i.undoBlockedBecause"
+                          [attr.title]="i.canUndo ? 'Archive every record of this import' : i.undoBlockedBecause"
                           (click)="undoTarget.set(i)"
                         >
                           Undo
@@ -695,7 +695,7 @@
 @if (undoTarget(); as target) {
   <app-confirm-dialog
     [title]="'Undo ' + target.ref + '?'"
-    [message]="'Every record this import added (' + target.counts.imported.toLocaleString() + ') is taken back out, with the people it created who have nothing else on file. The import stays listed as undone.'"
+    [message]="'Every record this import added (' + target.counts.imported.toLocaleString() + ') is archived, not deleted: it leaves the records lists, the counts and the QR check, and waits in the Archive. A corrected file can then bring the same numbers in again. The import stays listed as undone.'"
     confirmLabel="Undo import"
     tone="danger"
     reasonLabel="Why (kept in the System Logs)"
