@@ -17,6 +17,7 @@ import { ToastService } from '../../shared/toast/toast.service';
 import { SessionService } from '../../core/session/session.service';
 import { ACTION_PERMISSIONS } from '../../core/session/permissions';
 import { NavigationHistory } from '../../core/session/navigation-history';
+import { onTick } from '../../core/session/live-refresh';
 import {
   AccountVerificationStatus, CitizenDetail, CitizenRectifyInput, CitizenRow, CitizenMetrics, StaffCitizensApi,
 } from '../../core/api/staff-citizens.api';
@@ -438,18 +439,27 @@ export class Citizens {
 
   // ── List loading ────────────────────────────────────────────────────
 
-  private async loadList(): Promise<void> {
-    this.listLoading.set(true);
-    this.listError.set(null);
-    this.listUnavailable.set(false);
-    const result = await this.api.list({
+  /** Bumped by every list load the officer asks for, so a quiet refresh already on its way never lands over it. */
+  private listSeq = 0;
+
+  /** The list as the officer has it: search, filters and page. */
+  private listQuery() {
+    return {
       ...(this.searchTerm().trim() ? { search: this.searchTerm().trim() } : {}),
       ...(this.statusFilter() ? { status: this.statusFilter() as 'active' | 'disabled' } : {}),
       ...(this.verifiedFilter() ? { verified: this.verifiedFilter() === 'verified' } : {}),
       ...(this.verificationFilter() ? { accountVerification: this.verificationFilter() as AccountVerificationStatus } : {}),
       page: this.page(),
       pageSize: this.pageSize,
-    });
+    };
+  }
+
+  private async loadList(): Promise<void> {
+    this.listSeq += 1;
+    this.listLoading.set(true);
+    this.listError.set(null);
+    this.listUnavailable.set(false);
+    const result = await this.api.list(this.listQuery());
     this.listLoading.set(false);
     if (result.kind === 'ok') {
       this.rows.set(result.rows);
@@ -470,6 +480,36 @@ export class Citizens {
   private async loadMetrics(): Promise<void> {
     const result = await this.api.metrics();
     this.metrics.set(result.kind === 'ok' ? result.metrics : null);
+  }
+
+  /**
+   * Live updates (LiveRefresh): an account registered, verified, disabled or
+   * linked to earlier records elsewhere shows on the list, its figures and the
+   * claims count without a reload. Quiet: no loading state, the rows stay
+   * until the new ones arrive (and stay if a fetch fails), and the search,
+   * filters, page and an open row menu are left as they are.
+   *
+   * The list only. An open citizen is never read again on its own: each read
+   * of `GET /staff/citizens/:id` writes an audit entry (`citizen.viewed`), and
+   * a timer must not put an officer's name on views they did not make.
+   */
+  private readonly followPulse = onTick(() => this.refreshListQuietly(), ['citizens', 'records']);
+
+  private async refreshListQuietly(): Promise<void> {
+    if (this.id() || this.listLoading()) return;
+    const seq = this.listSeq;
+    const [list, metrics, claims] = await Promise.all([
+      this.api.list(this.listQuery()),
+      this.api.metrics(),
+      this.records.summary(),
+    ]);
+    if (this.id()) return;
+    if (seq === this.listSeq && list.kind === 'ok') {
+      this.rows.set(list.rows);
+      this.total.set(list.total);
+    }
+    if (metrics.kind === 'ok') this.metrics.set(metrics.metrics);
+    if (claims.kind === 'ok') this.claimsWaiting.set(claims.value.claimsPending);
   }
 
   protected onSearchChange(): void {
@@ -499,6 +539,7 @@ export class Citizens {
     this.applyFilters();
   }
 
+  /** The pager's page: the server pages this list, so a new page is a new load (it only set the number before, 15 Nov 2026). */
   protected onPageChange(page: number): void {
     this.page.set(page);
     void this.loadList();

@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 
+import { KEEP_SESSION_ON_401 } from './keep-session';
 import { TokenStore } from './token-store';
 import { SessionService } from '../session/session.service';
 
@@ -33,6 +34,11 @@ import { SessionService } from '../session/session.service';
  * an unauthenticated call (wrong password at `/auth/token`, for instance) is
  * a normal refusal on that screen, not a session to tear down or redirect
  * away from.
+ *
+ * Nor does a request flagged `KEEP_SESSION_ON_401` (`keep-session.ts`): the
+ * live-update check the portal sends every second on its own. Its 401 goes
+ * back to the check, which ignores it; the officer's own next request still
+ * decides whether the session has ended.
  */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const tokens = inject(TokenStore);
@@ -46,7 +52,10 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
 
   return next(authorised).pipe(
     catchError((error: unknown) => {
-      if (access !== null && error instanceof HttpErrorResponse && error.status === 401) {
+      if (
+        access !== null && error instanceof HttpErrorResponse && error.status === 401
+        && !request.context.get(KEEP_SESSION_ON_401)
+      ) {
         // The API answers 401 for expired, revoked and disabled alike, on
         // purpose. From here they are the same thing: this token no longer
         // works and holding it only produces more 401s.

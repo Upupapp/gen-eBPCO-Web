@@ -185,7 +185,7 @@
       </table>
     </div>
 
-    <app-pagination [totalItems]="total()" [pageSize]="pageSize" [(page)]="page" />
+    <app-pagination [totalItems]="total()" [pageSize]="pageSize" [page]="page()" (pageChange)="onPageChange($event)" />
   </section>
 } @else if (detailLoading()) {
   <div class="load-notice" role="status">

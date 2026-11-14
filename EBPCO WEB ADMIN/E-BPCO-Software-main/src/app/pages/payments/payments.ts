@@ -669,9 +669,9 @@ export class Payments {
 
   /**
    * A payment a citizen submits while this page is open appears without a
-   * reload: fetched again on the portal's pulse (LiveRefresh), every 15 s
-   * while the tab is visible and at once on returning to it. Skipped while a
-   * load is already running.
+   * reload: fetched again on the portal's pulse (LiveRefresh), within a
+   * second of a change while the tab is visible, and on returning to it.
+   * Skipped while a load is already running.
    */
   private readonly followPulse = onTick(() => {
     if (!this.queueLoading()) void this.loadQueue({ quiet: true });

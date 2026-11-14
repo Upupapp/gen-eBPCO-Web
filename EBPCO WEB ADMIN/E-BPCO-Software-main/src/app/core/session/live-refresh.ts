@@ -2,6 +2,13 @@ import { EffectRef, Injectable, effect, inject, signal, untracked } from '@angul
 
 import { QueueLoader } from '../domain/queue-loader';
 
+/** The topics `GET /staff/changes` reports, each with its own stamp (`ChangeWatcher`). */
+export const STAFF_TOPICS = ['applications', 'payments', 'notifications', 'citizens', 'records', 'businesses'] as const;
+export type StaffTopic = (typeof STAFF_TOPICS)[number];
+
+/** What the shared application list shows: it is fetched again only when one of these moved. */
+const LIST_TOPICS: readonly StaffTopic[] = ['applications', 'payments'];
+
 /**
  * Keeps every screen of the portal current without a reload (owner request,
  * 30 Sep 2026: "I had to manually refresh to see the updates").
@@ -12,42 +19,56 @@ import { QueueLoader } from '../domain/queue-loader';
  * invisible until the page was reloaded -- confirmed live: an assignment
  * changed by the Technical lead never reached an open record in 50 s.
  *
- * One pulse for the whole portal, driven by `AdminLayout`: every
- * `INTERVAL_MS` while the tab is visible, and at once when the officer comes
- * back to it. Each pulse first refreshes the shared application list, then
- * advances `tick`; a screen that holds data of its own reloads it quietly on
- * the tick (`onTick`). A pulse is skipped while the officer is typing or has a
- * dialog or menu open, so nothing they are in the middle of is redrawn under
- * them; the next pulse catches up.
+ * One pulse for the whole portal. Each pulse first refreshes the shared
+ * application list, then advances `tick`; a screen that holds data of its own
+ * reloads it quietly on the tick (`onTick`). A pulse is skipped while the
+ * officer is typing or has a dialog or menu open, so nothing they are in the
+ * middle of is redrawn under them; the next one catches up.
  *
- * Polling, not push: an update appears within one interval, not instantly. The
- * API has no push channel, and at this office's volume a short poll is the
- * cheaper and sturdier way to get close.
+ * What starts a pulse is `ChangeWatcher` (15 Nov 2026: "update live, about
+ * every second"): it asks the API every second whether anything changed and
+ * pulses the moment something has, naming the topics that moved. The list is
+ * then fetched only when applications or payments moved, and a screen that
+ * follows named topics (`onTick(reload, topics)`) reloads only for those. A
+ * pulse without topics -- the watcher's slow safety pulse, or the officer
+ * coming back to the tab -- refreshes everything, as every pulse used to.
  */
 @Injectable({ providedIn: 'root' })
 export class LiveRefresh {
-  static readonly INTERVAL_MS = 15_000;
-
   private readonly loader = inject(QueueLoader);
   private readonly _tick = signal(0);
+  /** Per topic, how many pulses have covered it; only ever grows. */
+  private readonly _covered = signal<Readonly<Record<StaffTopic, number>>>(zeroCounts());
   private running = false;
 
   /** Advances after each completed pulse. Screens react to it through `onTick`. */
   readonly tick = this._tick.asReadonly();
+  /** How many pulses have covered each topic. `onTick(reload, topics)` follows the sum of its own. */
+  readonly covered = this._covered.asReadonly();
 
   /**
    * One refresh of the portal: the shared list, then every screen's own data.
-   * Skipped while the officer is busy or a pulse is already running.
+   * `topics` narrows it to what changed; without them, everything.
+   * Skipped, answering false, while the officer is busy or a pulse is already
+   * running, so the caller knows to try again.
    */
-  async pulse(): Promise<void> {
-    if (this.running || officerIsBusy()) return;
+  async pulse(topics?: ReadonlySet<StaffTopic>): Promise<boolean> {
+    if (this.running || officerIsBusy()) return false;
     this.running = true;
     try {
-      await this.loader.refresh();
+      if (topics === undefined || LIST_TOPICS.some((topic) => topics.has(topic))) {
+        await this.loader.refresh();
+      }
     } finally {
       this.running = false;
+      this._covered.update((counts) => {
+        const next = { ...counts };
+        for (const topic of STAFF_TOPICS) if (topics === undefined || topics.has(topic)) next[topic] += 1;
+        return next;
+      });
       this._tick.update((n) => n + 1);
     }
+    return true;
   }
 }
 
@@ -55,15 +76,30 @@ export class LiveRefresh {
  * Runs `reload` on every pulse after the one current when it was called, for
  * as long as the calling component lives (the effect belongs to its injection
  * context and ends with it). Call from a constructor or field initializer.
+ *
+ * With `topics`, only on a pulse that covers one of them -- a change in one
+ * of those topics, or a full pulse. Two pulses landing before the effect runs
+ * still reload once: what is compared is how many pulses covered the topics.
  */
-export function onTick(reload: () => void | Promise<void>): EffectRef {
+export function onTick(reload: () => void | Promise<void>, topics?: readonly StaffTopic[]): EffectRef {
   const live = inject(LiveRefresh);
-  const start = live.tick();
+  const read = topics === undefined
+    ? (): number => live.tick()
+    : (): number => {
+      const covered = live.covered();
+      return topics.reduce((sum, topic) => sum + covered[topic], 0);
+    };
+  let last = untracked(read);
   return effect(() => {
-    const tick = live.tick();
-    if (tick === start) return;
+    const now = read();
+    if (now === last) return;
+    last = now;
     untracked(() => void reload());
   });
+}
+
+function zeroCounts(): Record<StaffTopic, number> {
+  return Object.fromEntries(STAFF_TOPICS.map((topic) => [topic, 0])) as Record<StaffTopic, number>;
 }
 
 /**

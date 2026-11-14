@@ -35,19 +35,50 @@ describe('LiveRefresh', () => {
     expect(live.tick()).toBe(1);
   });
 
-  it('skips a pulse while the officer is typing, and catches up on the next', async () => {
+  it('skips a pulse while the officer is typing, says so, and catches up on the next', async () => {
     const live = setup();
     const field = document.createElement('input');
     document.body.appendChild(field);
     field.focus();
 
-    await live.pulse();
+    expect(await live.pulse()).toBe(false);
     expect(refreshes).toBe(0);
     expect(live.tick()).toBe(0);
 
     field.blur();
-    await live.pulse();
+    expect(await live.pulse()).toBe(true);
     expect(live.tick()).toBe(1);
+  });
+
+  it('fetches the shared list for a pulse naming applications or payments, not for one naming only citizens', async () => {
+    const live = setup();
+
+    await live.pulse(new Set(['citizens']));
+    expect(refreshes).toBe(0);
+    expect(live.tick()).toBe(1);
+
+    await live.pulse(new Set(['payments']));
+    expect(refreshes).toBe(1);
+  });
+
+  it('reloads a screen following named topics only on a pulse that covers them', async () => {
+    const live = setup();
+    let reloads = 0;
+    runInInjectionContext(TestBed.inject(Injector), () => onTick(() => { reloads += 1; }, ['citizens', 'records']));
+    TestBed.tick();
+
+    await live.pulse(new Set(['applications']));
+    TestBed.tick();
+    expect(reloads).toBe(0);
+
+    await live.pulse(new Set(['records']));
+    TestBed.tick();
+    expect(reloads).toBe(1);
+
+    // A full pulse (the safety pulse, the officer back on the tab) covers every topic.
+    await live.pulse();
+    TestBed.tick();
+    expect(reloads).toBe(2);
   });
 
   it('runs a screen reload on each pulse after it subscribed, not at once', async () => {

@@ -30,6 +30,7 @@ import { RecordImportDialog } from '../../shared/records/record-import-dialog';
 import { ApplicantPhotoService } from '../../shared/avatar/applicant-photo.service';
 import { SessionService } from '../../core/session/session.service';
 import { ACTION_PERMISSIONS } from '../../core/session/permissions';
+import { onTick } from '../../core/session/live-refresh';
 
 type SubTab = 'analytics' | 'recent-activity';
 type ViewMode = 'list' | 'create' | 'detail';
@@ -163,6 +164,37 @@ export class Businesses {
     } else {
       this.realRows.set([]);
       this.realListError.set(`Could not load the business directory: ${result.message}`);
+    }
+  }
+
+  /**
+   * Live updates (LiveRefresh): a business registered, edited, deactivated or
+   * imported elsewhere shows without a reload, and so does an application
+   * filed for the open one. Quiet: no loading state, the rows on screen stay
+   * until the new ones arrive (and stay if the fetch fails), and the page,
+   * filters and selection are left as they are. The open business's detail is
+   * read again too, except while its edit form is open.
+   */
+  private readonly followPulse = onTick(
+    () => this.refreshQuietly(),
+    ['businesses', 'citizens', 'records', 'applications'],
+  );
+
+  private async refreshQuietly(): Promise<void> {
+    if (this.store.isSeedData()) return;
+    const result = await this.businessesApi.list();
+    if (result.kind === 'ok') {
+      this.realRows.set([...result.rows]);
+      this.realListError.set(null);
+      const shown = this.selectedBusiness();
+      const fresh = shown === null ? undefined : result.rows.find((r) => r.id === shown.id);
+      if (fresh) this.selectedBusiness.set(this.toRealBusinessRow(fresh));
+    }
+    const open = this.selectedBusiness();
+    if (open === null || this.view() !== 'detail' || this.editingBusiness()) return;
+    const detail = await this.businessesApi.detail(open.id);
+    if (detail.kind === 'ok' && this.selectedBusiness()?.id === open.id && !this.editingBusiness()) {
+      this.realDetail.set(detail.detail);
     }
   }
 

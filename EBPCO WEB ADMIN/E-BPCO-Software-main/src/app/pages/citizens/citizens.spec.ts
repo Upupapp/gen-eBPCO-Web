@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { Citizens } from './citizens';
+import { LiveRefresh } from '../../core/session/live-refresh';
 import { SessionService } from '../../core/session/session.service';
 import { CitizenDetail, CitizenRow, CitizenVerification } from '../../core/api/staff-citizens.api';
 
@@ -261,6 +262,34 @@ describe('Citizens — list', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toMatch(/isn't reachable/);
   });
+
+  it('a live update reads the list again quietly: the rows stay, with no loading state, until the new ones arrive', async () => {
+    const metrics = { total: 1, active: 1, disabled: 0, emailVerified: 1, mobileVerified: 0, newLast30Days: 1 };
+    http.expectOne((r) => r.url === '/staff/citizens').flush({ rows: [citizenRow()], page: 1, pageSize: 10, total: 1 });
+    http.expectOne((r) => r.url === '/staff/citizens/metrics').flush(metrics);
+    answerRecords(http);
+    await settle(fixture);
+
+    expect(await TestBed.inject(LiveRefresh).pulse(new Set(['citizens']))).toBe(true);
+    fixture.detectChanges();
+    // The bell follows every pulse.
+    http.expectOne((r) => r.url === '/staff/notifications').flush({ notifications: [], unread: 0 });
+    const again = http.expectOne((r) => r.url === '/staff/citizens');
+    expect(component.listLoading()).toBe(false);
+    expect(component.rows().length).toBe(1);
+
+    again.flush({
+      rows: [citizenRow(), citizenRow({ id: 'c2222222-2222-4222-8222-222222222222', firstName: 'Jose' })],
+      page: 1, pageSize: 10, total: 2,
+    });
+    http.expectOne((r) => r.url === '/staff/citizens/metrics').flush({ ...metrics, total: 2, active: 2 });
+    answerRecords(http);
+    await settle(fixture);
+
+    expect(component.rows().length).toBe(2);
+    expect(component.total()).toBe(2);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Jose');
+  });
 });
 
 describe('Citizens — detail', () => {
@@ -307,6 +336,18 @@ describe('Citizens — detail', () => {
     component.selectDetailTab('businesses-applications');
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('BP-1');
+  });
+
+  it('a live update never reads an open citizen again: each read of one is audited', async () => {
+    await mount('c1111111-1111-4111-8111-111111111111');
+    http.expectOne((r) => r.url === '/staff/citizens/c1111111-1111-4111-8111-111111111111').flush(citizenDetail());
+    await settle(fixture);
+
+    expect(await TestBed.inject(LiveRefresh).pulse(new Set(['citizens']))).toBe(true);
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/staff/notifications').flush({ notifications: [], unread: 0 });
+
+    expect(http.match((r) => r.url.startsWith('/staff/citizens'))).toEqual([]);
   });
 
   it('renders a not-found notice for a 404, without a crash', async () => {

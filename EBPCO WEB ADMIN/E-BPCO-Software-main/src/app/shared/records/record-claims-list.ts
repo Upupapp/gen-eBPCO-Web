@@ -7,6 +7,7 @@ import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { ToastService } from '../toast/toast.service';
 import { formatWhen, formatYmd, reasonsLine, strengthLabel, verificationLabel } from './records-format';
 import { StaffClaimView, StaffRecordsApi } from '../../core/api/staff-records.api';
+import { onTick } from '../../core/session/live-refresh';
 
 type Status = 'pending' | 'confirmed' | 'rejected' | 'all';
 
@@ -52,6 +53,22 @@ export class RecordClaimsList {
       const status = this.status();
       untracked(() => void this.load(status));
     });
+  }
+
+  /**
+   * Live updates (LiveRefresh): a claim a citizen sends, or another officer
+   * decides, shows without a reload. Quiet: the list on screen stays until the
+   * new one arrives (and stays if the fetch fails); not while a load or a
+   * decision is under way.
+   */
+  private readonly followPulse = onTick(() => this.refreshQuietly(), ['records']);
+
+  private async refreshQuietly(): Promise<void> {
+    if (this.loading() || this.working() !== null) return;
+    const status = this.status();
+    const result = await this.api.claims(status);
+    if (status !== this.status() || this.loading() || this.working() !== null) return;
+    if (result.kind === 'ok') this.claims.set(result.value);
   }
 
   protected async load(status: Status = this.status()): Promise<void> {

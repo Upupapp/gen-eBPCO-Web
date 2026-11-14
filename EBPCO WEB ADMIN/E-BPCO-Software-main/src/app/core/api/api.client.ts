@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
@@ -27,13 +27,21 @@ export class ApiClient {
     return this.send(() => firstValueFrom(this.http.get(`${this.baseUrl}${path}`, { responseType: 'blob' })));
   }
 
-  async get<T>(path: string, query: Record<string, string | number | undefined> = {}): Promise<T> {
+  /** `context` carries a flag for the interceptor, such as `KEEP_SESSION_ON_401` on the live-update check. */
+  async get<T>(
+    path: string,
+    query: Record<string, string | number | undefined> = {},
+    options: { context?: HttpContext } = {},
+  ): Promise<T> {
     let params = new HttpParams();
     for (const [key, value] of Object.entries(query)) {
       if (value !== undefined) params = params.set(key, String(value));
     }
     return this.send(() => firstValueFrom(
-      this.http.get<T>(`${this.baseUrl}${path}`, { params }),
+      this.http.get<T>(`${this.baseUrl}${path}`, {
+        params,
+        ...(options.context === undefined ? {} : { context: options.context }),
+      }),
     ));
   }
 
