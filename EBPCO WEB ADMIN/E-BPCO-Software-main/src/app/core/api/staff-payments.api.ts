@@ -234,6 +234,42 @@ export class StaffPaymentsApi {
     }
   }
 
+  /**
+   * `POST /staff/assessments/:id/withdraw` (ebpco-api 3f21cd3, 18 Nov 2026) —
+   * withdraws an open assessment (Draft, Submitted or Approved) with a stated
+   * reason of at least 10 characters, so a corrected one can be drafted. The
+   * row is kept on record as Withdrawn (archive only); an Issued one is
+   * refused (422, "Draft a revision to correct it"), as is one already
+   * withdrawn. The team/step rule refuses with 403 (`assigned-to-other`,
+   * `not-your-stage`, `view-only`), the same as submit and approve.
+   *
+   * A 404 that is the framework's "Cannot POST …" is a server without this
+   * route (the portal can reach the live API before the API is deployed), not
+   * a missing assessment, so it answers `unavailable`. A 400 is the reason
+   * failing the server's own check; its field message is not a sentence for
+   * the screen, so the reason's rule is said instead.
+   */
+  async withdrawAssessment(assessmentId: string, reason: string): Promise<AssessmentResult> {
+    try {
+      const assessment = await this.api.post<Assessment>(
+        `/staff/assessments/${encodeURIComponent(assessmentId)}/withdraw`,
+        { reason },
+      );
+      return { kind: 'done', assessment };
+    } catch (error) {
+      if (error instanceof ApiError) {
+        if (error.status === 404 && /^Cannot POST\b/.test(error.message)) return { kind: 'unavailable' };
+        if (error.status === 400) {
+          return {
+            kind: 'refused',
+            message: 'State why the assessment is being withdrawn: at least 10 characters, and no more than 2,000.',
+          };
+        }
+      }
+      return this.classifyAssessment(error);
+    }
+  }
+
   /** `POST /staff/orders-of-payment/:id/supersede` — replaces an issued Order with one from an approved revision. `reason` needs at least 10 characters; it is what the applicant reads to explain why their bill changed. */
   async supersedeOrder(orderId: string, reason: string): Promise<OrderResult> {
     try {

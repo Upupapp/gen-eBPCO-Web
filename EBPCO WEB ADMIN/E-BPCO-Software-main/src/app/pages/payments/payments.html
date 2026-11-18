@@ -209,11 +209,29 @@
                 <p class="due-date-hint">Set the Payment due date first; it is printed on the Order.</p>
               }
             }
+            @if (canWithdrawAssessment()) {
+              <!-- Open, not yet issued: kept on record as Withdrawn, so a corrected one can be drafted (ebpco-api 3f21cd3). -->
+              <button
+                type="button"
+                class="btn-outline archive"
+                data-testid="withdraw-assessment"
+                [disabled]="workspaceWorking()"
+                (click)="openWithdraw()"
+              >
+                Withdraw Assessment
+              </button>
+            }
           </div>
         </div>
       } @else {
         <div class="summary-card">
-          <p class="muted-sub">No assessment has been started for this application yet.</p>
+          @if (withdrawnFor() === appId) {
+            <p class="muted-sub" data-testid="assessment-withdrawn-note">
+              The assessment was withdrawn. It is kept on record as Withdrawn; start a new assessment to correct it.
+            </p>
+          } @else {
+            <p class="muted-sub">No assessment has been started for this application yet.</p>
+          }
           @if (canEditAssessment()) {
             <button type="button" class="btn-primary" [disabled]="workspaceWorking()" (click)="startAssessment()">
               Start assessment
@@ -762,6 +780,20 @@
     [valueCheck]="officialReceiptProblem"
     (confirmed)="confirmVerify($event)"
     (cancelled)="cancelVerify()"
+  />
+}
+
+@if (withdrawTarget(); as target) {
+  <app-confirm-dialog
+    title="Withdraw this assessment?"
+    [message]="withdrawMessage(target)"
+    confirmLabel="Withdraw Assessment"
+    tone="archive"
+    reasonLabel="Why is it being withdrawn? (at least 10 characters)"
+    reasonPlaceholder="For example: the structural fee was computed on the wrong floor area."
+    [reasonMinLength]="10"
+    (confirmed)="confirmWithdraw($event)"
+    (cancelled)="cancelWithdraw()"
   />
 }
 

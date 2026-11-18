@@ -36,6 +36,7 @@ import {
 import {
   StaffPaymentsApi,
   Assessment,
+  AssessmentStatus,
   FeeLine,
   FEE_LINES,
   PaymentQueueRow,
@@ -50,6 +51,7 @@ import { QueueLoadNotice } from '../../shared/queue-load-notice/queue-load-notic
 import { DocumentPreview } from '../../shared/document-preview/document-preview';
 import { ApplicantPhotoService } from '../../shared/avatar/applicant-photo.service';
 import { onTick } from '../../core/session/live-refresh';
+import { workStateFor } from '../../core/domain/teams';
 import { officialReceiptProblem } from '../../core/domain/official-receipt';
 import { formatDocDate } from '../../shared/generated-document/doc-format';
 import { FeeScheduleEditor } from './fee-schedule/fee-schedule-editor';
@@ -115,6 +117,13 @@ type AdjustType = 'Void' | 'Reverse' | 'Refund';
 const PERMIT_ISSUED_STATUSES: ReadonlySet<string> = new Set([
   'Permit Generated', 'Ready for Release', 'Out for Delivery', 'Released', 'Completed',
 ]);
+
+/** An assessment the server lets an officer withdraw: open, not yet issued as an Order. */
+const WITHDRAWABLE_STATUSES: ReadonlySet<AssessmentStatus> = new Set<AssessmentStatus>(['Draft', 'Submitted', 'Approved']);
+
+/** The server's own bounds on a withdrawal reason (`withdrawShape`, staff-assessments.controller.ts). */
+const WITHDRAW_REASON_MIN = 10;
+const WITHDRAW_REASON_MAX = 2000;
 
 @Component({
   selector: 'app-payments',
@@ -205,6 +214,37 @@ export class Payments {
     const me = this.session.accountId();
     return me !== null && (assessment.createdBy === me || assessment.submittedBy === me);
   }
+
+  /**
+   * Whether this officer may work on the open application's assessment now:
+   * the team/step rule the server applies to every assessment act (`StepGuard`
+   * — the Assessment team's step; once assigned, the assignee or the team
+   * lead; a super admin always), mirrored by `workStateFor`. Left to the
+   * server, which still decides: an application not in this officer's loaded
+   * list, a server that sent no responsibility, and one at nobody's step (the
+   * applicant's, or closed), where the server's rule lets an act through.
+   */
+  protected readonly mayWorkOnWorkspace = computed(() => {
+    const responsibility = this.workspaceApp()?.responsibility;
+    if (!responsibility || responsibility.team === null) return true;
+    return workStateFor(responsibility, this.session.worker()).canWork;
+  });
+
+  /**
+   * Withdraw (ebpco-api 3f21cd3, 18 Nov 2026): an open assessment — Draft,
+   * Submitted or Approved, never Issued — by an assessor who may work on it.
+   * Either officer may: the one who prepared it, or the lead who found the
+   * problem while reviewing it.
+   */
+  protected readonly canWithdrawAssessment = computed(() => {
+    const assessment = this.workspaceAssessment();
+    return (
+      !!assessment &&
+      WITHDRAWABLE_STATUSES.has(assessment.status) &&
+      this.canEditAssessment() &&
+      this.mayWorkOnWorkspace()
+    );
+  });
 
   protected readonly canVerifyPayment = computed(() => {
     const role = this.session.authority();
@@ -317,7 +357,15 @@ export class Payments {
     };
   }
 
+  /**
+   * Moves on every load and every assessment this screen is given, so a quiet
+   * refresh that started before either knows its answer is older than the
+   * screen and drops it.
+   */
+  private workspaceStamp = 0;
+
   private setWorkspaceAssessment(assessment: Assessment | null): void {
+    this.workspaceStamp += 1;
     this.workspaceAssessment.set(assessment);
     const drafts = this.emptyLineDrafts();
     if (assessment) {
@@ -357,6 +405,48 @@ export class Payments {
     } finally {
       this.workspaceLoading.set(false);
     }
+  }
+
+  /**
+   * The open workspace follows the portal's pulse (LiveRefresh) on the
+   * payments topic — assessments, their lines, Orders and payments — so
+   * another officer's submit, approval, withdrawal or Order shows here within
+   * a second, without a reload. Skipped while a load or this officer's own
+   * action is running; that action's own change brings the next pulse.
+   */
+  private readonly followWorkspace = onTick(() => {
+    const id = this.applicationId();
+    if (id && !this.workspaceLoading() && !this.workspaceWorking()) void this.refreshWorkspaceQuietly(id);
+  }, ['payments']);
+
+  private async refreshWorkspaceQuietly(applicationId: string): Promise<void> {
+    const stamp = this.workspaceStamp;
+    const [detail, open] = await Promise.all([
+      this.applicationsApi.detail(applicationId),
+      this.paymentsApi.getOpenAssessment(applicationId),
+    ]);
+    // Navigated away, reloaded, or changed by this officer meanwhile: the
+    // answer is older than the screen. A failed read leaves the screen as it is.
+    if (
+      stamp !== this.workspaceStamp || this.applicationId() !== applicationId ||
+      this.workspaceLoading() || this.workspaceWorking()
+    ) return;
+    if (detail.kind === 'ok') {
+      this.workspaceOrder.set(detail.detail.orderOfPayment);
+      this.workspacePayments.set(detail.detail.payments);
+    }
+    if (open.kind !== 'ok') return;
+    const before = this.workspaceAssessment();
+    const after = open.assessment;
+    // Unchanged on the server: the line editor stays as it is, unsaved edits included.
+    if (JSON.stringify(before) === JSON.stringify(after)) return;
+    // An open assessment that is gone with no Order in its place was withdrawn.
+    if (before && !after && detail.kind === 'ok' && detail.detail.orderOfPayment === null) {
+      this.withdrawnFor.set(applicationId);
+    }
+    if (after) this.knownAssessmentId.set(applicationId, after.id);
+    else this.knownAssessmentId.delete(applicationId);
+    this.setWorkspaceAssessment(after);
   }
 
   protected backFromWorkspace(): void {
@@ -461,6 +551,65 @@ export class Payments {
       this.toast.error(
         result.kind === 'unavailable' ? 'This deployment cannot approve assessments yet.' : result.message,
       );
+    } finally {
+      this.workspaceWorking.set(false);
+    }
+  }
+
+  // ---- Withdrawing an open assessment -----------------------------------
+  // A wrong figure on a Submitted or Approved assessment could only go
+  // forward before: approved by an officer who knew it was wrong, issued, and
+  // corrected by a revision afterwards. Withdrawing it keeps it on record as
+  // Withdrawn and frees the application for a corrected draft.
+
+  /** The assessment the Withdraw dialog is open for; null when it is closed. */
+  protected readonly withdrawTarget = signal<Assessment | null>(null);
+  /** The application whose assessment this officer has just withdrawn, so its empty state says so. */
+  protected readonly withdrawnFor = signal<string | null>(null);
+
+  protected openWithdraw(): void {
+    const assessment = this.workspaceAssessment();
+    if (!assessment || !this.canWithdrawAssessment()) return;
+    this.withdrawTarget.set(assessment);
+  }
+
+  protected cancelWithdraw(): void {
+    this.withdrawTarget.set(null);
+  }
+
+  protected withdrawMessage(assessment: Assessment): string {
+    return (
+      `This ${assessment.status} assessment (${formatPHP(assessment.totalCentavos)}) is kept on record as Withdrawn, ` +
+      'with your reason and your name. It no longer counts, and a new assessment can be drafted for this application.'
+    );
+  }
+
+  protected async confirmWithdraw(reason: string): Promise<void> {
+    const assessment = this.withdrawTarget();
+    const appId = this.applicationId();
+    this.withdrawTarget.set(null);
+    if (!assessment || !appId) return;
+    const trimmed = reason.trim();
+    if (trimmed.length < WITHDRAW_REASON_MIN || trimmed.length > WITHDRAW_REASON_MAX) {
+      this.toast.error('State why the assessment is being withdrawn: at least 10 characters, and no more than 2,000.');
+      return;
+    }
+    this.workspaceWorking.set(true);
+    try {
+      const result = await this.paymentsApi.withdrawAssessment(assessment.id, trimmed);
+      if (result.kind === 'done') {
+        this.knownAssessmentId.delete(appId);
+        this.toast.success('Assessment withdrawn. It is kept on record; a new one can be drafted.');
+        await this.loadWorkspace(appId);
+        this.withdrawnFor.set(appId);
+        return;
+      }
+      this.toast.error(
+        result.kind === 'unavailable' ? 'This deployment cannot withdraw assessments yet.' : result.message,
+      );
+      // Issued or withdrawn by another officer in the meantime: show where it
+      // stands now rather than the assessment the refusal was about.
+      if (result.kind === 'refused') await this.loadWorkspace(appId);
     } finally {
       this.workspaceWorking.set(false);
     }
