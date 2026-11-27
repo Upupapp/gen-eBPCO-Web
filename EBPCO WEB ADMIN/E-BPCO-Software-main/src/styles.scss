@@ -130,16 +130,12 @@
 // links, at least 4.5:1 on white), `deep` (the dark end of the sign-in
 // panel) and `accent` (the small gold-style text on it). The LguSettings
 // store writes them on <html> as inline --lgu-* properties, which outrank
-// the defaults here (today's red, so an unconfigured portal looks as it
-// always has). Every brand shade the app uses is derived from them below
-// and read through $color-brand-* (_tokens.scss). The mixes are chosen so
-// the defaults land on the old fixed palette:
-//   600 #c81e2c (primary itself)   700 ≈ #a5182a   500 ≈ #dc2626
-//   100 / tint-a ≈ #fdeceb   tint-b ≈ #fff5f5   50 ≈ #fdf6f6
-//   border ≈ #f0c9c9   focus ring = primary at 25 %
+// the defaults here (a neutral blue, the same as the API's defaults before
+// an LGU is set up). Every brand shade the app uses is derived from them
+// below and read through $color-brand-* (_tokens.scss).
 :root {
-  --lgu-primary: #c81e2c;
-  --lgu-deep: #5c0b12;
+  --lgu-primary: #1f4e8c;
+  --lgu-deep: #0f2747;
   --lgu-accent: #ffe096;
 
   --brand-600: var(--lgu-primary);
@@ -200,7 +196,7 @@ button.modal-btn:disabled {
   transform: none;
 }
 
-// Checkboxes and radios in the brand red, not the browser's blue.
+// Checkboxes and radios in the brand colour, not the browser's blue.
 input[type='checkbox'],
 input[type='radio'] {
   accent-color: var(--brand-600);
@@ -208,9 +204,9 @@ input[type='radio'] {
 
 // A slim, on-brand scrollbar everywhere the app scrolls — the sidebar's own
 // internal scroll included — instead of each browser's default wide grey
-// one. A softer, pastel tint of the sidebar's brand red
+// one. A softer, pastel tint of the sidebar's brand colour
 // (--brand-scrollbar-* above, from the LGU's primary), not the full-strength
-// red itself — a scrollbar is chrome, not a call to action.
+// colour itself — a scrollbar is chrome, not a call to action.
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--brand-scrollbar-thumb) var(--brand-scrollbar-track);

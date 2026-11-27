@@ -135,7 +135,7 @@
             <div class="field">
               <label class="field-label" for="identity-short-code">Short code <span class="field-label-required">*</span></label>
               <input id="identity-short-code" class="field-control mono" name="shortCode" [(ngModel)]="draft.shortCode" (ngModelChange)="clearError('/shortCode')" maxlength="6" autocapitalize="characters" />
-              <span class="field-hint">2 to 6 capital letters, e.g. CAS. Becomes {{ '{' }}LGU{{ '}' }} in number formats.</span>
+              <span class="field-hint">2 to 6 capital letters, e.g. SJB. Becomes {{ '{' }}LGU{{ '}' }} in number formats.</span>
               @if (error('/shortCode'); as message) {
                 <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
               }
@@ -307,7 +307,7 @@
             <div class="field">
               <label class="field-label" for="contact-landline">Landline example</label>
               <input id="contact-landline" class="field-control" name="contactLandline" [(ngModel)]="draft.contact.landlineExample" (ngModelChange)="clearError('/contact/landlineExample')" />
-              <span class="field-hint">Shown as the hint under landline fields, e.g. (056) 123 4567.</span>
+              <span class="field-hint">Shown as the hint under landline fields, e.g. (043) 123 4567.</span>
               @if (error('/contact/landlineExample'); as message) {
                 <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
               }

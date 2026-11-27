@@ -699,7 +699,7 @@ function buildVerification(
 export function buildSeed(referenceDate: Date = new Date()): SeedResult {
   const rand = mulberry32(20260813);
   const locations = seedLocations();
-  // The area code of the LGU's landline example, "(056) 123 4567" -> "(056)".
+  // The area code of the LGU's landline example, "(043) 123 4567" -> "(043)".
   const areaCode = /^\(\d+\)/.exec(lguSettingsNow().contact.landlineExample)?.[0] ?? '(02)';
 
   // Applicants — one per distinct owner name pair in BUSINESS_SEED.

@@ -5,12 +5,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Businesses } from './businesses';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { API_BASE_URL } from '../../core/api/api.config';
-import { CASTILLA_TEST_SETTINGS, installCastilla, resetLgu } from '../../core/lgu/lgu-settings.testing';
+import { SAMPLE_TEST_SETTINGS, installSampleLgu, resetLgu } from '../../core/lgu/lgu-settings.testing';
 
-const TEST_CITY = CASTILLA_TEST_SETTINGS.lgu!.name;
-const TEST_PROVINCE = CASTILLA_TEST_SETTINGS.lgu!.province!.name;
+const TEST_CITY = SAMPLE_TEST_SETTINGS.lgu!.name;
+const TEST_PROVINCE = SAMPLE_TEST_SETTINGS.lgu!.province!.name;
 
-beforeEach(() => installCastilla());
+beforeEach(() => installSampleLgu());
 afterEach(() => resetLgu());
 
 
@@ -103,7 +103,7 @@ describe('Businesses — business rows and linked permits are genuinely store-so
       id: 'NO-SUCH-BUSINESS-ID',
       code: 'Ghost Business',
       category: 'Other',
-      city: 'Barangay Poblacion',
+      city: 'Barangay Sabang',
       contactName: 'Not provided',
       contactPhone: 'Not provided',
       dateCreated: 'Just now',
@@ -149,7 +149,7 @@ describe('Businesses — real business directory (P-4b, GET /staff/businesses)',
     name: 'Reyes Hardware & Construction Supply',
     category: 'Construction',
     street: '12 Rizal St',
-    barangay: 'Poblacion',
+    barangay: 'Sabang',
     city: TEST_CITY,
     province: TEST_PROVINCE,
     registrationNumber: 'REG-0001',

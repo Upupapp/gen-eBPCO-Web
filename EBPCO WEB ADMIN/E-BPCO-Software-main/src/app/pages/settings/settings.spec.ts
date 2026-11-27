@@ -9,7 +9,7 @@ import { Settings, fieldFor } from './settings';
 import { LguSettingsApi, PlaceOption } from '../../core/lgu/lgu-settings.api';
 import { LguSettings } from '../../core/lgu/lgu-settings';
 import { DEFAULT_LGU_SETTINGS, LguSettingsInput, StaffLguSettings } from '../../core/lgu/lgu-settings.model';
-import { CASTILLA_TEST_SETTINGS, resetLgu } from '../../core/lgu/lgu-settings.testing';
+import { SAMPLE_TEST_SETTINGS, resetLgu } from '../../core/lgu/lgu-settings.testing';
 import { ToastService } from '../../shared/toast/toast.service';
 import { ALL_STAFF_ROLES, canAccessPath } from '../../core/session/permissions';
 
@@ -20,7 +20,7 @@ import { ALL_STAFF_ROLES, canAccessPath } from '../../core/session/permissions';
  * shows.
  */
 
-const CASTILLA: StaffLguSettings = { ...CASTILLA_TEST_SETTINGS, updatedAt: '2026-11-27T02:00:00.000Z', updatedBy: 'Ana Reyes' };
+const SAMPLE: StaffLguSettings = { ...SAMPLE_TEST_SETTINGS, updatedAt: '2026-11-27T02:00:00.000Z', updatedBy: 'Ana Reyes' };
 const UNCONFIGURED: StaffLguSettings = { ...DEFAULT_LGU_SETTINGS, updatedAt: null, updatedBy: null };
 
 const ok = <T>(value: T) => Promise.resolve({ kind: 'ok' as const, value });
@@ -36,14 +36,16 @@ function stubApi(settings: StaffLguSettings) {
     deleteFile: vi.fn(() => Promise.resolve({ kind: 'done' as const })),
     putForm: vi.fn(() => Promise.resolve({ kind: 'done' as const })),
     deleteForm: vi.fn(() => Promise.resolve({ kind: 'done' as const })),
-    regions: vi.fn(() => ok([{ code: '050000000', name: 'Bicol Region', short: 'Region V' }, { code: '130000000', name: 'National Capital Region', short: 'NCR' }])),
-    provinces: vi.fn((region: string) => ok(region === '050000000'
-      ? places([CASTILLA.lgu!.province!.code, CASTILLA.lgu!.province!.name], ['051700000', 'Camarines Sur'])
+    regions: vi.fn(() => ok([{ code: '040000000', name: 'CALABARZON', short: 'Region IV-A' }, { code: '050000000', name: 'Bicol Region', short: 'Region V' }, { code: '130000000', name: 'National Capital Region', short: 'NCR' }])),
+    provinces: vi.fn((region: string) => ok(region === '040000000'
+      ? places([SAMPLE.lgu!.province!.code, SAMPLE.lgu!.province!.name], ['043400000', 'Laguna'])
+      : region === '050000000'
+      ? places(['051700000', 'Camarines Sur'])
       : places(['133900000', 'First District']))),
-    lgus: vi.fn((province: string) => ok(province === '056200000'
-      ? places([CASTILLA.lgu!.psgcCode, CASTILLA.lgu!.name], ['056216000', 'Another City'])
+    lgus: vi.fn((province: string) => ok(province === '041000000'
+      ? places([SAMPLE.lgu!.psgcCode, SAMPLE.lgu!.name], ['041005000', 'Batangas City'])
       : places(['051724000', 'City of Naga']))),
-    placeBarangays: vi.fn((lgu: string) => ok(places(...Array.from({ length: lgu === '056206000' ? 34 : 27 }, (_, i): [string, string] => [`${lgu}-${i}`, `Barangay ${i + 1}`])))),
+    placeBarangays: vi.fn((lgu: string) => ok(places(...Array.from({ length: lgu === '041022000' ? 33 : 27 }, (_, i): [string, string] => [`${lgu}-${i}`, `Barangay ${i + 1}`])))),
   };
 }
 
@@ -65,7 +67,7 @@ async function settle(fixture: ComponentFixture<Settings>): Promise<void> {
   }
 }
 
-async function mount(settings: StaffLguSettings = CASTILLA, query = '') {
+async function mount(settings: StaffLguSettings = SAMPLE, query = '') {
   TestBed.resetTestingModule();
   const api = stubApi(settings);
   TestBed.configureTestingModule({
@@ -125,10 +127,10 @@ describe('Settings page', () => {
     const { el, api } = await mount();
     expect((el.querySelector('#identity-system-name') as HTMLInputElement).value).toBe('eBPCO');
     expect((el.querySelector('#office-obo-name') as HTMLInputElement).value).toContain('Office of the Building Official');
-    expect(api.provinces).toHaveBeenCalledWith('050000000');
-    expect(api.lgus).toHaveBeenCalledWith('056200000');
-    expect(api.placeBarangays).toHaveBeenCalledWith('056206000');
-    expect(el.textContent).toContain('34 barangays');
+    expect(api.provinces).toHaveBeenCalledWith('040000000');
+    expect(api.lgus).toHaveBeenCalledWith('041000000');
+    expect(api.placeBarangays).toHaveBeenCalledWith('041022000');
+    expect(el.textContent).toContain('33 barangays');
     expect(el.textContent).toContain('Last changed');
     expect(el.textContent).toContain('Ana Reyes');
     expect(el.textContent).not.toContain('has not been set up yet');
@@ -153,6 +155,7 @@ describe('Settings page', () => {
   it('warns that records keep their addresses when the LGU is changed', async () => {
     const { fixture, el } = await mount();
     const page = fixture.componentInstance as unknown as { chooseRegion(c: string): Promise<void>; chooseProvince(c: string): Promise<void>; chooseLgu(c: string): Promise<void> };
+    await page.chooseRegion('050000000');
     await page.chooseProvince('051700000');
     await page.chooseLgu('051724000');
     await settle(fixture);
@@ -192,7 +195,7 @@ describe('Settings page', () => {
   it('renders the {LGU} token from the short code in the example', async () => {
     const { fixture, el } = await mount();
     await type(fixture, '#format-application', '{LGU}-{YY}-{SEQ:5}');
-    expect(el.textContent).toMatch(/CAS-\d\d-00001/);
+    expect(el.textContent).toMatch(/SJB-\d\d-00001/);
   });
 
   it('saves the whole document, trimmed, and applies it to the portal', async () => {
@@ -204,7 +207,7 @@ describe('Settings page', () => {
     await settle(fixture);
     expect(api.save).toHaveBeenCalledTimes(1);
     const body = api.save.mock.calls[0][0] as LguSettingsInput;
-    expect(body.psgcCode).toBe('056206000');
+    expect(body.psgcCode).toBe('041022000');
     expect(body.systemName).toBe('eBPCO Town');
     expect(body.offices.fire.name).toBe('BFP – Town Fire Station');
     expect(Object.keys(body).sort()).toEqual(['colours', 'contact', 'numberFormats', 'offices', 'psgcCode', 'shortCode', 'signatories', 'systemName', 'tagline']);
@@ -267,7 +270,7 @@ describe('Settings page', () => {
   });
 
   it('lists every permit type and the checklist, uploads a PDF for one, and refuses a non-PDF', async () => {
-    const { fixture, el, api, error } = await mount({ ...CASTILLA, forms: {} });
+    const { fixture, el, api, error } = await mount({ ...SAMPLE, forms: {} });
     const rows = [...el.querySelectorAll('.forms-table tbody tr')];
     expect(rows.length).toBe(18);
     expect(rows.at(-1)?.textContent).toContain('Documentary requirements checklist');

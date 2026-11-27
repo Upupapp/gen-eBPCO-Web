@@ -9,13 +9,14 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "gates": "node scripts/gates.mjs",
-    "verify": "npm run gates && npm run check:labels && npm run check:contract && npm run check:headers && npm run build:strict && npm run check:csp && npm run check:a11y && npm test -- --watch=false",
+    "verify": "npm run gates && npm run check:labels && npm run check:contract && npm run check:headers && npm run check:no-lgu && npm run build:strict && npm run check:csp && npm run check:a11y && npm test -- --watch=false",
     "build:strict": "node scripts/build-strict.mjs",
     "check:a11y": "node scripts/check-a11y.mjs",
     "check:labels": "node scripts/check-form-labels.mjs",
     "check:contract": "node scripts/check-contract.mjs",
     "check:headers": "node scripts/check-security-headers.mjs",
-    "check:csp": "node scripts/check-csp-compatible-build.mjs"
+    "check:csp": "node scripts/check-csp-compatible-build.mjs",
+    "check:no-lgu": "node scripts/check-no-lgu.mjs"
   },
   "private": true,
   "packageManager": "npm@11.16.0",

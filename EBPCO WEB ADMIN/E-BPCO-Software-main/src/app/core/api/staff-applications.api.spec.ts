@@ -3,11 +3,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { NOT_SENT, StaffApplicationsApi } from './staff-applications.api';
-import { CASTILLA_TEST_SETTINGS } from '../lgu/lgu-settings.testing';
+import { SAMPLE_TEST_SETTINGS } from '../lgu/lgu-settings.testing';
 
 /** The LGU these fixtures live in: the test preset (core/lgu/lgu-settings.testing.ts). */
-const TOWN = CASTILLA_TEST_SETTINGS.lgu!.name;
-const PROVINCE = CASTILLA_TEST_SETTINGS.lgu!.province!.name;
+const TOWN = SAMPLE_TEST_SETTINGS.lgu!.name;
+const PROVINCE = SAMPLE_TEST_SETTINGS.lgu!.province!.name;
 
 /**
  * What the queue mapping actually produces.
@@ -46,7 +46,7 @@ describe('StaffApplicationsApi', () => {
     lifecycleStatus: 'Submitted',
     businessName: 'Villanueva Hardware',
     applicantName: 'Raul Villanueva',
-    location: 'Barangay Poblacion',
+    location: 'Barangay Sabang',
     submittedAt: '2026-08-01T00:00:00.000Z',
     assessedAmountCentavos: null,
     paymentVerified: false,

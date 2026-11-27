@@ -3,9 +3,9 @@ import { provideRouter } from '@angular/router';
 import { BusinessStagesBoard } from './business-stages-board';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { barangayOf } from '../../core/domain/application.model';
-import { CASTILLA_TEST_BARANGAYS, installCastilla, resetLgu } from '../../core/lgu/lgu-settings.testing';
+import { SAMPLE_TEST_BARANGAYS, installSampleLgu, resetLgu } from '../../core/lgu/lgu-settings.testing';
 
-beforeEach(() => installCastilla());
+beforeEach(() => installSampleLgu());
 afterEach(() => resetLgu());
 
 
@@ -44,7 +44,7 @@ describe('BusinessStagesBoard — combined filtering', () => {
     // queue happens to hold an application from it yet.
     const options: string[] = component.barangayOptions();
     expect(options[0]).toBe('All');
-    expect(options.slice(1)).toEqual(CASTILLA_TEST_BARANGAYS);
+    expect(options.slice(1)).toEqual(SAMPLE_TEST_BARANGAYS);
   });
 
   it('filtering narrows to real applications via the same barangayOf the board uses internally', () => {
@@ -58,7 +58,7 @@ describe('BusinessStagesBoard — combined filtering', () => {
     }
     expect(counts.size).toBeGreaterThan(0);
     for (const [b, n] of counts) {
-      expect(CASTILLA_TEST_BARANGAYS).toContain(b);
+      expect(SAMPLE_TEST_BARANGAYS).toContain(b);
       expect(n).toBeGreaterThan(0);
     }
   });

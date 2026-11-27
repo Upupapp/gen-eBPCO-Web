@@ -1,7 +1,7 @@
 import { ApplicationRecord, withProjectedFields } from '../../core/domain/application.model';
 import { Applicant, unverifiedContact } from '../../core/domain/applicant.model';
 import { buildDetailFor, businessCellLabel, regionLabel } from './applications-data';
-import { CASTILLA_TEST_SETTINGS, MANILA_TEST_SETTINGS, installCastilla, installLgu, resetLgu } from '../../core/lgu/lgu-settings.testing';
+import { SAMPLE_TEST_SETTINGS, MANILA_TEST_SETTINGS, installSampleLgu, installLgu, resetLgu } from '../../core/lgu/lgu-settings.testing';
 
 /**
  * Guards: an applicant's own address must never be guessed from the
@@ -21,7 +21,7 @@ const row = (over: Partial<ApplicationRecord> = {}): ApplicationRecord =>
     businessName: 'Villanueva Hardware',
     applicantId: 'APL-1',
     applicant: 'Raul Villanueva',
-    location: 'Barangay Poblacion',
+    location: 'Barangay Sabang',
     permitType: 'Fencing Permit',
     applicationAction: 'New',
     officer: 'Engr. Tester',
@@ -36,28 +36,28 @@ const row = (over: Partial<ApplicationRecord> = {}): ApplicationRecord =>
 describe('buildDetailFor: the applicant\'s real address, not a guess from the site', () => {
   it('uses the real applicantAddress.barangay when the backend has one on file', () => {
     const detail = buildDetailFor(
-      row({ location: 'Barangay Poblacion' }),
+      row({ location: 'Barangay Sabang' }),
       undefined,
       undefined,
       undefined,
-      { barangay: 'Mayon' },
+      { barangay: 'Lalayat' },
     );
 
-    expect(detail.barangay).toBe('Mayon');
+    expect(detail.barangay).toBe('Lalayat');
   });
 
   it('says "Not on file" rather than guessing from the construction site\'s barangay', () => {
     // A real, server-created application: no local mock Applicant record
     // resolves, and the backend has nothing on file for this citizen yet.
     const detail = buildDetailFor(
-      row({ location: 'Barangay Poblacion' }),
+      row({ location: 'Barangay Sabang' }),
       undefined,
       undefined,
       undefined,
       { barangay: null },
     );
 
-    expect(detail.barangay).not.toBe('Poblacion');
+    expect(detail.barangay).not.toBe('Sabang');
     expect(detail.barangay).toBe('Not on file');
   });
 
@@ -65,18 +65,18 @@ describe('buildDetailFor: the applicant\'s real address, not a guess from the si
     const mockApplicant: Applicant = {
       id: 'APL-1', firstName: 'Raul', lastName: 'Villanueva',
       email: 'raul@example.ph', mobileNumber: '09171234567', landlineNumber: null,
-      applicantType: null, addressLine: '', barangay: 'Salvacion',
+      applicantType: null, addressLine: '', barangay: 'Natunuan',
       emailVerification: unverifiedContact(), mobileVerification: unverifiedContact(),
     };
     const detail = buildDetailFor(
-      row({ location: 'Barangay Poblacion' }),
+      row({ location: 'Barangay Sabang' }),
       mockApplicant,
       undefined,
       undefined,
       undefined,
     );
 
-    expect(detail.barangay).toBe('Salvacion');
+    expect(detail.barangay).toBe('Natunuan');
   });
 
   describe('email verification comes from the account, not the local mock', () => {
@@ -94,7 +94,7 @@ describe('buildDetailFor: the applicant\'s real address, not a guess from the si
       const mockApplicant: Applicant = {
         id: 'APL-1', firstName: 'Raul', lastName: 'Villanueva',
         email: 'raul@example.ph', mobileNumber: '09171234567', landlineNumber: null,
-        applicantType: null, addressLine: '', barangay: 'Salvacion',
+        applicantType: null, addressLine: '', barangay: 'Natunuan',
         emailVerification: {
           status: 'Verified', method: 'Email Verification Link', verifiedBy: 'Administrator',
           verifiedAtValue: new Date('2026-01-01T00:00:00.000Z'), verifiedAt: '2026-01-01T00:00:00.000Z',
@@ -117,8 +117,8 @@ describe('buildDetailFor: the applicant\'s real address, not a guess from the si
 
 describe('Applying as (migration 067)', () => {
   const realBusiness = {
-    name: 'Villanueva Hardware', category: 'Retail', street: 'Rizal St', barangay: 'Poblacion', city: CASTILLA_TEST_SETTINGS.lgu!.name,
-    province: CASTILLA_TEST_SETTINGS.lgu!.province!.name, registrationNumber: 'DTI-1', dateRegistered: '2026-01-01', status: 'Active',
+    name: 'Villanueva Hardware', category: 'Retail', street: 'Rizal St', barangay: 'Sabang', city: SAMPLE_TEST_SETTINGS.lgu!.name,
+    province: SAMPLE_TEST_SETTINGS.lgu!.province!.name, registrationNumber: 'DTI-1', dateRegistered: '2026-01-01', status: 'Active',
   };
 
   it('reads "Private individual" and names the property owner the applicant applies for', () => {
@@ -186,8 +186,8 @@ describe('The region row', () => {
   afterEach(() => resetLgu());
 
   it('is the configured LGU\'s region, short name first', () => {
-    installCastilla();
-    expect(regionLabel()).toBe('Region V (Bicol Region)');
+    installSampleLgu();
+    expect(regionLabel()).toBe('Region IV-A (CALABARZON)');
     installLgu(MANILA_TEST_SETTINGS);
     expect(regionLabel()).toBe('NCR (National Capital Region)');
   });

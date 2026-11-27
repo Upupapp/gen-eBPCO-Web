@@ -74,8 +74,8 @@
   #
   # Now it is the GENERIC API's origin: its own stack in /opt/gen-ebpco on the
   # shared LGUIDS Linode (139.162.51.165), from gen-eBPCOBackend's
-  # `apps/ebpco-api/deploy/`. Not eBPCO's API (139-162-51-165.sslip.io, which
-  # serves Castilla's eBPCO): this portal must never point at that one. The
+  # `apps/ebpco-api/deploy/`. Not the single-LGU eBPCO API (139-162-51-165.sslip.io,
+  # a separate deployment): this portal must never point at that one. The
   # hostname is sslip.io wildcard DNS until a real one exists; when it does,
   # change it HERE, in that deploy folder's `sites/gen-ebpco.caddy`, and in
   # the CSP's connect-src below — the three must agree.
@@ -96,8 +96,8 @@
   # the "apply at the citizen portal" link on /register; empty means no QR is
   # rendered, since a QR pointing at the wrong host is worse than none. Not
   # derivable from the API's URL. Empty until the generic Citizen Portal has
-  # its own address: Castilla's (citizen.castilla-ebpco.online) verifies
-  # Castilla's permits against eBPCO's API, not this one's.
+  # its own address: the single-LGU eBPCO's Citizen Portal verifies that
+  # deployment's permits against its own API, not this one's.
   EBPCO_USER_PORTAL_BASE_URL = ""
 
 # ── There is a real API now, reached CROSS-ORIGIN, not through this file ──

@@ -5,10 +5,10 @@ import { ApplicationStore } from '../../core/domain/application-store';
 import { StaffApplicationsApi } from '../../core/api/staff-applications.api';
 import { LguSettings } from '../../core/lgu/lgu-settings';
 import {
-  CASTILLA_TEST_SETTINGS,
+  SAMPLE_TEST_SETTINGS,
   MANILA_TEST_SETTINGS,
   NAGA_TEST_SETTINGS,
-  installCastilla,
+  installSampleLgu,
   installLgu,
   resetLgu,
 } from '../../core/lgu/lgu-settings.testing';
@@ -52,7 +52,7 @@ describe('DocumentPreview — the LGU settings', () => {
   }, MOUNT_BUDGET);
 
   it('frames the LGU\'s own form, fetched as a blob, when one was uploaded', async () => {
-    installCastilla();
+    installSampleLgu();
     let fetched!: ReturnType<typeof vi.spyOn>;
     const { el, fixture } = await render('permit', () => {
       fetched = vi.spyOn(TestBed.inject(LguSettings), 'formBlobUrl').mockResolvedValue('blob:http://localhost/form-1');
@@ -64,7 +64,7 @@ describe('DocumentPreview — the LGU settings', () => {
     expect(el.querySelector('iframe')?.getAttribute('src')).toBe('blob:http://localhost/form-1');
     // The checklist is a link to the API's own copy.
     const checklist = el.querySelector<HTMLAnchorElement>('.doc-checklist-link');
-    expect(checklist?.getAttribute('href')).toContain(CASTILLA_TEST_SETTINGS.forms['checklist']!.url.split('?')[0]);
+    expect(checklist?.getAttribute('href')).toContain(SAMPLE_TEST_SETTINGS.forms['checklist']!.url.split('?')[0]);
   }, MOUNT_BUDGET);
 
   it('prints the configured LGU and its province on the letterhead', async () => {

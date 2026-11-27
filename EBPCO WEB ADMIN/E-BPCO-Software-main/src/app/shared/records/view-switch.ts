@@ -42,8 +42,8 @@ export interface ViewSwitchOption {
       font: inherit; font-size: 0.86rem; font-weight: 600; color: #6b7080; cursor: pointer; white-space: nowrap;
       transition: color 0.2s ease, border-color 0.2s ease;
     }
-    button:hover { color: var(--brand-600, #c81e2c); }
-    button.active { color: var(--brand-600, #c81e2c); border-bottom-color: var(--brand-600, #c81e2c); font-weight: 700; }
+    button:hover { color: var(--brand-600, #1f4e8c); }
+    button.active { color: var(--brand-600, #1f4e8c); border-bottom-color: var(--brand-600, #1f4e8c); font-weight: 700; }
     button:focus-visible { outline: 2px solid var(--brand-focus-ring, rgba(200, 30, 44, 0.25)); outline-offset: 2px; }
     .count {
       min-width: 1.3rem; padding: 0.05rem 0.4rem; border-radius: 1rem; font-size: 0.72rem;

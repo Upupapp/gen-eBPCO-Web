@@ -8,7 +8,7 @@ import {
   hardCopiesLine,
   requirementsFor,
 } from './requirements-catalog';
-import { CASTILLA_TEST_SETTINGS, NAGA_TEST_SETTINGS, installCastilla, installLgu, resetLgu } from '../lgu/lgu-settings.testing';
+import { SAMPLE_TEST_SETTINGS, NAGA_TEST_SETTINGS, installSampleLgu, installLgu, resetLgu } from '../lgu/lgu-settings.testing';
 
 // Types whose documentary requirements are built directly from a real
 // LGU/BFP form (LGU_OFFICIAL_FORM_VERIFIED —
@@ -87,7 +87,7 @@ describe('Requirements catalog — per-entry shape', () => {
     (t) => !FORM_VERIFIED_TYPES.includes(t),
   );
 
-  beforeEach(() => installCastilla());
+  beforeEach(() => installSampleLgu());
   afterEach(() => resetLgu());
 
   it('every entry without an actual LGU/BFP form on hand is explicitly unverified (never fabricated as official)', () => {
@@ -149,7 +149,7 @@ describe('Requirements catalog — per-entry shape', () => {
       expect(sampleSources.length).toBeGreaterThan(0);
       for (const s of sampleSources) {
         expect(s.jurisdiction.toLowerCase()).toContain('puerto princesa');
-        expect(s.jurisdiction.toLowerCase()).toContain(`not ${CASTILLA_TEST_SETTINGS.lgu!.officialName.toLowerCase()}`);
+        expect(s.jurisdiction.toLowerCase()).toContain(`not ${SAMPLE_TEST_SETTINGS.lgu!.officialName.toLowerCase()}`);
       }
     }
   });
@@ -188,11 +188,11 @@ describe('Requirements catalog — per-entry shape', () => {
   it("names the configured LGU and its offices in the LGU's own sources, and follows a change of LGU", () => {
     const zoning = () => requirementsFor('Zoning / Locational Clearance').sources
       .find((s) => s.title.includes('Locational Clearance'))!;
-    expect(zoning().jurisdiction).toBe(`${CASTILLA_TEST_SETTINGS.lgu!.officialName} — ${CASTILLA_TEST_SETTINGS.offices.zoning.name}`);
-    expect(zoning().url).toBe(CASTILLA_TEST_SETTINGS.contact.website);
+    expect(zoning().jurisdiction).toBe(`${SAMPLE_TEST_SETTINGS.lgu!.officialName} — ${SAMPLE_TEST_SETTINGS.offices.zoning.name}`);
+    expect(zoning().url).toBe(SAMPLE_TEST_SETTINGS.contact.website);
     const fsec = requirementsFor('FSEC for Building Permit (BFP)').sources
       .find((s) => s.verificationStatus === 'LGU_OFFICIAL_FORM_VERIFIED')!;
-    expect(fsec.title).toContain(CASTILLA_TEST_SETTINGS.offices.fire.name);
+    expect(fsec.title).toContain(SAMPLE_TEST_SETTINGS.offices.fire.name);
 
     installLgu(NAGA_TEST_SETTINGS);
     expect(zoning().jurisdiction).toContain('City of Naga');
@@ -284,10 +284,10 @@ describe('Requirements catalog — if-applicable documents and hard copies (071)
   });
 
   it('asks one hard copy of the BFP’s documents, with its note naming the LGU’s fire station, and none of the rest', () => {
-    installCastilla();
+    installSampleLgu();
     expect(hardCopiesLine(byId('New', 'bpnc-fire-safety-clearance'))).toEqual({
       count: 1, text: 'Hard copies: 1',
-      note: `The BFP requires a hard copy. Submit it at the ${CASTILLA_TEST_SETTINGS.offices.fire.name}.`,
+      note: `The BFP requires a hard copy. Submit it at the ${SAMPLE_TEST_SETTINGS.offices.fire.name}.`,
     });
     resetLgu();
     expect(hardCopiesLine(byId('New', 'bpnc-fire-safety-clearance')).note)

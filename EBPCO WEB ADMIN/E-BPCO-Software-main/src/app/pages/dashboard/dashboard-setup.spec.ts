@@ -10,7 +10,7 @@ import { SessionService } from '../../core/session/session.service';
 import { StaffRole } from '../../core/session/permissions';
 import { LguSettings } from '../../core/lgu/lgu-settings';
 import { DEFAULT_LGU_SETTINGS } from '../../core/lgu/lgu-settings.model';
-import { CASTILLA_TEST_SETTINGS, resetLgu } from '../../core/lgu/lgu-settings.testing';
+import { SAMPLE_TEST_SETTINGS, resetLgu } from '../../core/lgu/lgu-settings.testing';
 
 /**
  * Before an LGU is set up (docs/LGU-SETTINGS.md), every address write is
@@ -29,7 +29,7 @@ async function mount(role: StaffRole, lgu: 'unconfigured' | 'configured' | 'load
   session.setRole(role);
   const store = TestBed.inject(LguSettings);
   if (lgu === 'unconfigured') await store.install(DEFAULT_LGU_SETTINGS);
-  if (lgu === 'configured') await store.install(CASTILLA_TEST_SETTINGS);
+  if (lgu === 'configured') await store.install(SAMPLE_TEST_SETTINGS);
   const router = TestBed.inject(Router);
   const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
   TestBed.inject(ApplicationStore).replaceApplications([]);

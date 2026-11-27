@@ -6,7 +6,7 @@ import { USER_PORTAL_BASE_URL } from '../../core/config/user-portal.config';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { ApplicationDetailResult, StaffApplicationsApi } from '../../core/api/staff-applications.api';
 import {
-  CASTILLA_TEST_SETTINGS,
+  SAMPLE_TEST_SETTINGS,
   MANILA_TEST_SETTINGS,
   NAGA_TEST_SETTINGS,
   installLgu,
@@ -14,8 +14,8 @@ import {
 } from '../../core/lgu/lgu-settings.testing';
 
 /** The LGU these fixtures live in: the test preset (core/lgu/lgu-settings.testing.ts). */
-const TOWN = CASTILLA_TEST_SETTINGS.lgu!.name;
-const PROVINCE = CASTILLA_TEST_SETTINGS.lgu!.province!.name;
+const TOWN = SAMPLE_TEST_SETTINGS.lgu!.name;
+const PROVINCE = SAMPLE_TEST_SETTINGS.lgu!.province!.name;
 
 /**
  * The verification QR's link.
@@ -169,7 +169,7 @@ describe('UserPortalPermitPreview — the same field map as the citizen\'s copy'
     const detail: ApplicationDetailResult = {
       kind: 'ok',
       detail: {
-        summary: { applyingAs, location: `10 Rizal Street, Bonga, ${TOWN}, ${PROVINCE}` } as never,
+        summary: { applyingAs, location: `10 Rizal Street, Lumil, ${TOWN}, ${PROVINCE}` } as never,
         form: { occupancyGroup: 'A' },
         payments: [],
         orderOfPayment: {
@@ -180,9 +180,9 @@ describe('UserPortalPermitPreview — the same field map as the citizen\'s copy'
         },
         applicantEmail: 'citizen@example.com',
         applicantMobile: '09170000101',
-        applicantAddress: { street: '10 Rizal Street', barangay: 'Bonga', city: TOWN, province: PROVINCE, postalCode: null },
+        applicantAddress: { street: '10 Rizal Street', barangay: 'Lumil', city: TOWN, province: PROVINCE, postalCode: null },
         business: applyingAs === 'business' ? {
-          id: 'b-1', name: 'Villanueva Hardware', category: 'Retail', street: 'Rizal St', barangay: 'Poblacion',
+          id: 'b-1', name: 'Villanueva Hardware', category: 'Retail', street: 'Rizal St', barangay: 'Sabang',
           city: TOWN, province: PROVINCE, registrationNumber: 'DTI-1', dateRegistered: '2026-01-01', status: 'Active',
         } : null,
         permit: { permitNumber: 'FP-2026-000001', issuedDate: '2026-11-04', scope: 'Perimeter fence', conditions: [] },
@@ -243,13 +243,13 @@ describe('UserPortalPermitPreview — the owner as the permit was issued', () =>
     const detail = {
       kind: 'ok',
       detail: {
-        summary: { applyingAs: 'residential', location: `10 Rizal Street, Bonga, ${TOWN}, ${PROVINCE}` } as never,
+        summary: { applyingAs: 'residential', location: `10 Rizal Street, Lumil, ${TOWN}, ${PROVINCE}` } as never,
         payments: [],
         orderOfPayment: null,
         applicantEmail: 'citizen@example.com',
         // The profile as the citizen has edited it since the permit was issued.
         applicantMobile: '09998887777',
-        applicantAddress: { street: '3 Mabini St.', barangay: 'Burabod', city: TOWN, province: PROVINCE, postalCode: null },
+        applicantAddress: { street: '3 Mabini St.', barangay: 'Tugtug', city: TOWN, province: PROVINCE, postalCode: null },
         business: null,
         permit: { permitNumber: 'FP-2026-000001', issuedDate: '2026-11-04', scope: 'Perimeter fence', conditions: [], ...permitOwner },
         timeline: [],
@@ -280,12 +280,12 @@ describe('UserPortalPermitPreview — the owner as the permit was issued', () =>
 
   it('prints the name, contact and address kept on the permit, not the profile as edited since', async () => {
     const { rows } = await ownerRows({
-      ownerName: 'Maria Reyes Santos', ownerAddress: `12 Rizal St., Bonga, ${TOWN}, ${PROVINCE}`, ownerContact: '09171234567',
+      ownerName: 'Maria Reyes Santos', ownerAddress: `12 Rizal St., Lumil, ${TOWN}, ${PROVINCE}`, ownerContact: '09171234567',
     });
     expect(rows).toEqual([
       ['Owner / Permittee name', 'Maria Reyes Santos'],
       ['Contact number', '09171234567'],
-      ['Address', `12 Rizal St., Bonga, ${TOWN}, ${PROVINCE}`],
+      ['Address', `12 Rizal St., Lumil, ${TOWN}, ${PROVINCE}`],
     ]);
   }, MOUNT_BUDGET);
 
@@ -303,7 +303,7 @@ describe('UserPortalPermitPreview — the owner as the permit was issued', () =>
     expect(rows).toEqual([
       ['Owner / Permittee name', applicant || 'Not on file'],
       ['Contact number', '09998887777'],
-      ['Address', `3 Mabini St., Burabod, ${TOWN}, ${PROVINCE}`],
+      ['Address', `3 Mabini St., Tugtug, ${TOWN}, ${PROVINCE}`],
     ]);
   }, MOUNT_BUDGET);
 });

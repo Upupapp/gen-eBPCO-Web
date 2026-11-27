@@ -44,7 +44,7 @@ export function validateEmail(raw: string): FieldValidation {
 }
 
 export const MOBILE_FORMAT_EXAMPLE = '0917 123 4567 (or +63 917 123 4567)';
-/** A landline in the LGU's own area code, from its settings (`contact.landlineExample`, e.g. "(056) 123 4567"). */
+/** A landline in the LGU's own area code, from its settings (`contact.landlineExample`, e.g. "(043) 123 4567"). */
 export function landlineFormatExample(): string {
   return lguSettingsNow().contact.landlineExample;
 }

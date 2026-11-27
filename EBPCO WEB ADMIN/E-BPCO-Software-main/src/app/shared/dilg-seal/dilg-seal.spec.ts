@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { DilgSeal } from './dilg-seal';
 import { LguSettings } from '../../core/lgu/lgu-settings';
-import { CASTILLA_TEST_SETTINGS, installCastilla, resetLgu } from '../../core/lgu/lgu-settings.testing';
+import { SAMPLE_TEST_SETTINGS, installSampleLgu, resetLgu } from '../../core/lgu/lgu-settings.testing';
 
 describe('DilgSeal (the LGU seal)', () => {
   afterEach(() => resetLgu());
@@ -22,19 +22,19 @@ describe('DilgSeal (the LGU seal)', () => {
   });
 
   it('names the LGU on the emblem when it has no seal uploaded', () => {
-    installCastilla();
+    installSampleLgu();
     expect(render().querySelector('svg.seal-emblem')?.getAttribute('aria-label'))
-      .toBe(`${CASTILLA_TEST_SETTINGS.lgu!.officialName} seal`);
+      .toBe(`${SAMPLE_TEST_SETTINGS.lgu!.officialName} seal`);
   });
 
   it('shows the uploaded seal from its blob: URL', () => {
-    installCastilla();
+    installSampleLgu();
     const store = TestBed.inject(LguSettings);
     // The store fetches the seal itself; here its object URL is put in place directly.
     (store as unknown as { _sealUrl: { set(v: string): void } })._sealUrl.set('blob:seal');
     const img = render().querySelector('img.seal') as HTMLImageElement | null;
     expect(img?.getAttribute('src')).toBe('blob:seal');
-    expect(img?.alt).toBe(`${CASTILLA_TEST_SETTINGS.lgu!.officialName} seal`);
+    expect(img?.alt).toBe(`${SAMPLE_TEST_SETTINGS.lgu!.officialName} seal`);
     expect(render().querySelector('svg')).toBeNull();
   });
 });

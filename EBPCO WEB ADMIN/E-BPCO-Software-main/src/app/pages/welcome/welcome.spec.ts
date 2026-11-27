@@ -2,10 +2,10 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Welcome } from './welcome';
 import {
-  CASTILLA_TEST_SETTINGS,
+  SAMPLE_TEST_SETTINGS,
   MANILA_TEST_SETTINGS,
   NAGA_TEST_SETTINGS,
-  installCastilla,
+  installSampleLgu,
   installLgu,
   resetLgu,
 } from '../../core/lgu/lgu-settings.testing';
@@ -20,7 +20,7 @@ describe('Welcome', () => {
   let nativeElement: HTMLElement;
 
   beforeEach(async () => {
-    installCastilla();
+    installSampleLgu();
     await TestBed.configureTestingModule({
       imports: [Welcome],
       providers: [provideRouter([])],
@@ -49,8 +49,8 @@ describe('Welcome', () => {
 
   it('names the configured LGU and office, not the design-inspiration placeholder', () => {
     const text = nativeElement.textContent ?? '';
-    expect(text).toContain(CASTILLA_TEST_SETTINGS.lgu!.officialName);
-    expect(text).toContain(`Province of ${CASTILLA_TEST_SETTINGS.lgu!.province!.name}`);
+    expect(text).toContain(SAMPLE_TEST_SETTINGS.lgu!.officialName);
+    expect(text).toContain(`Province of ${SAMPLE_TEST_SETTINGS.lgu!.province!.name}`);
     expect(text).toContain('Electronic Building Permit and Certificate of Occupancy');
     expect(text).not.toContain('Esperanza');
 
@@ -95,7 +95,7 @@ describe('Welcome', () => {
     expect(text).toContain('City of Naga');
     expect(text).toContain('Province of Camarines Sur');
     expect(text).toContain('For authorized city personnel only');
-    expect(text).not.toContain(CASTILLA_TEST_SETTINGS.lgu!.name);
+    expect(text).not.toContain(SAMPLE_TEST_SETTINGS.lgu!.name);
   });
 
   it('prints no province line for Metro Manila', () => {

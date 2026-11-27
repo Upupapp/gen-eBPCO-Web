@@ -1,4 +1,4 @@
-import { NAGA_TEST_SETTINGS, installCastilla, installLgu, resetLgu } from '../../core/lgu/lgu-settings.testing';
+import { NAGA_TEST_SETTINGS, installSampleLgu, installLgu, resetLgu } from '../../core/lgu/lgu-settings.testing';
 import {
   landlineFormatExample,
   MOBILE_FORMAT_EXAMPLE,
@@ -123,7 +123,7 @@ describe('validateLandlineNumber — Philippine formats, separate from mobile', 
   });
 
   it('accepts an area-code + local-number format', () => {
-    const r = validateLandlineNumber('(056) 123 4567');
+    const r = validateLandlineNumber('(043) 123 4567');
     expect(r.valid).toBe(true);
     expect(r.normalized).toContain('123 4567');
   });
@@ -135,7 +135,7 @@ describe('validateLandlineNumber — Philippine formats, separate from mobile', 
   });
 
   it('rejects letters', () => {
-    expect(validateLandlineNumber('056-ABC-4567').valid).toBe(false);
+    expect(validateLandlineNumber('043-ABC-4567').valid).toBe(false);
   });
 
   it('rejects an unreasonably short or long value', () => {
@@ -148,8 +148,8 @@ describe('validateLandlineNumber — Philippine formats, separate from mobile', 
   });
 
   it('takes the example from the LGU settings, in its own area code, and uses it in the error', () => {
-    installCastilla();
-    expect(landlineFormatExample()).toBe('(056) 123 4567');
+    installSampleLgu();
+    expect(landlineFormatExample()).toBe('(043) 123 4567');
     installLgu(NAGA_TEST_SETTINGS);
     expect(landlineFormatExample()).toBe('(054) 473 1234');
     expect(validateLandlineNumber('123').error).toContain('(054) 473 1234');

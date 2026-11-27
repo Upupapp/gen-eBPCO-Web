@@ -4,11 +4,11 @@ import {
   missingRequired, normaliseHeader, splitFullName, templateFor, toSheetData, typeKey, visibleEmail,
 } from './record-import';
 import { FILEABLE_PERMIT_TYPES } from './permit.model';
-import { CASTILLA_TEST_SETTINGS, installCastilla, installLgu, resetLgu } from '../lgu/lgu-settings.testing';
+import { SAMPLE_TEST_SETTINGS, installSampleLgu, installLgu, resetLgu } from '../lgu/lgu-settings.testing';
 
-const TEST_CITY = CASTILLA_TEST_SETTINGS.lgu!.name;
+const TEST_CITY = SAMPLE_TEST_SETTINGS.lgu!.name;
 
-beforeEach(() => installCastilla());
+beforeEach(() => installSampleLgu());
 afterEach(() => resetLgu());
 
 
@@ -59,10 +59,10 @@ describe('the template', () => {
   it('shows the example permit number in the LGU’s own format', () => {
     expect(templateFor('permits').example[1]).toBe('BP-2019-000412');
     installLgu({
-      ...CASTILLA_TEST_SETTINGS,
-      numberFormats: { ...CASTILLA_TEST_SETTINGS.numberFormats, permit: '{LGU}-{PREFIX}-{YY}-{SEQ:5}' },
+      ...SAMPLE_TEST_SETTINGS,
+      numberFormats: { ...SAMPLE_TEST_SETTINGS.numberFormats, permit: '{LGU}-{PREFIX}-{YY}-{SEQ:5}' },
     });
-    expect(templateFor('permits').example[1]).toBe(`${CASTILLA_TEST_SETTINGS.shortCode}-BP-19-00412`);
+    expect(templateFor('permits').example[1]).toBe(`${SAMPLE_TEST_SETTINGS.shortCode}-BP-19-00412`);
   });
 
   it('is read back by the guess exactly', () => {
@@ -306,8 +306,8 @@ describe('rows for the server', () => {
 
   it('maps the register\'s types, converts dates and sends blanks the server can name', () => {
     const data = sheet(headers, [
-      ['BP', 'BP-2019-0412', '03/15/2019', 'Dela Cruz', 'Maria', 'Poblacion', null],
-      ['FSIC', 'F-1', '03/16/2019', 'Reyes', 'Juan', 'Bonga', 'old'],
+      ['BP', 'BP-2019-0412', '03/15/2019', 'Dela Cruz', 'Maria', 'Sabang', null],
+      ['FSIC', 'F-1', '03/16/2019', 'Reyes', 'Juan', 'Lumil', 'old'],
       ['BP', 'BP-2019-0413', 43540, null, 'Ana', 'bonga', 'x'.repeat(700)],
     ]);
     const mapping = guessMapping(headers, 'permits');
@@ -319,7 +319,7 @@ describe('rows for the server', () => {
     expect(built.rows).toHaveLength(2);
     expect(built.rows[0]).toEqual({
       rowNumber: 2, permitType: 'Building Permit', permitNumber: 'BP-2019-0412', dateIssued: '2019-03-15',
-      surname: 'Dela Cruz', givenName: 'Maria', barangay: 'Poblacion', remarks: null,
+      surname: 'Dela Cruz', givenName: 'Maria', barangay: 'Sabang', remarks: null,
     });
     // A blank required cell goes as "", never missing: the server names it for this row alone.
     expect(built.rows[1]!['surname']).toBe('');
@@ -331,9 +331,9 @@ describe('rows for the server', () => {
 
   it('splits a one-column name into the fields the file does not have apart', () => {
     const data = sheet(['Permit Type', 'Permit No.', 'Date Issued', 'Name of Applicant', 'Brgy'], [
-      ['CO', 'CO 2020/0033', '2020-01-05', 'DELA CRUZ, MARIA ELENA S.', 'Poblacion'],
-      ['CO', 'CO 2020/0034', '2020-01-06', 'Bautista, Jose Jr.', 'Bonga'],
-      ['CO', 'CO 2020/0035', '2020-01-07', 'Juan Reyes', 'Bonga'],
+      ['CO', 'CO 2020/0033', '2020-01-05', 'DELA CRUZ, MARIA ELENA S.', 'Sabang'],
+      ['CO', 'CO 2020/0034', '2020-01-06', 'Bautista, Jose Jr.', 'Lumil'],
+      ['CO', 'CO 2020/0035', '2020-01-07', 'Juan Reyes', 'Lumil'],
     ]);
     const mapping = guessMapping(data.headers, 'permits');
     expect(mapping[FULL_NAME]).toBe(3);
@@ -347,14 +347,14 @@ describe('rows for the server', () => {
 
   it('builds business rows with the owner\'s name split the same way', () => {
     const data = sheet(['Business Name', 'DTI No', 'Date Registered', 'Owner', 'Barangay', 'Status'], [
-      ['Aling Nena Store', 'DTI-1', '01/10/2018', 'Santos, Nena C.', 'San Roque', 'Active'],
+      ['Aling Nena Store', 'DTI-1', '01/10/2018', 'Santos, Nena C.', 'Santo Cristo', 'Active'],
     ]);
     const mapping = guessMapping(data.headers, 'businesses');
     expect(missingRequired('businesses', mapping)).toEqual([]);
     const built = buildRows(data, { kind: 'businesses', mapping, dateOrder: 'MDY' });
     expect(built.rows[0]).toEqual({
       rowNumber: 2, businessName: 'Aling Nena Store', registrationNumber: 'DTI-1', dateRegistered: '2018-01-10',
-      ownerSurname: 'Santos', ownerGivenName: 'Nena', ownerMiddleName: 'C.', suffix: null, barangay: 'San Roque',
+      ownerSurname: 'Santos', ownerGivenName: 'Nena', ownerMiddleName: 'C.', suffix: null, barangay: 'Santo Cristo',
       status: 'Active',
     });
   });
@@ -367,7 +367,7 @@ describe('rows for the server', () => {
 
 describe('rows held back', () => {
   it('lists every row that did not go in, with the reason and the row as the file has it', () => {
-    const data = sheet(['Permit No.', 'Brgy'], [['BP-1', 'Poblacion'], ['BP-2', 'Nowhere'], ['BP-3', 'Bonga'], ['F-1', 'Bonga']]);
+    const data = sheet(['Permit No.', 'Brgy'], [['BP-1', 'Sabang'], ['BP-2', 'Nowhere'], ['BP-3', 'Lumil'], ['F-1', 'Lumil']]);
     const records = heldBackRecords(data, [
       { rowNumber: 2, outcome: 'imported', message: null },
       { rowNumber: 3, outcome: 'error', message: `"Nowhere" is not a barangay of ${TEST_CITY}.` },
@@ -375,8 +375,8 @@ describe('rows held back', () => {
     ], [{ rowNumber: 5, value: 'FSIC' }]);
     expect(records).toEqual([
       { 'Row No.': '3', Outcome: 'Problem', Reason: `"Nowhere" is not a barangay of ${TEST_CITY}.`, 'Permit No.': 'BP-2', Brgy: 'Nowhere' },
-      { 'Row No.': '4', Outcome: 'Already on file', Reason: 'Already imported (IMP-2026-0001, row 4).', 'Permit No.': 'BP-3', Brgy: 'Bonga' },
-      { 'Row No.': '5', Outcome: 'Left out', Reason: 'Permit type "FSIC" was left out of this import.', 'Permit No.': 'F-1', Brgy: 'Bonga' },
+      { 'Row No.': '4', Outcome: 'Already on file', Reason: 'Already imported (IMP-2026-0001, row 4).', 'Permit No.': 'BP-3', Brgy: 'Lumil' },
+      { 'Row No.': '5', Outcome: 'Left out', Reason: 'Permit type "FSIC" was left out of this import.', 'Permit No.': 'F-1', Brgy: 'Lumil' },
     ]);
   });
 

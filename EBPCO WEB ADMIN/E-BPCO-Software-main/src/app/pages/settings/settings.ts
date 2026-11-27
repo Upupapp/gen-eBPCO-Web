@@ -289,7 +289,7 @@ export class Settings {
     const out: Record<string, string> = {};
     if (d.psgcCode.trim() === '') out['/psgcCode'] = 'Choose the city or municipality this portal serves.';
     if (d.systemName.trim() === '') out['/systemName'] = 'Enter the system name.';
-    if (!/^[A-Z]{2,6}$/.test(d.shortCode.trim())) out['/shortCode'] = 'Use 2 to 6 capital letters, e.g. CAS.';
+    if (!/^[A-Z]{2,6}$/.test(d.shortCode.trim())) out['/shortCode'] = 'Use 2 to 6 capital letters, e.g. SJB.';
     for (const key of ['primary', 'deep', 'accent'] as const) {
       if (!isHexColour(d.colours[key])) out[`/colours/${key}`] = 'Enter a colour as #rrggbb.';
     }

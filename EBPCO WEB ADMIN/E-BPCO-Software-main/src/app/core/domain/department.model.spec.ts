@@ -8,7 +8,7 @@ import {
   departmentsForStage,
 } from './department.model';
 import { EVALUATION_STAGE_ORDER } from './status.model';
-import { CASTILLA_TEST_SETTINGS, NAGA_TEST_SETTINGS, installCastilla, installLgu, resetLgu } from '../lgu/lgu-settings.testing';
+import { SAMPLE_TEST_SETTINGS, NAGA_TEST_SETTINGS, installSampleLgu, installLgu, resetLgu } from '../lgu/lgu-settings.testing';
 
 describe('Department registry — internal consistency', () => {
   it('has no duplicate department ids', () => {
@@ -60,8 +60,8 @@ describe('Department registry — names and contacts come from the LGU settings'
   afterEach(() => resetLgu());
 
   it('names every office as the configured LGU does, the BFP station under the `fire` key', () => {
-    installCastilla();
-    const offices = CASTILLA_TEST_SETTINGS.offices;
+    installSampleLgu();
+    const offices = SAMPLE_TEST_SETTINGS.offices;
     expect(departmentById('obo')?.name).toBe(offices.obo.name);
     expect(departmentById('bfp')?.name).toBe(offices.fire.name);
     expect(departmentById('bfp')?.shortName).toBe(offices.fire.shortName);

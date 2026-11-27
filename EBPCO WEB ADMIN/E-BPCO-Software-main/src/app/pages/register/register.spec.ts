@@ -7,7 +7,7 @@ import { ComponentFixture } from '@angular/core/testing';
 import { Register } from './register';
 import { USER_PORTAL_BASE_URL } from '../../core/config/user-portal.config';
 import { API_BASE_URL } from '../../core/api/api.config';
-import { CASTILLA_TEST_SETTINGS, installCastilla, installLgu, NAGA_TEST_SETTINGS, resetLgu } from '../../core/lgu/lgu-settings.testing';
+import { SAMPLE_TEST_SETTINGS, installSampleLgu, installLgu, NAGA_TEST_SETTINGS, resetLgu } from '../../core/lgu/lgu-settings.testing';
 
 /**
  * The account-request page.
@@ -206,8 +206,8 @@ describe('Register — requesting an account', () => {
   it('names the configured LGU as the issuer of accounts, and no LGU before one is set up', () => {
     resetLgu();
     expect(mount().nativeElement.querySelector('.provisioning.intro')?.textContent).toContain('issued by the LGU.');
-    installCastilla();
-    expect(mount().nativeElement.querySelector('.provisioning.intro')?.textContent).toContain(`issued by the ${CASTILLA_TEST_SETTINGS.lgu?.officialName}.`);
+    installSampleLgu();
+    expect(mount().nativeElement.querySelector('.provisioning.intro')?.textContent).toContain(`issued by the ${SAMPLE_TEST_SETTINGS.lgu?.officialName}.`);
     installLgu(NAGA_TEST_SETTINGS);
     expect(mount().nativeElement.querySelector('.provisioning.intro')?.textContent).toContain('issued by the City of Naga.');
     resetLgu();

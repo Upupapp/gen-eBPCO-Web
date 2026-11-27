@@ -5,12 +5,12 @@
 // Brand colour (protected primary) — the LGU's own, set at runtime.
 // Each is a CSS custom property (derived in src/styles.scss :root from the
 // LGU settings' --lgu-primary / --lgu-deep / --lgu-accent, which the
-// LguSettings store writes on <html>), with the default red as fallback.
+// LguSettings store writes on <html>), with the default blue as fallback.
 // Because they are var() at compile time, Sass colour functions
 // (color.mix, rgba($x, a), lighten…) cannot take them: use CSS
 // color-mix() instead, e.g. color-mix(in srgb, #{$color-brand-600} 12%, transparent).
 $color-brand-700: var(--brand-700, #a5182a);
-$color-brand-600: var(--brand-600, #c81e2c);
+$color-brand-600: var(--brand-600, #1f4e8c);
 $color-brand-500: var(--brand-500, #dc2626);
 $color-brand-100: var(--brand-100, #fdeceb);
 $color-brand-50: var(--brand-50, #fdf6f6);
@@ -19,7 +19,7 @@ $color-brand-tint-b: var(--brand-tint-b, #fff5f5);
 $color-brand-border: var(--brand-border, #f0c9c9);
 $color-brand-focus-ring: var(--brand-focus-ring, rgba(200, 30, 44, 0.25));
 // The dark end of the sign-in/splash panel and the small gold-style text on it.
-$color-brand-deep: var(--brand-deep, #5c0b12);
+$color-brand-deep: var(--brand-deep, #0f2747);
 $color-brand-accent: var(--brand-accent, #ffe096);
 
 // Neutrals

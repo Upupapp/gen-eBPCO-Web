@@ -1,6 +1,6 @@
 import { ALL_PERMIT_TYPES } from './permit.model';
 import { FEE_RULES, feeMatrixFor, feeRulesForPermitType } from './fee-rule.model';
-import { CASTILLA_TEST_SETTINGS, installCastilla, resetLgu } from '../lgu/lgu-settings.testing';
+import { SAMPLE_TEST_SETTINGS, installSampleLgu, resetLgu } from '../lgu/lgu-settings.testing';
 
 describe('Fee rule catalog — all 17 permit mappings', () => {
   it('every one of the 17 permit types has at least one REQUIRED fee line (the generic filing fee, at minimum)', () => {
@@ -199,10 +199,10 @@ describe('Fee rule catalog — honesty about unverified amounts', () => {
       expect(src.publisher).toMatch(/^The LGU/);
       expect(src.url).toBe('');
     }
-    installCastilla();
+    installSampleLgu();
     for (const src of lguSources()) {
-      expect(src.publisher.startsWith(CASTILLA_TEST_SETTINGS.lgu!.officialName)).toBe(true);
-      expect(src.url).toBe(CASTILLA_TEST_SETTINGS.contact.website);
+      expect(src.publisher.startsWith(SAMPLE_TEST_SETTINGS.lgu!.officialName)).toBe(true);
+      expect(src.url).toBe(SAMPLE_TEST_SETTINGS.contact.website);
     }
     resetLgu();
   });

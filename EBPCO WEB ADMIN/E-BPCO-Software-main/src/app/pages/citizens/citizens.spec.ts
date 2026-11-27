@@ -7,13 +7,13 @@ import { Citizens } from './citizens';
 import { LiveRefresh } from '../../core/session/live-refresh';
 import { SessionService } from '../../core/session/session.service';
 import { CitizenDetail, CitizenRow, CitizenVerification } from '../../core/api/staff-citizens.api';
-import { CASTILLA_TEST_SETTINGS, installCastilla, resetLgu } from '../../core/lgu/lgu-settings.testing';
+import { SAMPLE_TEST_SETTINGS, installSampleLgu, resetLgu } from '../../core/lgu/lgu-settings.testing';
 
-const TEST_CITY = CASTILLA_TEST_SETTINGS.lgu!.name;
-const TEST_PROVINCE = CASTILLA_TEST_SETTINGS.lgu!.province!.name;
-const TEST_ZIP = CASTILLA_TEST_SETTINGS.contact.zipCode;
+const TEST_CITY = SAMPLE_TEST_SETTINGS.lgu!.name;
+const TEST_PROVINCE = SAMPLE_TEST_SETTINGS.lgu!.province!.name;
+const TEST_ZIP = SAMPLE_TEST_SETTINGS.contact.zipCode;
 
-beforeEach(() => installCastilla());
+beforeEach(() => installSampleLgu());
 afterEach(() => resetLgu());
 
 
@@ -84,7 +84,7 @@ function citizenDetail(overrides: Partial<CitizenDetail> = {}): CitizenDetail {
     disabledReason: null,
     middleName: null,
     street: 'Purok 3',
-    barangay: 'Poblacion',
+    barangay: 'Sabang',
     city: TEST_CITY,
     province: TEST_PROVINCE,
     postalCode: TEST_ZIP,
@@ -555,7 +555,7 @@ describe('Citizens — account verification (migration 067)', () => {
       applicantId: 'a1111111-1111-4111-8111-111111111111',
       linked: { permits: [], businesses: [] },
       suggestions: [{
-        holder: { id: 'h1', name: 'MARIA SANTOS', barangay: 'Poblacion', birthDate: '1990-05-12', mobile: null, email: null, importRef: 'IMP-2026-0001' },
+        holder: { id: 'h1', name: 'MARIA SANTOS', barangay: 'Sabang', birthDate: '1990-05-12', mobile: null, email: null, importRef: 'IMP-2026-0001' },
         strength: 'strong', reasons: ['same name', 'same birth date'],
         permits: [
           { id: 'p1', referenceNumber: 'PRE-2019-000001', permitType: 'Building Permit', permitNumber: 'BP-2019-0412', dateIssued: '2019-03-15', validUntil: null, location: null, scopeOfWork: null, businessName: null, issuedBy: null, registerRef: null },
@@ -752,7 +752,7 @@ describe('Citizens — earlier-permit claims (migration 069)', () => {
             id: 'p1', referenceNumber: 'PRE-2019-000001', permitType: 'Building Permit', permitNumber: 'BP-2019-0412',
             dateIssued: '2019-03-15', validUntil: null, location: null, scopeOfWork: null, businessName: null, issuedBy: null,
             registerRef: null,
-            holder: { id: 'h1', name: 'MARIA SANTOS', barangay: 'Poblacion', birthDate: null, mobile: null, email: null, importRef: 'IMP-2026-0001' },
+            holder: { id: 'h1', name: 'MARIA SANTOS', barangay: 'Sabang', birthDate: null, mobile: null, email: null, importRef: 'IMP-2026-0001' },
             linkedToSomeoneElse: false, agrees: { dateIssued: true, orNumber: null }, match: { strength: 'strong', reasons: ['same name'] },
           },
         },

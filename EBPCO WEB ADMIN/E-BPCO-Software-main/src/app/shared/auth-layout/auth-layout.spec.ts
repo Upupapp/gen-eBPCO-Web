@@ -5,7 +5,7 @@ import { AUTH_INTRO_MS, AUTH_INTRO_SEEN_KEY, AuthLayout } from './auth-layout';
 import {
   MANILA_TEST_SETTINGS,
   NAGA_TEST_SETTINGS,
-  installCastilla,
+  installSampleLgu,
   installLgu,
   resetLgu,
 } from '../../core/lgu/lgu-settings.testing';
@@ -35,7 +35,7 @@ const playing = (fixture: ComponentFixture<AuthLayout>) =>
 
 describe('AuthLayout', () => {
   beforeEach(async () => {
-    installCastilla();
+    installSampleLgu();
     sessionStorage.clear();
     stubReducedMotion(false);
     await TestBed.configureTestingModule({ imports: [AuthLayout] }).compileComponents();
@@ -54,16 +54,17 @@ describe('AuthLayout', () => {
       expect(el.querySelector('.tagline')?.textContent?.trim()).toBe(
         'Electronic Building Permit and Certificate of Occupancy',
       );
-      expect(el.querySelector('.sub')?.textContent?.trim()).toBe('Municipality of Castilla, Sorsogon');
-      expect(el.querySelector('.foot')?.textContent).toContain('Municipality of Castilla, Sorsogon. All rights reserved.');
-      expect(el.querySelector('.visual')?.getAttribute('aria-label')).toBe('eBPCO, Municipality of Castilla, Sorsogon');
+      expect(el.querySelector('.sub')?.textContent?.trim()).toBe('Municipality of San Jose, Batangas');
+      expect(el.querySelector('.foot')?.textContent).toContain('Municipality of San Jose, Batangas. All rights reserved.');
+      expect(el.querySelector('.visual')?.getAttribute('aria-label')).toBe('eBPCO, Municipality of San Jose, Batangas');
     });
 
     it('shows another LGU when Settings name another one', () => {
       installLgu(NAGA_TEST_SETTINGS);
       const el = render(false).nativeElement as HTMLElement;
       expect(el.querySelector('.sub')?.textContent?.trim()).toBe('City of Naga, Camarines Sur');
-      expect(el.textContent).not.toContain('Castilla');
+      expect(el.textContent).not.toContain('San Jose');
+      expect(el.textContent).not.toContain('Batangas');
     });
 
     it('prints no province for a Metro Manila city', () => {

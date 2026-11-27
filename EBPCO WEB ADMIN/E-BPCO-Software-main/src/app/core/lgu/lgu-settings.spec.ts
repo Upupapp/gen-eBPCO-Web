@@ -5,7 +5,7 @@ import { vi } from 'vitest';
 
 import { LguSettings } from './lgu-settings';
 import { DEFAULT_LGU_SETTINGS, contrastRatio, normalizeLguSettings } from './lgu-settings.model';
-import { CASTILLA_TEST_BARANGAYS, CASTILLA_TEST_SETTINGS, MANILA_TEST_SETTINGS, NAGA_TEST_SETTINGS, resetLgu } from './lgu-settings.testing';
+import { SAMPLE_TEST_BARANGAYS, SAMPLE_TEST_SETTINGS, MANILA_TEST_SETTINGS, NAGA_TEST_SETTINGS, resetLgu } from './lgu-settings.testing';
 import { expandFormat, formatProblem } from './number-format';
 import { LiveRefresh, onTick } from '../session/live-refresh';
 import { changedTopics } from '../session/change-watcher';
@@ -48,36 +48,36 @@ describe('LguSettings store', () => {
     }
   });
 
-  it('starts from neutral defaults: the product name, no LGU, the default red', () => {
+  it('starts from neutral defaults: the product name, no LGU, the default blue', () => {
     expect(store.configured()).toBe(false);
     expect(store.systemName()).toBe('eBPCO');
     expect(store.officialName()).toBe('');
     expect(store.lguName()).toBe('');
     expect(store.kindWord()).toBe('');
-    expect(store.colours().primary).toBe('#c81e2c');
+    expect(store.colours().primary).toBe('#1f4e8c');
     expect(store.sealUrl()).toBeNull();
     expect(store.office('obo').name).toBe(DEFAULT_LGU_SETTINGS.offices.obo.name);
   });
 
   it('loads GET /lgu, applies the colours, title and seal, and fetches the seal as a blob URL', async () => {
     const loading = store.load(5_000);
-    http.expectOne('/lgu').flush({ ...CASTILLA_TEST_SETTINGS, colours: { primary: '#1d4ed8', deep: '#0b1f4d', accent: '#fde68a' }, seal: { url: '/lgu/seal?v=1' } });
+    http.expectOne('/lgu').flush({ ...SAMPLE_TEST_SETTINGS, colours: { primary: '#1d4ed8', deep: '#0b1f4d', accent: '#fde68a' }, seal: { url: '/lgu/seal?v=1' } });
     await settle();
     http.expectOne('/lgu/seal?v=1').flush(new Blob(['png']));
     await loading;
 
     expect(store.status()).toBe('ready');
     expect(store.configured()).toBe(true);
-    expect(store.officialName()).toBe(CASTILLA_TEST_SETTINGS.lgu!.officialName);
+    expect(store.officialName()).toBe(SAMPLE_TEST_SETTINGS.lgu!.officialName);
     expect(store.kindWord()).toBe('Municipality');
-    expect(store.addressTail()).toBe(`${CASTILLA_TEST_SETTINGS.lgu!.name}, ${CASTILLA_TEST_SETTINGS.lgu!.province!.name}`);
+    expect(store.addressTail()).toBe(`${SAMPLE_TEST_SETTINGS.lgu!.name}, ${SAMPLE_TEST_SETTINGS.lgu!.province!.name}`);
     expect(root.style.getPropertyValue('--lgu-primary')).toBe('#1d4ed8');
     expect(root.style.getPropertyValue('--lgu-deep')).toBe('#0b1f4d');
     expect(root.style.getPropertyValue('--lgu-accent')).toBe('#fde68a');
     expect(store.sealUrl()).toBe('blob:test-1');
     expect(root.style.getPropertyValue('--lgu-seal')).toBe('url("blob:test-1")');
     expect(root.style.getPropertyValue('--lgu-photo')).toBe('none');
-    expect(document.title).toBe(`eBPCO Admin Portal — ${CASTILLA_TEST_SETTINGS.lgu!.officialName}`);
+    expect(document.title).toBe(`eBPCO Admin Portal — ${SAMPLE_TEST_SETTINGS.lgu!.officialName}`);
     expect(document.head.querySelector('link[rel~="icon"]')?.getAttribute('href')).toBe('blob:test-1');
   });
 
@@ -89,7 +89,7 @@ describe('LguSettings store', () => {
       await loading;
       expect(store.configured()).toBe(false);
       expect(store.systemName()).toBe('eBPCO');
-      expect(root.style.getPropertyValue('--lgu-primary')).toBe('#c81e2c');
+      expect(root.style.getPropertyValue('--lgu-primary')).toBe('#1f4e8c');
       expect(document.title).toBe('eBPCO Admin Portal');
     } finally {
       vi.useRealTimers();
@@ -109,12 +109,12 @@ describe('LguSettings store', () => {
   });
 
   it('fetches the barangays lazily, on first read, once per LGU', async () => {
-    await store.install(CASTILLA_TEST_SETTINGS);
+    await store.install(SAMPLE_TEST_SETTINGS);
     expect(store.barangays()).toEqual([]);
     await settle();
-    http.expectOne('/lgu/barangays').flush(CASTILLA_TEST_BARANGAYS.map((name, i) => ({ code: String(i), name })));
+    http.expectOne('/lgu/barangays').flush(SAMPLE_TEST_BARANGAYS.map((name, i) => ({ code: String(i), name })));
     await settle();
-    expect(store.barangays()).toHaveLength(CASTILLA_TEST_BARANGAYS.length);
+    expect(store.barangays()).toHaveLength(SAMPLE_TEST_BARANGAYS.length);
     store.barangays();
     await settle();
     http.expectNone('/lgu/barangays');
@@ -129,7 +129,7 @@ describe('LguSettings store', () => {
   });
 
   it('gives absolute API URLs for forms, and null for a form not uploaded', async () => {
-    await store.install(CASTILLA_TEST_SETTINGS, []);
+    await store.install(SAMPLE_TEST_SETTINGS, []);
     expect(store.formUrl('Building Permit')).toBe('/lgu/forms/Building%20Permit?v=1');
     expect(store.formUrl('Not a form')).toBeNull();
   });
@@ -167,7 +167,7 @@ describe('LGU settings model', () => {
 
   it('measures contrast as WCAG does', () => {
     expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 5);
-    expect(contrastRatio('#c81e2c', '#ffffff')).toBeGreaterThan(4.5);
+    expect(contrastRatio('#1f4e8c', '#ffffff')).toBeGreaterThan(4.5);
     expect(contrastRatio('#ff6b6b', '#ffffff')).toBeLessThan(4.5);
   });
 });

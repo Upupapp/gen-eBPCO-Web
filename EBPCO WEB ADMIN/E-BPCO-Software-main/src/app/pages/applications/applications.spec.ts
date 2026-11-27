@@ -9,13 +9,13 @@ import { ApplicationStore } from '../../core/domain/application-store';
 import { PermitReleaseSessionCache } from '../../core/domain/permit-release-session-cache';
 import { PermitReleaseApi } from '../../core/api/permit-release.api';
 import { ApplicationRecord, withProjectedFields } from '../../core/domain/application.model';
-import { CASTILLA_TEST_SETTINGS, installCastilla, resetLgu } from '../../core/lgu/lgu-settings.testing';
+import { SAMPLE_TEST_SETTINGS, installSampleLgu, resetLgu } from '../../core/lgu/lgu-settings.testing';
 
-const TEST_CITY = CASTILLA_TEST_SETTINGS.lgu!.name;
-const TEST_PROVINCE = CASTILLA_TEST_SETTINGS.lgu!.province!.name;
+const TEST_CITY = SAMPLE_TEST_SETTINGS.lgu!.name;
+const TEST_PROVINCE = SAMPLE_TEST_SETTINGS.lgu!.province!.name;
 const TEST_TAIL = `${TEST_CITY}, ${TEST_PROVINCE}`;
 
-beforeEach(() => installCastilla());
+beforeEach(() => installSampleLgu());
 afterEach(() => resetLgu());
 
 
@@ -92,7 +92,7 @@ describe('Applications — a failed queue load is visible on the list', () => {
     const row = {
       id: 'SRV-1', referenceNumber: 'BP-2026-0042',
       businessId: '', businessName: '—', applicantId: '', applicant: 'Raul Villanueva',
-      location: 'Barangay Poblacion', permitType: 'Building Permit',
+      location: 'Barangay Sabang', permitType: 'Building Permit',
       applicationAction: 'New', officer: '—', dateSubmitted: '2026-08-01',
       dateValue: new Date('2026-08-01T00:00:00.000Z'), lifecycleStatus: 'Submitted',
       evaluationStage: 'Initial', evaluationResult: 'Pending',
@@ -187,7 +187,7 @@ describe('Applications — records before eBPCO', () => {
   const importedRow = {
     id: 'IMP-APP-1', referenceNumber: 'PRE-2019-000001',
     businessId: '', businessName: '—', applicantId: '', applicant: 'MARIA DELA CRUZ',
-    location: `Poblacion, ${TEST_TAIL}`, permitType: 'Building Permit', filedAs: 'Building Permit',
+    location: `Sabang, ${TEST_TAIL}`, permitType: 'Building Permit', filedAs: 'Building Permit',
     applicationAction: 'New', officer: '—', dateSubmitted: '2019-03-14',
     dateValue: new Date('2019-03-14T16:00:00.000Z'), lifecycleStatus: 'Completed',
     evaluationStage: null, evaluationResult: null,
@@ -206,7 +206,7 @@ describe('Applications — records before eBPCO', () => {
         detail: {
           summary: {
             id: 'IMP-APP-1', referenceNumber: 'PRE-2019-000001', permitType: 'Building Permit', applicationAction: 'New',
-            lifecycleStatus: 'Completed', businessName: null, applicantName: 'MARIA DELA CRUZ', location: `Poblacion, ${TEST_TAIL}`,
+            lifecycleStatus: 'Completed', businessName: null, applicantName: 'MARIA DELA CRUZ', location: `Sabang, ${TEST_TAIL}`,
             submittedAt: '2019-03-14T16:00:00.000Z', assessedAmountCentavos: null, paymentVerified: false, imported: mark,
           },
           payments: [], orderOfPayment: null, applicantEmail: '', applicantMobile: null,
@@ -281,7 +281,7 @@ describe('Applications — occupancy, if-applicable documents and hard copies (0
 
   const row = withProjectedFields({
     id: 'APP-71', referenceNumber: 'E-BPCO-2026-000071', businessId: '', businessName: '—', applicantId: '',
-    applicant: 'Rosa Dela Cruz', location: `Purok 2, Barangay Poblacion, ${TEST_TAIL}`,
+    applicant: 'Rosa Dela Cruz', location: `Purok 2, Barangay Sabang, ${TEST_TAIL}`,
     permitType: 'Building Permit', applicationAction: 'New', officer: '—', dateSubmitted: '2026-11-04',
     dateValue: new Date('2026-11-04T00:00:00.000Z'), lifecycleStatus: 'Submitted', evaluationStage: 'Initial',
     evaluationResult: 'Pending', paymentStatus: 'Not Yet Available', permitReleaseStatus: 'Not Ready',

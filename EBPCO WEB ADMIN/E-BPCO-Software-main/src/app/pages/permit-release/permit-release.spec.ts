@@ -16,11 +16,11 @@ import { PermitDeliveryApi } from '../../core/api/permit-delivery.api';
 import { DeliveryView, formatDay, manilaToday } from '../../core/domain/delivery.model';
 import { ApplicationRecord, withProjectedFields } from '../../core/domain/application.model';
 import { ApplicationLifecycleStatus } from '../../core/domain/status.model';
-import { CASTILLA_TEST_SETTINGS, installCastilla } from '../../core/lgu/lgu-settings.testing';
+import { SAMPLE_TEST_SETTINGS, installSampleLgu } from '../../core/lgu/lgu-settings.testing';
 
 /** The LGU these fixtures live in: the test preset (core/lgu/lgu-settings.testing.ts). */
-const TOWN = CASTILLA_TEST_SETTINGS.lgu!.name;
-const PROVINCE = CASTILLA_TEST_SETTINGS.lgu!.province!.name;
+const TOWN = SAMPLE_TEST_SETTINGS.lgu!.name;
+const PROVINCE = SAMPLE_TEST_SETTINGS.lgu!.province!.name;
 
 /**
  * Releasing a permit.
@@ -572,7 +572,7 @@ describe('Permit release — delivery by courier', () => {
 
   const full = (over: Partial<DeliveryView>): DeliveryView => ({
     recipientName: 'Juan Dela Cruz', recipientMobile: '09171234567', addressLine: 'Purok 2, Rizal St.',
-    barangay: 'Poblacion', city: TOWN, province: PROVINCE, postalCode: null, landmark: 'Blue gate',
+    barangay: 'Sabang', city: TOWN, province: PROVINCE, postalCode: null, landmark: 'Blue gate',
     status: 'requested', requestedAt: '2026-11-01T01:00:00.000Z', courier: null, trackingNumber: null, sentOn: null,
     deliveredOn: null, proofReference: null, receivedAt: null, closedAt: null, closeNote: null, returnedAt: null,
     returnReason: null, closableFrom: null, ...over,
@@ -691,7 +691,7 @@ describe('Permit release — delivery by courier', () => {
     expect(el.querySelector('#delivery-recipient')?.textContent).toContain('Juan Dela Cruz');
     expect(el.querySelector('#delivery-mobile')?.textContent).toContain('09171234567');
     expect(el.querySelector('#delivery-address')?.textContent)
-      .toContain(`Purok 2, Rizal St., Barangay Poblacion, ${TOWN}, ${PROVINCE}`);
+      .toContain(`Purok 2, Rizal St., Barangay Sabang, ${TOWN}, ${PROVINCE}`);
     expect(el.querySelector('#delivery-landmark')?.textContent).toContain('Blue gate');
     expect(el.querySelector('#delivery-timeline')?.textContent).toContain('Delivery requested');
     expect(el.querySelector('#send-by-courier-btn')?.textContent).toContain('Send by courier');
@@ -738,11 +738,11 @@ describe('Permit release — delivery by courier', () => {
   });
 
   it('fills in where to claim a returned permit from the issuing office, as the LGU names it', () => {
-    installCastilla();
+    installSampleLgu();
     const { c, row } = open();
     c.requestMarkReturned(row('000003'));
-    expect(c.returnedClaimLocation).toBe(CASTILLA_TEST_SETTINGS.offices.obo.name);
-    expect(c.returnedOfficeHours).toBe(CASTILLA_TEST_SETTINGS.offices.obo.hours);
+    expect(c.returnedClaimLocation).toBe(SAMPLE_TEST_SETTINGS.offices.obo.name);
+    expect(c.returnedOfficeHours).toBe(SAMPLE_TEST_SETTINGS.offices.obo.hours);
   });
 
   it('warns at the counter that releasing a permit the applicant asked to have delivered cancels the delivery', () => {

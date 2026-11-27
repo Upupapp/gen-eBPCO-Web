@@ -7,7 +7,7 @@ import { ALL_PERMIT_TYPES } from './permit.model';
 import { documentsFor, requirementsFor } from './requirements-catalog';
 import { UNRESOLVED_DOCUMENT_STATUSES } from './document.model';
 import { buildSeed, seedPermitNumber } from './application-seed';
-import { CASTILLA_TEST_SETTINGS, NAGA_TEST_BARANGAYS, NAGA_TEST_SETTINGS, installLgu, resetLgu } from '../lgu/lgu-settings.testing';
+import { SAMPLE_TEST_SETTINGS, NAGA_TEST_BARANGAYS, NAGA_TEST_SETTINGS, installLgu, resetLgu } from '../lgu/lgu-settings.testing';
 
 describe('ApplicationStore — data integrity', () => {
   let store: ApplicationStore;
@@ -134,7 +134,7 @@ describe('ApplicationStore — getApplicationContext (business/project resolutio
         businessName: 'Legacy Denormalized Name',
         applicantId: applicant.id,
         applicant: 'Some Applicant Name',
-        location: 'Barangay Poblacion',
+        location: 'Barangay Sabang',
         permitType: 'Building Permit',
         applicationAction: 'New',
         officer: 'Test Officer',
@@ -161,7 +161,7 @@ describe('ApplicationStore — getApplicationContext (business/project resolutio
         businessName: '',
         applicantId: applicant.id,
         applicant: 'Some Applicant Name',
-        location: 'Barangay Poblacion',
+        location: 'Barangay Sabang',
         permitType: 'Building Permit',
         applicationAction: 'New',
         officer: 'Test Officer',
@@ -532,7 +532,7 @@ describe('ApplicationStore — document lifecycle and approval blocking', () => 
         businessName: 'Test Business',
         applicantId: `TEST-APL-${stamp}`,
         applicant: 'Test Applicant',
-        location: 'Barangay Poblacion',
+        location: 'Barangay Sabang',
         permitType: 'Building Permit',
         applicationAction: 'New',
         officer: 'Test Officer',
@@ -654,7 +654,7 @@ describe('ApplicationStore — document lifecycle and approval blocking', () => 
         businessName: 'Test Business',
         applicantId: `TEST-APL-${stamp}`,
         applicant: 'Test Applicant',
-        location: 'Barangay Poblacion',
+        location: 'Barangay Sabang',
         permitType: 'Building Permit',
         applicationAction: 'New',
         officer: 'Test Officer',
@@ -724,7 +724,7 @@ describe('ApplicationStore — contact verification (never fabricated)', () => {
       landlineNumber: null,
       applicantType: 'Individual',
       addressLine: '1 Test Street',
-      barangay: 'Poblacion',
+      barangay: 'Sabang',
       emailVerification: {
         status: 'Unverified',
         method: null,
@@ -933,7 +933,7 @@ describe('ApplicationStore — permit processing is blocked until every mandator
       landlineNumber: null,
       applicantType: 'Individual',
       addressLine: 'Purok 1, Rizal Street',
-      barangay: 'Poblacion',
+      barangay: 'Sabang',
       emailVerification: {
         status: 'Unverified',
         method: null,
@@ -954,9 +954,9 @@ describe('ApplicationStore — permit processing is blocked until every mandator
       category: 'Retail',
       ownerApplicantId: applicant.id,
       street: '1 Rizal Street',
-      barangay: 'Poblacion',
-      city: CASTILLA_TEST_SETTINGS.lgu!.name,
-      province: CASTILLA_TEST_SETTINGS.lgu!.province!.name,
+      barangay: 'Sabang',
+      city: SAMPLE_TEST_SETTINGS.lgu!.name,
+      province: SAMPLE_TEST_SETTINGS.lgu!.province!.name,
       registrationNumber: 'PENDING',
       status: 'Active',
     });
@@ -966,7 +966,7 @@ describe('ApplicationStore — permit processing is blocked until every mandator
         businessName: business.name,
         applicantId: applicant.id,
         applicant: 'Partial Payer',
-        location: 'Barangay Poblacion',
+        location: 'Barangay Sabang',
         permitType: 'Fencing Permit',
         applicationAction: 'New',
         officer: 'Engr. Tester',
@@ -1058,7 +1058,7 @@ describe('ApplicationStore — complete end-to-end Renovation workflow', () => {
       landlineNumber: null,
       applicantType: 'Individual',
       addressLine: 'Purok 2, Rizal Street',
-      barangay: 'Cogon',
+      barangay: 'Dagatan',
       // 3-4. Contact verification is handled honestly — starts Unverified.
       emailVerification: {
         status: 'Unverified',
@@ -1080,9 +1080,9 @@ describe('ApplicationStore — complete end-to-end Renovation workflow', () => {
       category: 'Other',
       ownerApplicantId: applicant.id,
       street: '45 Rizal Street',
-      barangay: 'Cogon',
-      city: CASTILLA_TEST_SETTINGS.lgu!.name,
-      province: CASTILLA_TEST_SETTINGS.lgu!.province!.name,
+      barangay: 'Dagatan',
+      city: SAMPLE_TEST_SETTINGS.lgu!.name,
+      province: SAMPLE_TEST_SETTINGS.lgu!.province!.name,
       registrationNumber: 'PENDING',
       status: 'Active',
     });
@@ -1093,7 +1093,7 @@ describe('ApplicationStore — complete end-to-end Renovation workflow', () => {
         businessName: business.name,
         applicantId: applicant.id,
         applicant: 'Maria Santos',
-        location: 'Barangay Cogon',
+        location: 'Barangay Dagatan',
         permitType: 'Building Permit',
         applicationAction: 'New',
         officer: actor,

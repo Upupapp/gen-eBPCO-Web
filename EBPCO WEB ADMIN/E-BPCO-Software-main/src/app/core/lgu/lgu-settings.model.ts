@@ -116,7 +116,7 @@ export interface LguBarangay {
 }
 
 /** The default palette: today's red, so an unconfigured portal looks as it always has. */
-export const DEFAULT_COLOURS: LguColours = { primary: '#c81e2c', deep: '#5c0b12', accent: '#ffe096' };
+export const DEFAULT_COLOURS: LguColours = { primary: '#1f4e8c', deep: '#0f2747', accent: '#ffe096' };
 
 export const DEFAULT_NUMBER_FORMATS: LguNumberFormats = {
   permit: '{PREFIX}-{YYYY}-{SEQ:6}',
@@ -147,7 +147,7 @@ export const DEFAULT_CONTACT: LguContact = {
   address: '', phone: '', email: '', website: '', zipCode: '', landlineExample: '(02) 123 4567',
 };
 
-/** What the portal shows when the API has no settings, or cannot be reached: no LGU, the product name, the default red. */
+/** What the portal shows when the API has no settings, or cannot be reached: no LGU, the product name, the default blue. */
 export const DEFAULT_LGU_SETTINGS: LguSettingsResponse = {
   configured: false,
   systemName: 'eBPCO',
