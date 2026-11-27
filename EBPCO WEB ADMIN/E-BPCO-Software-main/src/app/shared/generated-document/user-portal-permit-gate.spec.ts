@@ -117,7 +117,7 @@ describe('UserPortalPermitPreview — the watermark gate', () => {
   it('says the permit has not been issued when there is no real permit record', () => {
     // The safety-critical branch now: a citizen must never be handed a
     // verification link for a permit that was never actually issued.
-    const text = mount({ canApprove: true, paymentFinal: true, baseUrl: 'https://portal.castillasorsogon.gov.ph' });
+    const text = mount({ canApprove: true, paymentFinal: true, baseUrl: 'https://portal.example.gov.ph' });
     expect(text).toContain('QR verification not yet available — this permit has not been issued.');
     expect(text).not.toContain('/verify/');
   }, BUDGET);
@@ -125,9 +125,9 @@ describe('UserPortalPermitPreview — the watermark gate', () => {
   it('offers a real verification link once a real permit record exists and the User Portal address is configured', () => {
     const text = mount({
       permit: { permitNumber: 'BP-2026-0001' }, canApprove: true, paymentFinal: true,
-      baseUrl: 'https://portal.castillasorsogon.gov.ph',
+      baseUrl: 'https://portal.example.gov.ph',
     });
     // The caption prints the address without its scheme, the number whole on its own line (the QR holds the full link).
-    expect(text).toContain('Scan to verify at portal.castillasorsogon.gov.ph/verify/BP-2026-0001');
+    expect(text).toContain('Scan to verify at portal.example.gov.ph/verify/BP-2026-0001');
   }, BUDGET);
 });

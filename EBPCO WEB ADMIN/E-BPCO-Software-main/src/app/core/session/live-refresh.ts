@@ -3,7 +3,7 @@ import { EffectRef, Injectable, effect, inject, signal, untracked } from '@angul
 import { QueueLoader } from '../domain/queue-loader';
 
 /** The topics `GET /staff/changes` reports, each with its own stamp (`ChangeWatcher`). */
-export const STAFF_TOPICS = ['applications', 'payments', 'notifications', 'citizens', 'records', 'businesses'] as const;
+export const STAFF_TOPICS = ['applications', 'payments', 'notifications', 'citizens', 'records', 'businesses', 'settings'] as const;
 export type StaffTopic = (typeof STAFF_TOPICS)[number];
 
 /** What the shared application list shows: it is fetched again only when one of these moved. */

@@ -1,0 +1,134 @@
+{
+  "source": "derived",
+  "derivedFrom": "apps/ebpco-api/docs/LGU-SETTINGS.md, \"GET /lgu\" (the contract both sides were built to, 27 Nov 2026)",
+  "note": "Public, no sign-in. `lgu` is null and `configured` false before an administrator sets the LGU; `seal`, `photo` and each `forms` entry are null/absent when not set. File URLs are API paths whose `v` changes with the file.",
+  "request": {
+    "method": "GET",
+    "path": "/lgu"
+  },
+  "status": 200,
+  "body": {
+    "configured": true,
+    "systemName": "eBPCO",
+    "tagline": "Electronic Building Permit and Certificate of Occupancy",
+    "shortCode": "NAG",
+    "lgu": {
+      "psgcCode": "051724000",
+      "name": "City of Naga",
+      "kind": "city",
+      "officialName": "City of Naga",
+      "province": {
+        "code": "051700000",
+        "name": "Camarines Sur"
+      },
+      "region": {
+        "code": "050000000",
+        "name": "Bicol Region",
+        "short": "Region V"
+      }
+    },
+    "colours": {
+      "primary": "#c81e2c",
+      "deep": "#5c0b12",
+      "accent": "#ffe096"
+    },
+    "seal": {
+      "url": "/lgu/seal?v=3f2a"
+    },
+    "photo": null,
+    "contact": {
+      "address": "",
+      "phone": "",
+      "email": "",
+      "website": "",
+      "zipCode": "4400",
+      "landlineExample": "(054) 473 1234"
+    },
+    "offices": {
+      "obo": {
+        "name": "Office of the Building Official",
+        "shortName": "OBO",
+        "email": "",
+        "phone": "",
+        "hours": "",
+        "address": ""
+      },
+      "zoning": {
+        "name": "City Planning and Development Office (Zoning Administrator)",
+        "shortName": "CPDO",
+        "email": "",
+        "phone": "",
+        "hours": "",
+        "address": ""
+      },
+      "fire": {
+        "name": "Bureau of Fire Protection – Naga City Fire Station",
+        "shortName": "BFP Naga",
+        "email": "",
+        "phone": "",
+        "hours": "",
+        "address": ""
+      },
+      "health": {
+        "name": "City Health Office",
+        "shortName": "CHO",
+        "email": "",
+        "phone": "",
+        "hours": "",
+        "address": ""
+      },
+      "treasury": {
+        "name": "City Treasurer's Office",
+        "shortName": "CTO",
+        "email": "",
+        "phone": "",
+        "hours": "",
+        "address": ""
+      },
+      "mayor": {
+        "name": "Office of the City Mayor",
+        "shortName": "Mayor’s Office",
+        "email": "",
+        "phone": "",
+        "hours": "",
+        "address": ""
+      }
+    },
+    "signatories": {
+      "obo": {
+        "name": "",
+        "title": "Building Official"
+      },
+      "zoning": {
+        "name": "",
+        "title": "Zoning Administrator"
+      },
+      "fire": {
+        "name": "",
+        "title": "Fire Marshal"
+      },
+      "health": {
+        "name": "",
+        "title": "City Health Officer"
+      },
+      "treasury": {
+        "name": "",
+        "title": "City Treasurer"
+      },
+      "mayor": {
+        "name": "",
+        "title": "City Mayor"
+      }
+    },
+    "numberFormats": {
+      "permit": "{PREFIX}-{YYYY}-{SEQ:6}",
+      "application": "E-BPCO-{YYYY}-{SEQ:6}",
+      "orderOfPayment": "OP-{YYYY}-{SEQ:6}"
+    },
+    "forms": {
+      "Building Permit": {
+        "url": "/lgu/forms/Building%20Permit?v=1"
+      }
+    }
+  }
+}

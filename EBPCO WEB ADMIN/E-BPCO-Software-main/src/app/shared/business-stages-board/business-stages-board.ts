@@ -17,7 +17,7 @@ import {
 import { ToastService } from '../toast/toast.service';
 import { StaffApplicationsApi } from '../../core/api/staff-applications.api';
 import { QueueLoader } from '../../core/domain/queue-loader';
-import { CASTILLA_BARANGAYS } from '../../core/domain/castilla-barangays';
+import { LguSettings } from '../../core/lgu/lgu-settings';
 
 type StageFilterKey = 'All' | EvaluationStage;
 
@@ -281,17 +281,18 @@ export class BusinessStagesBoard {
   );
 
   // ---- Barangay filter ----------------------------------------------------
-  // The real 34-barangay Castilla list (castilla-barangays.ts) — the same
-  // one the citizen portal's own sign-up/business registration offers.
+  // The configured LGU's barangays (LGU settings) — the same list
+  // the citizen portal's own sign-up/business registration offers.
   // This used to derive its options FROM the local mock application data
-  // instead, which is how "Barangay Castilla" (the demo seed's own
+  // instead, which is how a city name (the demo seed's own
   // placeholder value, a CITY name standing in for a barangay it never
   // bothered to invent) ended up as a real filter option — not a barangay
   // an applicant could actually have (found live 2026-09-20).
   protected readonly barangayFilter = signal<'All' | string>('All');
   protected readonly barangayOpen = signal(false);
 
-  protected readonly barangayOptions = computed<readonly string[]>(() => ['All', ...CASTILLA_BARANGAYS]);
+  private readonly lgu = inject(LguSettings);
+  protected readonly barangayOptions = computed<readonly string[]>(() => ['All', ...this.lgu.barangays()]);
 
   protected toggleBarangayMenu(): void {
     this.barangayOpen.update((open) => !open);

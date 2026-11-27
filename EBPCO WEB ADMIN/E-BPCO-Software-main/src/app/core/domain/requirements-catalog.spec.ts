@@ -8,9 +8,10 @@ import {
   hardCopiesLine,
   requirementsFor,
 } from './requirements-catalog';
+import { CASTILLA_TEST_SETTINGS, NAGA_TEST_SETTINGS, installCastilla, installLgu, resetLgu } from '../lgu/lgu-settings.testing';
 
-// Types whose documentary requirements are built directly from a real,
-// bundled Castilla/BFP Castilla form (CASTILLA_OFFICIAL_FORM_VERIFIED —
+// Types whose documentary requirements are built directly from a real
+// LGU/BFP form (LGU_OFFICIAL_FORM_VERIFIED —
 // see requirements-catalog.ts) rather than a national-law baseline, a
 // same-format sample, or a pending placeholder. They carry honest sourcing
 // that has nothing to do with Puerto Princesa's OCBO checklist (used only
@@ -74,23 +75,29 @@ describe('Requirements catalog — per-entry shape', () => {
   });
 
   // Zoning/FSEC/FSIC/Building Permit are the only 4 entries built
-  // directly from an actual Castilla/BFP Castilla form
-  // obtained and reviewed in full (see requirements-catalog.ts's
-  // CASTILLA_OFFICIAL_FORM_VERIFIED sources) — every other entry stays
-  // unverified/pending until Castilla's own office confirms it directly.
-  const CASTILLA_FORM_VERIFIED_TYPES: PermitType[] = NEW_BFP_ZONING_TYPES;
-  const NOT_YET_CASTILLA_VERIFIED_TYPES = ALL_PERMIT_TYPES.filter(
-    (t) => !CASTILLA_FORM_VERIFIED_TYPES.includes(t),
+  // directly from an actual LGU/BFP form obtained and reviewed in full (see
+  // requirements-catalog.ts's LGU_OFFICIAL_FORM_VERIFIED sources) — every
+  // other entry stays unverified/pending until the LGU's own office confirms
+  // it directly.
+  // Only the two built from the BFP's national forms, the same in every LGU.
+  // Zoning and Building Permit were transcribed from one LGU's own forms, so
+  // they stay pending for whichever LGU is configured.
+  const FORM_VERIFIED_TYPES: PermitType[] = ['FSEC for Building Permit (BFP)', 'FSIC for Occupancy Permit (BFP)'];
+  const NOT_YET_VERIFIED_TYPES = ALL_PERMIT_TYPES.filter(
+    (t) => !FORM_VERIFIED_TYPES.includes(t),
   );
 
-  it('every entry without an actual Castilla/BFP form on hand is explicitly unverified (never fabricated as official)', () => {
-    for (const type of NOT_YET_CASTILLA_VERIFIED_TYPES) {
+  beforeEach(() => installCastilla());
+  afterEach(() => resetLgu());
+
+  it('every entry without an actual LGU/BFP form on hand is explicitly unverified (never fabricated as official)', () => {
+    for (const type of NOT_YET_VERIFIED_TYPES) {
       expect(requirementsFor(type).verified).toBe(false);
     }
   });
 
-  it('Zoning, FSEC, FSIC, and Building Permit are marked verified — built directly from the actual Castilla/BFP Castilla forms on hand', () => {
-    for (const type of CASTILLA_FORM_VERIFIED_TYPES) {
+  it("FSEC and FSIC are marked verified — built from the BFP's national forms", () => {
+    for (const type of FORM_VERIFIED_TYPES) {
       expect(requirementsFor(type).verified).toBe(true);
     }
   });
@@ -100,76 +107,104 @@ describe('Requirements catalog — per-entry shape', () => {
       const sources = requirementsFor(type).sources;
       expect(sources.length).toBeGreaterThan(0);
       for (const src of sources) {
-        // CASTILLA_OFFICIAL_FORM_VERIFIED sources point at the actual form
-        // bundled under public/assets/permits/ rather than an external URL.
-        if (src.verificationStatus === 'CASTILLA_OFFICIAL_FORM_VERIFIED') {
-          expect(src.url).toMatch(/^\/assets\/permits\//);
-        } else {
-          expect(src.url).toMatch(/^https:\/\//);
-        }
+        // The LGU's own sources link its website (LGU settings); nothing is
+        // bundled any more.
+        expect(src.url).toMatch(/^https:\/\//);
         expect([
           'NATIONAL_LAW_VERIFIED',
           'SAMPLE_REFERENCE_ONLY',
-          'PENDING_CASTILLA_VERIFICATION',
-          'CASTILLA_OFFICIAL_FORM_VERIFIED',
+          'PENDING_LGU_VERIFICATION',
+          'LGU_OFFICIAL_FORM_VERIFIED',
         ]).toContain(src.verificationStatus);
       }
     }
   });
 
-  it('every entry without an actual Castilla/BFP form on hand carries a PENDING_CASTILLA_VERIFICATION source — the local checklist is never presented as confirmed', () => {
-    for (const type of NOT_YET_CASTILLA_VERIFIED_TYPES) {
+  it('every entry without an actual LGU/BFP form on hand carries a PENDING_LGU_VERIFICATION source — the local checklist is never presented as confirmed', () => {
+    for (const type of NOT_YET_VERIFIED_TYPES) {
       const sources = requirementsFor(type).sources;
-      expect(sources.some((s) => s.verificationStatus === 'PENDING_CASTILLA_VERIFICATION')).toBe(
+      expect(sources.some((s) => s.verificationStatus === 'PENDING_LGU_VERIFICATION')).toBe(
         true,
       );
     }
   });
 
-  it('Zoning, FSEC, FSIC, and Building Permit each carry a CASTILLA_OFFICIAL_FORM_VERIFIED source instead — the gap is closed, not just pending', () => {
-    for (const type of CASTILLA_FORM_VERIFIED_TYPES) {
+  it('FSEC and FSIC each carry an LGU_OFFICIAL_FORM_VERIFIED source instead — the gap is closed, not just pending', () => {
+    for (const type of FORM_VERIFIED_TYPES) {
       const sources = requirementsFor(type).sources;
-      expect(sources.some((s) => s.verificationStatus === 'CASTILLA_OFFICIAL_FORM_VERIFIED')).toBe(
+      expect(sources.some((s) => s.verificationStatus === 'LGU_OFFICIAL_FORM_VERIFIED')).toBe(
         true,
       );
     }
   });
 
-  it('no construction/building-code entry ever cites a source claiming to BE an official Castilla document', () => {
+  it("no construction/building-code entry ever cites a source claiming to BE the LGU's official document", () => {
     for (const type of PUERTO_PRINCESA_REFERENCED_TYPES) {
       const sources = requirementsFor(type).sources;
       // The one non-national, non-pending source used for construction
       // types is Puerto Princesa's own document — must be explicitly
-      // marked SAMPLE_REFERENCE_ONLY, name its real (non-Castilla)
-      // jurisdiction, and explicitly disclaim being Castilla's.
+      // marked SAMPLE_REFERENCE_ONLY, name its real jurisdiction, and
+      // explicitly disclaim being the configured LGU's.
       const sampleSources = sources.filter((s) => s.verificationStatus === 'SAMPLE_REFERENCE_ONLY');
       expect(sampleSources.length).toBeGreaterThan(0);
       for (const s of sampleSources) {
         expect(s.jurisdiction.toLowerCase()).toContain('puerto princesa');
-        expect(s.jurisdiction.toLowerCase()).toContain('not the municipality of castilla');
+        expect(s.jurisdiction.toLowerCase()).toContain(`not ${CASTILLA_TEST_SETTINGS.lgu!.officialName.toLowerCase()}`);
       }
     }
   });
 
-  it('FSEC and FSIC (BFP-issued) never cite a source claiming to BE an official Castilla document', () => {
+  it("FSEC and FSIC (BFP-issued) never cite a source claiming to BE the local station's official document", () => {
     for (const type of ['FSEC for Building Permit (BFP)', 'FSIC for Occupancy Permit (BFP)'] as PermitType[]) {
       const sources = requirementsFor(type).sources;
       const sampleSources = sources.filter((s) => s.verificationStatus === 'SAMPLE_REFERENCE_ONLY');
       expect(sampleSources.length).toBeGreaterThan(0);
       for (const s of sampleSources) {
         expect(s.jurisdiction.toLowerCase()).toContain('bureau of fire protection');
-        expect(s.jurisdiction.toLowerCase()).toContain('not the municipality of castilla');
+        expect(s.jurisdiction.toLowerCase()).toContain("not the local bfp station's own checklist");
       }
     }
   });
 
-  it('Zoning / Locational Clearance cites no fabricated sample source — only the honest pending-Castilla citation', () => {
-    // Unlike the other 18 types, no verifiable non-Castilla reference
+  it("Zoning and Building Permit, transcribed from one LGU's own forms, are never presented as verified for the configured LGU", () => {
+    installLgu(NAGA_TEST_SETTINGS);
+    for (const type of ['Zoning / Locational Clearance', 'Building Permit'] as PermitType[]) {
+      const entry = requirementsFor(type);
+      expect(entry.verified).toBe(false);
+      expect(entry.sources.some((s) => s.verificationStatus === 'LGU_OFFICIAL_FORM_VERIFIED')).toBe(false);
+      expect(entry.sources.some((s) => s.verificationStatus === 'PENDING_LGU_VERIFICATION')).toBe(true);
+    }
+  });
+
+  it('Zoning / Locational Clearance cites no fabricated sample source', () => {
+    // Unlike the other 18 types, no verifiable outside reference
     // document was available during research for this type, so it
     // deliberately carries zero SAMPLE_REFERENCE_ONLY sources rather than
     // inventing one — see requirements-catalog.ts's module notice.
     const sources = requirementsFor('Zoning / Locational Clearance').sources;
     expect(sources.filter((s) => s.verificationStatus === 'SAMPLE_REFERENCE_ONLY').length).toBe(0);
+  });
+
+  it("names the configured LGU and its offices in the LGU's own sources, and follows a change of LGU", () => {
+    const zoning = () => requirementsFor('Zoning / Locational Clearance').sources
+      .find((s) => s.title.includes('Locational Clearance'))!;
+    expect(zoning().jurisdiction).toBe(`${CASTILLA_TEST_SETTINGS.lgu!.officialName} — ${CASTILLA_TEST_SETTINGS.offices.zoning.name}`);
+    expect(zoning().url).toBe(CASTILLA_TEST_SETTINGS.contact.website);
+    const fsec = requirementsFor('FSEC for Building Permit (BFP)').sources
+      .find((s) => s.verificationStatus === 'LGU_OFFICIAL_FORM_VERIFIED')!;
+    expect(fsec.title).toContain(CASTILLA_TEST_SETTINGS.offices.fire.name);
+
+    installLgu(NAGA_TEST_SETTINGS);
+    expect(zoning().jurisdiction).toContain('City of Naga');
+    expect(zoning().url).toBe('https://www.naga.gov.ph');
+  });
+
+  it('before an LGU is set up, its own sources name "The LGU" and link nothing', () => {
+    resetLgu();
+    const pending = requirementsFor('Electrical Permit').sources
+      .find((s) => s.verificationStatus === 'PENDING_LGU_VERIFICATION')!;
+    expect(pending.jurisdiction).toBe('The LGU');
+    expect(pending.url).toBe('');
   });
 });
 
@@ -248,10 +283,15 @@ describe('Requirements catalog — if-applicable documents and hard copies (071)
     );
   });
 
-  it('asks one hard copy of the BFP’s documents, with its note, and none of the rest', () => {
+  it('asks one hard copy of the BFP’s documents, with its note naming the LGU’s fire station, and none of the rest', () => {
+    installCastilla();
     expect(hardCopiesLine(byId('New', 'bpnc-fire-safety-clearance'))).toEqual({
-      count: 1, text: 'Hard copies: 1', note: 'The BFP requires a hard copy. Submit it at the Castilla Fire Station.',
+      count: 1, text: 'Hard copies: 1',
+      note: `The BFP requires a hard copy. Submit it at the ${CASTILLA_TEST_SETTINGS.offices.fire.name}.`,
     });
+    resetLgu();
+    expect(hardCopiesLine(byId('New', 'bpnc-fire-safety-clearance')).note)
+      .toBe('The BFP requires a hard copy. Submit it at the Bureau of Fire Protection.');
     expect(hardCopiesLine(byId('New', 'bpnc-oct-tct'))).toEqual({ count: 0, text: 'Online only, no hard copy', note: null });
   });
 

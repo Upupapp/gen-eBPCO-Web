@@ -188,7 +188,7 @@ describe('Payments — Withdraw Assessment in the Assessment Workspace', () => {
     const { officer } = options;
     const session = TestBed.inject(SessionService);
     (session as unknown as { _session: { set(v: unknown): void } })._session.set({
-      name: 'Officer', email: 'officer@castilla.test', role: officer.role, scopes: officer.scopes,
+      name: 'Officer', email: 'officer@example.test', role: officer.role, scopes: officer.scopes,
       assignedForms: null, accountId: officer.accountId, wireRoles: officer.wireRoles, stages: null,
       position: officer.role, teams: officer.teams, teamRole: officer.teamRole,
     });

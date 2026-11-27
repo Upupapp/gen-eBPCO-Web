@@ -1,4 +1,5 @@
 @use 'mixins' as ui;
+@use 'tokens' as *;
 
 @keyframes auth-card-in {
   from {
@@ -74,7 +75,7 @@
     width: 20px;
     height: 20px;
     margin-inline: 0.85rem;
-    color: #c81e2c;
+    color: $color-brand-600;
     flex-shrink: 0;
   }
 
@@ -158,8 +159,8 @@
     box-shadow 0.15s ease;
 
   &:focus-within {
-    border-color: #d50000;
-    box-shadow: 0 0 0 3px rgba(213, 0, 0, 0.14);
+    border-color: $color-brand-600;
+    box-shadow: 0 0 0 3px color-mix(in srgb, #{$color-brand-600} 14%, transparent);
   }
 
   &.invalid:focus-within {
@@ -253,16 +254,16 @@
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    color: #c81e2c;
+    color: $color-brand-600;
     cursor: pointer;
 
     input {
-      accent-color: #c81e2c;
+      accent-color: $color-brand-600;
     }
   }
 
   .link {
-    color: #c81e2c;
+    color: $color-brand-600;
     text-decoration: none;
     font-weight: 500;
 

@@ -11,6 +11,7 @@ import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { TeamsBoard } from '../../shared/teams-board/teams-board';
 import { downloadCsv } from '../../shared/utils/export-csv';
 import { SessionService } from '../../core/session/session.service';
+import { lguEmailDomain } from '../../core/lgu/lgu-state';
 import {
   StaffAccess, StaffDirectoryApi, StaffMember, StaffSession, StaffWriteResult,
 } from '../../core/api/staff-directory.api';
@@ -172,6 +173,8 @@ export class UserRoles implements OnInit {
   protected readonly capabilities = inject(Capabilities);
   protected readonly formatLastActive = formatLastActive;
   protected readonly describeAuditAction = describeAuditAction;
+  /** An example address at the LGU's own domain (its website), else example.gov.ph. */
+  protected readonly emailPlaceholder = computed(() => `officer@${lguEmailDomain()}`);
 
   private readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);

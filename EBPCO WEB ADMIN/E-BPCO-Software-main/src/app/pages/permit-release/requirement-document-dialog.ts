@@ -1,7 +1,8 @@
-import { Component, ElementRef, OnDestroy, OnInit, afterNextRender, input, output, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, afterNextRender, computed, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { Icon } from '../../shared/icon/icon';
+import { lguSettingsNow } from '../../core/lgu/lgu-state';
 import {
   CHECKLIST_STAGES, CHECKLIST_STAGE_LABELS, ChecklistStage, MAX_HARD_COPIES, MAX_HARD_COPY_NOTE,
 } from '../../core/domain/requirements-catalog';
@@ -89,6 +90,8 @@ export class RequirementDocumentDialog implements OnInit, OnDestroy {
   protected readonly stageLabels = CHECKLIST_STAGE_LABELS;
   protected readonly maxHardCopies = MAX_HARD_COPIES;
   protected readonly maxHardCopyNote = MAX_HARD_COPY_NOTE;
+  /** "e.g. Submit it at the <the LGU's fire station>." */
+  protected readonly hardCopyPlaceholder = computed(() => `e.g. Submit it at the ${lguSettingsNow().offices.fire.name}.`);
 
   protected draft: DocumentDraft = emptyDocumentDraft();
   protected readonly submitted = signal(false);

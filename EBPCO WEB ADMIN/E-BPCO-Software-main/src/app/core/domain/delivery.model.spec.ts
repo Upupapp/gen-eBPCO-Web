@@ -16,8 +16,8 @@ const address = {
   recipientMobile: '09171234567',
   addressLine: 'Purok 2, Rizal St.',
   barangay: 'Poblacion',
-  city: 'Castilla',
-  province: 'Sorsogon',
+  city: 'City of Naga',
+  province: 'Camarines Sur',
 };
 
 const view = (over: Partial<DeliveryView> = {}): DeliveryView => ({
@@ -78,7 +78,7 @@ describe('the words', () => {
   it('reads the Receive by column as Pick up, or Delivery and the city', () => {
     expect(receiveByLabel('pickup', null)).toBe('Pick up');
     expect(receiveByLabel(undefined, undefined)).toBe('Pick up');
-    expect(receiveByLabel('delivery', { city: 'Sorsogon City' })).toBe('Delivery · Sorsogon City');
+    expect(receiveByLabel('delivery', { city: 'City of Naga' })).toBe('Delivery · City of Naga');
     expect(receiveByLabel('delivery', null)).toBe('Delivery');
   });
 
@@ -110,7 +110,7 @@ describe('an address the courier can use', () => {
   it('takes a complete one', () => {
     expect(addressProblem(address)).toBeNull();
     expect(addressProblem({ ...address, recipientMobile: '0917 123 4567' })).toBeNull();
-    expect(addressProblem({ ...address, recipientMobile: '+639171234567', postalCode: '4713' })).toBeNull();
+    expect(addressProblem({ ...address, recipientMobile: '+639171234567', postalCode: '4400' })).toBeNull();
   });
 
   it('refuses what the server refuses, in its words', () => {
@@ -154,8 +154,8 @@ describe('when a delivery may be closed unconfirmed', () => {
     expect(closeState(null, '2026-12-01').applies).toBe(false);
   });
 
-  it('judges the day by Castilla\'s calendar, not the browser\'s', () => {
-    // 16:30 UTC on the 9th is already the 10th in Castilla (UTC+8).
+  it('judges the day by the Philippine calendar, not the browser\'s', () => {
+    // 16:30 UTC on the 9th is already the 10th in the Philippines (UTC+8).
     expect(manilaToday(new Date('2026-11-09T16:30:00Z'))).toBe('2026-11-10');
     expect(manilaToday(new Date('2026-11-09T15:59:00Z'))).toBe('2026-11-09');
   });

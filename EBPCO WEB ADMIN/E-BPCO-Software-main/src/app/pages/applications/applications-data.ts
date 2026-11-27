@@ -8,6 +8,15 @@ import {
 import { Business } from '../../core/domain/business.model';
 import { NOT_SENT } from '../../core/api/staff-applications.api';
 import { occupancyLabelOf } from '../../core/domain/occupancy';
+import { lguSettingsNow } from '../../core/lgu/lgu-state';
+
+/** The LGU's region as a detail row shows it: "Region V (Bicol Region)"; "Not set" before an LGU is set up. */
+export function regionLabel(): string {
+  const region = lguSettingsNow().lgu?.region;
+  if (!region) return 'Not set';
+  if (region.short && region.name && region.short !== region.name) return `${region.short} (${region.name})`;
+  return region.short || region.name || 'Not set';
+}
 
 export type { AppStatus };
 
@@ -328,7 +337,7 @@ export function buildDetailFor(
     applyingAs: applyingAsLabel(applyingAs, businessName || null),
     propertyOwner: applyingAs === 'residential' ? (real?.propertyOwner ?? row.propertyOwner ?? null) : null,
     occupancy: occupancyLabelOf(form),
-    region: 'Region V (Bicol Region)',
+    region: regionLabel(),
     email: realContact?.email || applicant?.email || 'Not on file',
     phone: realContact?.mobile || applicant?.mobileNumber || 'Not on file',
     lastUpdated: row.dateSubmitted,

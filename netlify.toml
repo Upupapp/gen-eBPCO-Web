@@ -72,33 +72,33 @@
   # and Netlify answered with a 404 HTML page, which `toProblem` can only
   # render as "The request failed". The API was never asked.
   #
-  # Now it is the API's real origin: the Linode at 139.162.51.165, running the
-  # Compose stack in the backend repo's `apps/ebpco-api/deploy/`. The hostname
-  # is sslip.io wildcard DNS — the IP spelled with dashes — because the LGU has
-  # no domain for it yet; Let's Encrypt issues for it and Caddy on that host
-  # holds the certificate. When a real hostname exists, change it HERE, in
-  # `deploy/.env` (API_HOST) on the Linode, and in the citizen portal's
-  # netlify.toml — the three must agree.
+  # Now it is the GENERIC API's origin: its own stack in /opt/gen-ebpco on the
+  # shared LGUIDS Linode (139.162.51.165), from gen-eBPCOBackend's
+  # `apps/ebpco-api/deploy/`. Not eBPCO's API (139-162-51-165.sslip.io, which
+  # serves Castilla's eBPCO): this portal must never point at that one. The
+  # hostname is sslip.io wildcard DNS until a real one exists; when it does,
+  # change it HERE, in that deploy folder's `sites/gen-ebpco.caddy`, and in
+  # the CSP's connect-src below — the three must agree.
   #
   # Kept in this file, not Netlify's UI, for the same reason the rest of this
   # file exists: a value only in the UI is a value nobody can review, and the
   # first symptom of it being wrong is the login page. Scheme + host, no
   # trailing slash, no path.
   #
-  # The API's CORS allowlist is PORTAL_BASE_URL on its side (security.ts), and
-  # it is set to this site's origin, https://ebpcowebadmin.netlify.app. If this
-  # site ever moves, that changes too, or every request fails in the browser
-  # console with a CORS error and nothing in the API's logs.
-  EBPCO_API_BASE_URL = "https://139-162-51-165.sslip.io"
+  # The API's CORS allowlist is PORTAL_BASE_URL in /opt/gen-ebpco/server.env.
+  # It must be set to the origin of the Netlify site this repository deploys
+  # to, or every request fails in the browser console with a CORS error and
+  # nothing in the API's logs.
+  EBPCO_API_BASE_URL = "https://gen-ebpco.139-162-51-165.sslip.io"
 
   # The citizen-facing User Portal — a different application, origin and
   # repository. Builds the verification URL a permit's QR code encodes, and
   # the "apply at the citizen portal" link on /register; empty means no QR is
   # rendered, since a QR pointing at the wrong host is worse than none. Not
-  # derivable from the API's URL. The custom domain since 2026-10-03: the
-  # Netlify address it replaced opened the citizen login on a scanned permit
-  # instead of the verification result (QA TC-15, TC-16).
-  EBPCO_USER_PORTAL_BASE_URL = "https://citizen.castilla-ebpco.online"
+  # derivable from the API's URL. Empty until the generic Citizen Portal has
+  # its own address: Castilla's (citizen.castilla-ebpco.online) verifies
+  # Castilla's permits against eBPCO's API, not this one's.
+  EBPCO_USER_PORTAL_BASE_URL = ""
 
 # ── There is a real API now, reached CROSS-ORIGIN, not through this file ──
 #
@@ -156,7 +156,7 @@
     # this site on 2026-09-20. A blob: URL is same-origin memory this page
     # created; it opens nothing to a third party. `object-src 'none'` stated
     # explicitly since frames are now allowed and plugins never are.
-    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; object-src 'none'; font-src 'self'; connect-src 'self' https://139-162-51-165.sslip.io; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; object-src 'none'; font-src 'self'; connect-src 'self' https://gen-ebpco.139-162-51-165.sslip.io; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
     # A year, subdomains included. No `preload`: that is a one-way submission
     # to browsers' built-in preload list and a human call, not a default.
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"

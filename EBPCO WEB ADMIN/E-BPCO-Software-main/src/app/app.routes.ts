@@ -2,11 +2,9 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/session/auth.guard';
 
 export const routes: Routes = [
-  {
-    path: '',
-    pathMatch: 'full',
-    loadComponent: () => import('./pages/splash/splash').then((m) => m.Splash),
-  },
+  // The sign-in link opens on the sign-in page's own welcome intro
+  // (shared/auth-layout), which replaced the separate splash → welcome steps.
+  { path: '', pathMatch: 'full', redirectTo: 'login' },
   {
     path: 'welcome',
     loadComponent: () => import('./pages/welcome/welcome').then((m) => m.Welcome),
@@ -120,6 +118,11 @@ export const routes: Routes = [
       {
         path: 'system-logs',
         loadComponent: () => import('./pages/system-logs/system-logs').then((m) => m.SystemLogs),
+      },
+      {
+        // The LGU this deployment serves (docs/LGU-SETTINGS.md): staff:administer.
+        path: 'settings',
+        loadComponent: () => import('./pages/settings/settings').then((m) => m.Settings),
       },
 
       // ---- Legacy migration aliases -----------------------------------

@@ -3,6 +3,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { NOT_SENT, StaffApplicationsApi } from './staff-applications.api';
+import { CASTILLA_TEST_SETTINGS } from '../lgu/lgu-settings.testing';
+
+/** The LGU these fixtures live in: the test preset (core/lgu/lgu-settings.testing.ts). */
+const TOWN = CASTILLA_TEST_SETTINGS.lgu!.name;
+const PROVINCE = CASTILLA_TEST_SETTINGS.lgu!.province!.name;
 
 /**
  * What the queue mapping actually produces.
@@ -153,7 +158,7 @@ describe('StaffApplicationsApi', () => {
     const delivered = await fetchOne({
       lifecycleStatus: 'Out for Delivery',
       receiveBy: 'delivery',
-      delivery: { status: 'out-for-delivery', courier: 'LBC Express', trackingNumber: '123', city: 'Castilla', province: 'Sorsogon' },
+      delivery: { status: 'out-for-delivery', courier: 'LBC Express', trackingNumber: '123', city: TOWN, province: PROVINCE },
     });
     expect(delivered.lifecycleStatus).toBe('Out for Delivery');
     expect(delivered.status).toBe('Approved');

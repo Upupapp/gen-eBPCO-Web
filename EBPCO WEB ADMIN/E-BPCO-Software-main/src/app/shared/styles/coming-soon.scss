@@ -25,8 +25,8 @@
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: #fdeceb;
-  color: #c81e2c;
+  background: var(--brand-100, #fdeceb);
+  color: var(--brand-600, #c81e2c);
   margin-bottom: 1.25rem;
 }
 

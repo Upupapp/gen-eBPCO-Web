@@ -1,7 +1,7 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { CASTILLA_BARANGAYS } from '../../core/domain/castilla-barangays';
+import { LguSettings } from '../../core/lgu/lgu-settings';
 import { DeliveryAddressDraft, addressFromDraft, addressProblem } from '../../core/domain/delivery.model';
 import { CapitalizeNameDirective } from '../utils/capitalize-name.directive';
 
@@ -27,7 +27,13 @@ export class DeliveryAddressForm {
   readonly idPrefix = input('delivery');
   readonly showErrors = input(false);
 
-  protected readonly barangays = CASTILLA_BARANGAYS;
+  private readonly lgu = inject(LguSettings);
+  /** The configured LGU's barangays, suggested for a delivery within it. */
+  protected readonly barangays = this.lgu.barangays;
+  /** Placeholders from the LGU settings; generic before an LGU is set up. */
+  protected readonly cityPlaceholder = computed(() => this.lgu.lguName() || 'City or municipality');
+  protected readonly provincePlaceholder = computed(() => this.lgu.provinceName() || 'Province');
+  protected readonly postalPlaceholder = computed(() => this.lgu.contact().zipCode || '0000');
 
   /** The draft, for two-way bindings (a template cannot assign through a signal call). */
   protected get a(): DeliveryAddressDraft {

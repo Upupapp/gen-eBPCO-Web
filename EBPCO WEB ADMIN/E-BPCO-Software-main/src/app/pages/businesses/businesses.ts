@@ -19,7 +19,7 @@ import { applicantFullName } from '../../core/domain/applicant.model';
 import { ToastService } from '../../shared/toast/toast.service';
 import { validateEmail, validateMobileNumber } from '../../shared/utils/validators';
 import { CapitalizeNameDirective } from '../../shared/utils/capitalize-name.directive';
-import { CASTILLA_BARANGAYS } from '../../core/domain/castilla-barangays';
+import { LguSettings } from '../../core/lgu/lgu-settings';
 import { REAL_CATEGORY_OPTIONS } from '../../core/domain/business-categories';
 import {
   StaffBusinessesApi, StaffBusinessDetail, StaffBusinessImported, StaffBusinessRow,
@@ -336,7 +336,7 @@ export class Businesses {
   // contradicted it — 21 users claimed, one known. It is `null` now and renders
   // as a dash.
   //
-  // `subdomain` is GONE (P-F3). It was `slugify(name) + '.castillasorsogon.gov.ph'`
+  // `subdomain` is GONE (P-F3). It was `slugify(name)` + the LGU's own web domain
   // — a hostname invented on the LGU's REAL government domain, shown as a table
   // column, repeated in the detail panel, written into the CSV export, and
   // searchable. None of them resolve; the parent domain does, which is exactly
@@ -441,8 +441,22 @@ export class Businesses {
     this.store.isSeedData() ? this.SEED_CATEGORY_OPTIONS : this.REAL_CATEGORY_OPTIONS,
   );
 
-  /** For the real Edit Business form's Barangay dropdown — a business filed with eBPCO is always within Castilla, same reasoning as `application-intake.ts`'s own use of this list. */
-  protected readonly barangayOptions = CASTILLA_BARANGAYS;
+  /** The LGU this portal serves: its barangays, city and province are the only address a business filed with eBPCO can have (the server refuses any other). */
+  protected readonly lgu = inject(LguSettings);
+  /** For the Barangay dropdowns — the configured LGU's barangays, same as `application-intake.ts`. */
+  protected readonly barangayOptions = this.lgu.barangays;
+  /** ", <LGU>" after a barangay; nothing before an LGU is set up. */
+  protected readonly lguNameSuffix = computed(() => (this.lgu.lguName() === '' ? '' : ', ' + this.lgu.lguName()));
+  /** "<province>, <region>", or a dash. */
+  protected readonly provinceRegion = computed(() =>
+    [this.lgu.provinceName(), this.lgu.regionShort()].filter((part) => part !== '').join(', ') || '—');
+  /** "Region V (Bicol Region)"; "Not set up" before an LGU is chosen. */
+  protected readonly regionLabel = computed(() => {
+    const short = this.lgu.regionShort();
+    const name = this.lgu.regionName();
+    if (short === '') return 'Not set up';
+    return short === name ? name : short + ' (' + name + ')';
+  });
 
   protected readonly activeFilterCount = computed(
     () => (this.categoryFilter() === 'All' ? 0 : 1) + (this.statusFilter() === 'All' ? 0 : 1)
@@ -1030,9 +1044,9 @@ export class Businesses {
     contactName: '',
     contactEmail: '',
     contactPhone: '',
-    region: 'region-5',
-    province: 'sorsogon',
-    cityMunicipality: 'castilla',
+    region: this.lgu.regionShort(),
+    province: this.lgu.provinceName(),
+    cityMunicipality: this.lgu.lguName(),
     barangay: '',
   };
 
@@ -1137,8 +1151,8 @@ export class Businesses {
           category: this.newBusiness.type,
           street,
           barangay: this.newBusiness.barangay,
-          city: 'Castilla',
-          province: 'Sorsogon',
+          city: this.lgu.lguName(),
+          province: this.lgu.provinceName(),
           registrationNumber: this.newBusiness.registrationNumber.trim() || 'PENDING',
           dateRegistered: this.newBusiness.dateRegistered,
         },

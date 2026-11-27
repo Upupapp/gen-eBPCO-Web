@@ -9,6 +9,15 @@ import { ApplicationStore } from '../../core/domain/application-store';
 import { PermitReleaseSessionCache } from '../../core/domain/permit-release-session-cache';
 import { PermitReleaseApi } from '../../core/api/permit-release.api';
 import { ApplicationRecord, withProjectedFields } from '../../core/domain/application.model';
+import { CASTILLA_TEST_SETTINGS, installCastilla, resetLgu } from '../../core/lgu/lgu-settings.testing';
+
+const TEST_CITY = CASTILLA_TEST_SETTINGS.lgu!.name;
+const TEST_PROVINCE = CASTILLA_TEST_SETTINGS.lgu!.province!.name;
+const TEST_TAIL = `${TEST_CITY}, ${TEST_PROVINCE}`;
+
+beforeEach(() => installCastilla());
+afterEach(() => resetLgu());
+
 
 /**
  * The queue-failure state, rendered.
@@ -178,7 +187,7 @@ describe('Applications — records before eBPCO', () => {
   const importedRow = {
     id: 'IMP-APP-1', referenceNumber: 'PRE-2019-000001',
     businessId: '', businessName: '—', applicantId: '', applicant: 'MARIA DELA CRUZ',
-    location: 'Poblacion, Castilla, Sorsogon', permitType: 'Building Permit', filedAs: 'Building Permit',
+    location: `Poblacion, ${TEST_TAIL}`, permitType: 'Building Permit', filedAs: 'Building Permit',
     applicationAction: 'New', officer: '—', dateSubmitted: '2019-03-14',
     dateValue: new Date('2019-03-14T16:00:00.000Z'), lifecycleStatus: 'Completed',
     evaluationStage: null, evaluationResult: null,
@@ -197,7 +206,7 @@ describe('Applications — records before eBPCO', () => {
         detail: {
           summary: {
             id: 'IMP-APP-1', referenceNumber: 'PRE-2019-000001', permitType: 'Building Permit', applicationAction: 'New',
-            lifecycleStatus: 'Completed', businessName: null, applicantName: 'MARIA DELA CRUZ', location: 'Poblacion, Castilla, Sorsogon',
+            lifecycleStatus: 'Completed', businessName: null, applicantName: 'MARIA DELA CRUZ', location: `Poblacion, ${TEST_TAIL}`,
             submittedAt: '2019-03-14T16:00:00.000Z', assessedAmountCentavos: null, paymentVerified: false, imported: mark,
           },
           payments: [], orderOfPayment: null, applicantEmail: '', applicantMobile: null,
@@ -272,7 +281,7 @@ describe('Applications — occupancy, if-applicable documents and hard copies (0
 
   const row = withProjectedFields({
     id: 'APP-71', referenceNumber: 'E-BPCO-2026-000071', businessId: '', businessName: '—', applicantId: '',
-    applicant: 'Rosa Dela Cruz', location: 'Purok 2, Barangay Poblacion, Castilla, Sorsogon',
+    applicant: 'Rosa Dela Cruz', location: `Purok 2, Barangay Poblacion, ${TEST_TAIL}`,
     permitType: 'Building Permit', applicationAction: 'New', officer: '—', dateSubmitted: '2026-11-04',
     dateValue: new Date('2026-11-04T00:00:00.000Z'), lifecycleStatus: 'Submitted', evaluationStage: 'Initial',
     evaluationResult: 'Pending', paymentStatus: 'Not Yet Available', permitReleaseStatus: 'Not Ready',
@@ -295,7 +304,7 @@ describe('Applications — occupancy, if-applicable documents and hard copies (0
     checklist: [
       {
         code: 'bpnc-fire-safety-clearance', label: 'Fire Safety Evaluation Clearance', required: true,
-        stage: 'Fire Safety', hardCopies: 1, hardCopyNote: 'The BFP requires a hard copy. Submit it at the Castilla Fire Station.',
+        stage: 'Fire Safety', hardCopies: 1, hardCopyNote: `The BFP requires a hard copy. Submit it at the ${TEST_CITY} Fire Station.`,
       },
       { code: 'bpnc-road-clearance', label: 'Road Clearance', required: false, stage: 'OBO', hardCopies: 0, hardCopyNote: null },
     ],
@@ -339,7 +348,7 @@ describe('Applications — occupancy, if-applicable documents and hard copies (0
   it('says how many hard copies each document needs, from the application’s own checklist', async () => {
     const { c } = await openDocuments();
     expect(c.documentRows().map((r) => [r.label, r.hardCopies.text, r.hardCopies.note])).toEqual([
-      ['Fire Safety Evaluation Clearance', 'Hard copies: 1', 'The BFP requires a hard copy. Submit it at the Castilla Fire Station.'],
+      ['Fire Safety Evaluation Clearance', 'Hard copies: 1', `The BFP requires a hard copy. Submit it at the ${TEST_CITY} Fire Station.`],
       ['Road Clearance', 'Online only, no hard copy', null],
     ]);
   }, MOUNT_BUDGET);
@@ -353,7 +362,7 @@ describe('Applications — occupancy, if-applicable documents and hard copies (0
     const copies = [...el.querySelectorAll('[data-testid="doc-hard-copies"]')].map((d) => d.textContent?.trim());
     // Online only prints nothing on the row (design review, 4 Nov 2026): only the BFP's copy shows.
     expect(copies).toEqual(['Hard copies: 1']);
-    expect(el.textContent).toContain('Submit it at the Castilla Fire Station.');
+    expect(el.textContent).toContain(`Submit it at the ${TEST_CITY} Fire Station.`);
   }, MOUNT_BUDGET);
 });
 

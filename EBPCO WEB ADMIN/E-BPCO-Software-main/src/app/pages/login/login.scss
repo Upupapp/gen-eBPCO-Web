@@ -5,6 +5,33 @@
   width: 100%;
 }
 
+// The sign-in card: narrower and softer than the shared auth card, lifted
+// off the light panel with a shadow tinted in the LGU's deep colour.
+.auth-card {
+  max-width: 470px;
+  border-color: #ebebf0;
+  border-radius: 1rem;
+  padding: 2.5rem 2.5rem 2.25rem;
+  box-shadow:
+    0 24px 48px -24px color-mix(in srgb, var(--brand-deep) 22%, transparent),
+    0 2px 6px rgba(20, 20, 40, 0.04);
+}
+
+.brand {
+  margin-bottom: 1.5rem;
+}
+
+.title {
+  margin-bottom: 1.75rem;
+  letter-spacing: -0.01em;
+}
+
+@media (max-width: 600px) {
+  .auth-card {
+    padding: 2rem 1.25rem 1.75rem;
+  }
+}
+
 .forgot-panel {
   margin: -0.5rem 0 1.25rem;
   padding: 0.85rem 0.9rem;
@@ -52,7 +79,7 @@
   padding: 0;
   font-size: 0.78rem;
   font-weight: 700;
-  color: #c81e2c;
+  color: var(--brand-600);
   cursor: pointer;
 
   &:hover {

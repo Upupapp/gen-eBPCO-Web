@@ -1,5 +1,6 @@
+import { NAGA_TEST_SETTINGS, installCastilla, installLgu, resetLgu } from '../../core/lgu/lgu-settings.testing';
 import {
-  LANDLINE_FORMAT_EXAMPLE,
+  landlineFormatExample,
   MOBILE_FORMAT_EXAMPLE,
   validateEmail,
   validateLandlineNumber,
@@ -52,7 +53,7 @@ describe('validateEmail', () => {
   });
 
   it('accepts a realistic address with a subdomain and plus-tag', () => {
-    expect(validateEmail('juan+applications@mail.castilla.gov.ph').valid).toBe(true);
+    expect(validateEmail('juan+applications@mail.example.gov.ph').valid).toBe(true);
   });
 });
 
@@ -143,6 +144,15 @@ describe('validateLandlineNumber — Philippine formats, separate from mobile', 
   });
 
   it('exposes a usable example format distinct from the mobile example', () => {
-    expect(LANDLINE_FORMAT_EXAMPLE).not.toBe(MOBILE_FORMAT_EXAMPLE);
+    expect(landlineFormatExample()).not.toBe(MOBILE_FORMAT_EXAMPLE);
+  });
+
+  it('takes the example from the LGU settings, in its own area code, and uses it in the error', () => {
+    installCastilla();
+    expect(landlineFormatExample()).toBe('(056) 123 4567');
+    installLgu(NAGA_TEST_SETTINGS);
+    expect(landlineFormatExample()).toBe('(054) 473 1234');
+    expect(validateLandlineNumber('123').error).toContain('(054) 473 1234');
+    resetLgu();
   });
 });

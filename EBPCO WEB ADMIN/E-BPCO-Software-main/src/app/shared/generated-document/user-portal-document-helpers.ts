@@ -1,4 +1,5 @@
 import { PermitType } from '../../core/domain/permit.model';
+import { lguOfficialName, lguPrintedProvince } from '../../core/lgu/lgu-state';
 
 // Ported verbatim from ebpco-user-portal's
 // core/domain/generated-document.helpers.ts so UserPortalPermitPreview
@@ -7,13 +8,19 @@ import { PermitType } from '../../core/domain/permit.model';
 
 export interface AgencyHeaderInfo {
   line1: string;
-  line2: string;
+  /** "Province of …"; absent for a Metro Manila LGU (a district is not a province) and before an LGU is set. */
+  line2?: string;
+  /** "Municipality of …" / "City of …"; absent before an LGU is set. */
   line3?: string;
   officeLine: string;
   isBfp: boolean;
 }
 
-/** Republic/Province/Municipality (OBO or Zoning) vs. DILG/BFP header — decided from the same real `reviewingOffice` string requirements-catalog.ts already carries for every permit type. */
+/**
+ * Republic/Province/LGU (OBO or Zoning) vs. DILG/BFP header — decided from the
+ * same real `reviewingOffice` string requirements-catalog.ts already carries
+ * for every permit type. The province and LGU lines come from the LGU settings.
+ */
 export function agencyHeaderFor(reviewingOffice: string): AgencyHeaderInfo {
   const isBfp = /fire protection|bfp/i.test(reviewingOffice);
   if (isBfp) {
@@ -25,10 +32,12 @@ export function agencyHeaderFor(reviewingOffice: string): AgencyHeaderInfo {
       isBfp: true,
     };
   }
+  const province = lguPrintedProvince();
+  const official = lguOfficialName();
   return {
     line1: 'Republic of the Philippines',
-    line2: 'Province of Sorsogon',
-    line3: 'Municipality of Castilla',
+    ...(province === null ? {} : { line2: `Province of ${province}` }),
+    ...(official === '' ? {} : { line3: official }),
     officeLine: reviewingOffice,
     isBfp: false,
   };

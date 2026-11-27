@@ -125,7 +125,7 @@
             [(ngModel)]="draft.hardCopyNote"
             [attr.aria-invalid]="problem.hardCopyNote ? 'true' : null"
             [attr.aria-describedby]="problem.hardCopyNote ? 'doc-dialog-note-error' : 'doc-dialog-note-hint'"
-            placeholder="e.g. Submit it at the Castilla Fire Station."
+            [placeholder]="hardCopyPlaceholder()"
           />
           @if (problem.hardCopyNote) {
             <span class="field-error" id="doc-dialog-note-error" role="alert">

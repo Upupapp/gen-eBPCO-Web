@@ -253,6 +253,18 @@ export const NAV_MODULES: NavModule[] = [
     scopes: ['audit:read'],
     roles: ['Super Admin', 'Administrator', 'Auditor'],
   },
+  {
+    // The LGU this deployment serves: its name, barangays, seal, colours,
+    // offices, number formats and forms (docs/LGU-SETTINGS.md). The server's
+    // `staff:administer`, like Staff & Roles.
+    key: 'settings',
+    label: 'Settings',
+    icon: 'gear',
+    path: '/settings',
+    group: 'administration',
+    scopes: ['staff:administer'],
+    roles: ['Super Admin', 'Administrator'],
+  },
 ];
 
 /** True if `role` may see/enter the module that owns `path` (matches the module's own path or a `path/:id`-style child). Paths not registered as a module (public pages, the detail sub-route) are treated as accessible — the guard checks the parent module's own path for those. */

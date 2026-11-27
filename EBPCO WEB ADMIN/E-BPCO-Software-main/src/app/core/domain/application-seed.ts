@@ -22,6 +22,8 @@ import { AuditEvent } from './audit.model';
 import { AppNotification } from './notification.model';
 import { RequirementDocument, documentsFor, requirementsFor } from './requirements-catalog';
 import { departmentName } from './department.model';
+import { expandFormat } from '../lgu/number-format';
+import { lguBarangaysNow, lguName, lguPrintedProvince, lguProvinceName, lguSettingsNow } from '../lgu/lgu-state';
 
 // ---- Deterministic PRNG ----------------------------------------------------
 // So the seeded dataset (and every count an admin sees) stays stable across
@@ -68,15 +70,25 @@ const OFFICERS = ['Engr. Ricardo Buenaflor', 'Engr. Miriam Castañares', 'Engr. 
 // in this dataset is drawn from here, so the Business Application Stages
 // board's "All Barangays" filter (built from the real application data,
 // per that requirement) only ever offers barangays that genuinely appear.
-const LOCATIONS = [
-  'Barangay Poblacion',
-  'Barangay Buenavista',
-  'Barangay Cogon',
-  'Barangay Bonga',
-  'Barangay Burabod',
-  'Barangay Salvacion',
-  'Barangay San Isidro',
-];
+// The configured LGU's own barangays when they are loaded (LGU settings);
+// otherwise common Philippine barangay names stand in.
+const FALLBACK_BARANGAYS = ['Poblacion', 'Buenavista', 'San Isidro', 'Salvacion', 'San Roque', 'Santa Cruz', 'San Jose'];
+
+function seedLocations(): string[] {
+  const real = lguBarangaysNow();
+  return (real.length > 0 ? real.slice(0, 7) : FALLBACK_BARANGAYS).map((name) => `Barangay ${name}`);
+}
+
+/** A seed permit number in the LGU's permit format; the prefix is the permit type's initials (BP, EP, FSEC…). */
+export function seedPermitNumber(type: string | null, seq: number): string {
+  const permitType = type ?? '';
+  const head = permitType.split(' ')[0];
+  const prefix = /^(FSEC|FSIC)$/.test(head)
+    ? head
+    : permitType.replace(/\(.*?\)/g, '').split(/[\s/]+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join('') || 'BP';
+  const settings = lguSettingsNow();
+  return expandFormat(settings.numberFormats.permit, { prefix, shortCode: settings.shortCode, year: 2026, seq });
+}
 
 // The centralized permit-type catalog (permit.model.ts) IS the "one
 // centralized list" this weighting reuses — no separate/duplicated type
@@ -183,15 +195,15 @@ function addMonths(base: Date, months: number): Date {
 // more specific applies.
 function guessIssuingOffice(requirement: RequirementDocument, barangay: string): string | null {
   const id = requirement.id;
-  if (id.includes('dti')) return 'DTI Provincial Office – Sorsogon';
+  const offices = lguSettingsNow().offices;
+  const province = lguPrintedProvince();
+  if (id.includes('dti')) return province ? `DTI Provincial Office – ${province}` : 'DTI Provincial Office';
   if (id.includes('brgy')) return `Barangay ${barangay} Hall`;
-  if (id.includes('fsic') || id.includes('fire'))
-    return 'Bureau of Fire Protection – Castilla Fire Station';
-  if (id.includes('sanitary')) return 'Municipal Health Office';
+  if (id.includes('fsic') || id.includes('fire')) return offices.fire.name;
+  if (id.includes('sanitary')) return offices.health.name;
   if (id.includes('prc')) return 'Professional Regulation Commission';
-  if (id.includes('locational') || id.includes('zoning'))
-    return 'Municipal Planning and Development Office';
-  if (id.includes('land-title')) return 'Registry of Deeds – Sorsogon';
+  if (id.includes('locational') || id.includes('zoning')) return offices.zoning.name;
+  if (id.includes('land-title')) return province ? `Registry of Deeds – ${province}` : 'Registry of Deeds';
   if (id.includes('id') && !id.includes('bfp')) return null; // government-issued IDs have no single "office" worth naming
   return departmentName(requirement.reviewingDepartmentId);
 }
@@ -367,7 +379,8 @@ function buildApplicationBundle(
   // answers the same regardless, so this stays correct for them too.
   const requiredDocuments = documentsFor(permitType, applicationAction);
 
-  const id = `E-BPCO-2026-${String(100 + index).padStart(6, '0')}`;
+  const lgu = lguSettingsNow();
+  const id = expandFormat(lgu.numberFormats.application, { shortCode: lgu.shortCode, year: 2026, seq: 100 + index });
 
   const record = withProjectedFields({
     id,
@@ -553,7 +566,7 @@ function buildApplicationBundle(
   // Permit + release — only once generated/released.
   if (pos.permitReleaseStatus !== 'Not Ready') {
     cursor = addHours(cursor, 24);
-    const permitNumber = `PERMIT-2026-${String(1000 + index).padStart(6, '0')}`;
+    const permitNumber = seedPermitNumber(permitType, 1000 + index);
     const approvingOffice = departmentName(requirements.responsibleDepartmentId);
     ctx.permits.push({
       applicationId: id,
@@ -685,6 +698,9 @@ function buildVerification(
  */
 export function buildSeed(referenceDate: Date = new Date()): SeedResult {
   const rand = mulberry32(20260813);
+  const locations = seedLocations();
+  // The area code of the LGU's landline example, "(056) 123 4567" -> "(056)".
+  const areaCode = /^\(\d+\)/.exec(lguSettingsNow().contact.landlineExample)?.[0] ?? '(02)';
 
   // Applicants — one per distinct owner name pair in BUSINESS_SEED.
   const applicantKey = (o: [string, string]) => `${o[0]}|${o[1]}`;
@@ -696,7 +712,7 @@ export function buildSeed(referenceDate: Date = new Date()): SeedResult {
     const id = `APL-${String(applicants.length + 1).padStart(4, '0')}`;
     applicantIdByKey.set(key, id);
     const emailLocal = `${b.owner[0]}.${b.owner[1]}`.toLowerCase().replace(/[^a-z.]/g, '');
-    const barangay = LOCATIONS[i % LOCATIONS.length].replace('Barangay ', '');
+    const barangay = locations[i % locations.length].replace('Barangay ', '');
     // "9" + a 9-digit subscriber block == the 10-digit core of a PH
     // mobile number (canonical "+63 9XX XXX XXXX" form validateMobileNumber
     // itself produces — see shared/utils/validators.ts).
@@ -709,7 +725,7 @@ export function buildSeed(referenceDate: Date = new Date()): SeedResult {
       mobileNumber: `+63 ${core.slice(0, 3)} ${core.slice(3, 6)} ${core.slice(6)}`,
       landlineNumber:
         rand() < 0.3
-          ? `(056) ${String(200 + applicants.length).padStart(3, '0')} ${String(1000 + applicants.length * 7).padStart(4, '0')}`
+          ? `${areaCode} ${String(200 + applicants.length).padStart(3, '0')} ${String(1000 + applicants.length * 7).padStart(4, '0')}`
           : null,
       applicantType: rand() < 0.85 ? 'Individual' : 'Authorized Representative',
       addressLine: `Purok ${1 + (i % 4)}, Barangay ${barangay}`,
@@ -730,9 +746,9 @@ export function buildSeed(referenceDate: Date = new Date()): SeedResult {
       category: b.category,
       ownerApplicantId: applicantIdByKey.get(applicantKey(b.owner))!,
       street: `${100 + i} Rizal Street`,
-      barangay: LOCATIONS[i % LOCATIONS.length].replace('Barangay ', ''),
-      city: 'Castilla',
-      province: 'Sorsogon',
+      barangay: locations[i % locations.length].replace('Barangay ', ''),
+      city: lguName(),
+      province: lguProvinceName(),
       registrationNumber: `DTI-${2020 + (i % 6)}-${String(10000 + i * 37).padStart(6, '0')}`,
       dateRegisteredValue: regDate,
       dateRegistered: formatDate(regDate),

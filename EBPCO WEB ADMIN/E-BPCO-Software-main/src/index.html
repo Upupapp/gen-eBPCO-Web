@@ -5,18 +5,16 @@
     <title>eBPCO Admin Portal</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- The Municipality of Castilla, Sorsogon seal, as real icons: favicon.ico
-         (16/32/48) and the two PNGs are all generated from
-         assets/logos/logo.png — the same image every other seal in this app
-         uses. Until 19 Sep 2026 favicon.ico was still the Angular CLI's
-         placeholder, listed alongside the 603 KB seal PNG; a browser picks one
-         of several rel=icon links by its own rules and caches it per site, so
-         the tab showed the seal on one machine and the Angular logo on another
-         (the deployed site). One image in every slot leaves nothing to pick.
-         `?v=2` on the .ico defeats a cached copy of the old placeholder. -->
-    <link rel="icon" href="/favicon.ico?v=2" sizes="48x48" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- The eBPCO product icon (a generic civic hall, no LGU's seal), in every
+         slot so a browser has nothing different to pick between: the SVG,
+         and favicon.ico (48 px) / the two PNGs rendered from it. Once the LGU
+         settings load, the LguSettings store points the rel=icon links at the
+         configured LGU's seal (a blob: URL), and back here when there is
+         none. `?v=3` defeats a cached copy of the earlier seal icon. -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
+    <link rel="icon" href="/favicon.ico?v=3" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
     <!--
       Runtime configuration, loaded BEFORE the application bundle so the
       injection-token factories see it when they first resolve. Plain JS with no

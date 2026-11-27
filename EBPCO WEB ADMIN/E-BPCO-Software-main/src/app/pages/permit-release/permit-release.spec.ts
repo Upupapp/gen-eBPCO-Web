@@ -16,6 +16,11 @@ import { PermitDeliveryApi } from '../../core/api/permit-delivery.api';
 import { DeliveryView, formatDay, manilaToday } from '../../core/domain/delivery.model';
 import { ApplicationRecord, withProjectedFields } from '../../core/domain/application.model';
 import { ApplicationLifecycleStatus } from '../../core/domain/status.model';
+import { CASTILLA_TEST_SETTINGS, installCastilla } from '../../core/lgu/lgu-settings.testing';
+
+/** The LGU these fixtures live in: the test preset (core/lgu/lgu-settings.testing.ts). */
+const TOWN = CASTILLA_TEST_SETTINGS.lgu!.name;
+const PROVINCE = CASTILLA_TEST_SETTINGS.lgu!.province!.name;
 
 /**
  * Releasing a permit.
@@ -45,7 +50,7 @@ function mount(role: StaffRole = 'Releasing Officer', providers: unknown[] = [])
   const session = TestBed.inject(SessionService);
   (session as unknown as { _session: { set(v: unknown): void } })._session.set({
     name: 'Engr. Tester',
-    email: 'tester@castillasorsogon.gov.ph',
+    email: 'tester@example.gov.ph',
     role,
     scopes: null,
     assignedForms: null,
@@ -318,7 +323,7 @@ describe('Permit Types — checklist editor: actions and hard copies', () => {
     saveChecklist(): Promise<void>;
   };
 
-  const BFP_NOTE = 'The BFP requires a hard copy. Submit it at the Castilla Fire Station.';
+  const BFP_NOTE = `The BFP requires a hard copy. Submit it at the ${TOWN} Fire Station.`;
   const rows: Record<string, readonly Record<string, unknown>[]> = {
     'Building Permit::New': [
       {
@@ -468,7 +473,7 @@ describe('Permit Types — checklist editor: actions and hard copies', () => {
     const fsec = c.selectedDocuments().find((d) => d.id === 'bpnc-fire-safety-clearance')!;
     c.startEditDocument(fsec);
     c.editDraft.hardCopies = 3;
-    c.editDraft.hardCopyNote = '  Three complete sets, at the Castilla Fire Station.  ';
+    c.editDraft.hardCopyNote = `  Three complete sets, at the ${TOWN} Fire Station.  `;
     c.confirmEditDocument();
     expect(c.checklistDirty()).toBe(true);
 
@@ -479,7 +484,7 @@ describe('Permit Types — checklist editor: actions and hard copies', () => {
     expect(puts[0].action).toBe('New');
     expect(puts[0].documents.map((d) => [d['code'], d['hardCopies'], d['hardCopyNote']])).toEqual([
       ['bpnc-oct-tct', 0, null],
-      ['bpnc-fire-safety-clearance', 3, 'Three complete sets, at the Castilla Fire Station.'],
+      ['bpnc-fire-safety-clearance', 3, `Three complete sets, at the ${TOWN} Fire Station.`],
     ]);
     expect(c.checklistDirty()).toBe(false);
   });
@@ -561,13 +566,13 @@ describe('Permit release — delivery by courier', () => {
     status,
     courier: status === 'requested' ? null : 'LBC Express',
     trackingNumber: status === 'requested' ? null : '1234 5678 90',
-    city: 'Castilla',
-    province: 'Sorsogon',
+    city: TOWN,
+    province: PROVINCE,
   });
 
   const full = (over: Partial<DeliveryView>): DeliveryView => ({
     recipientName: 'Juan Dela Cruz', recipientMobile: '09171234567', addressLine: 'Purok 2, Rizal St.',
-    barangay: 'Poblacion', city: 'Castilla', province: 'Sorsogon', postalCode: null, landmark: 'Blue gate',
+    barangay: 'Poblacion', city: TOWN, province: PROVINCE, postalCode: null, landmark: 'Blue gate',
     status: 'requested', requestedAt: '2026-11-01T01:00:00.000Z', courier: null, trackingNumber: null, sentOn: null,
     deliveredOn: null, proofReference: null, receivedAt: null, closedAt: null, closeNote: null, returnedAt: null,
     returnReason: null, closableFrom: null, ...over,
@@ -578,7 +583,7 @@ describe('Permit release — delivery by courier', () => {
   ): ApplicationRecord {
     return withProjectedFields({
       id, referenceNumber: `E-BPCO-2026-${id}`, businessId: '', businessName: 'Dela Cruz Bakery', applicantId: '',
-      applicant: 'Juan Dela Cruz', location: 'Castilla', permitType: 'Sign Permit', applicationAction: 'New',
+      applicant: 'Juan Dela Cruz', location: TOWN, permitType: 'Sign Permit', applicationAction: 'New',
       officer: '—', dateSubmitted: '2026-10-01', dateValue: new Date('2026-10-01T00:00:00Z'), lifecycleStatus,
       evaluationStage: null, evaluationResult: null, paymentStatus: 'Paid',
       permitReleaseStatus: lifecycleStatus === 'Ready for Release' ? 'Ready for Release' : 'Not Ready',
@@ -635,7 +640,7 @@ describe('Permit release — delivery by courier', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Receive by');
     const cells = [...el.querySelectorAll('.receive-by')].map((cell) => cell.textContent?.trim());
-    expect(cells).toContain('Delivery · Castilla');
+    expect(cells).toContain(`Delivery · ${TOWN}`);
     expect(cells).toContain('Pick up');
   });
 
@@ -686,7 +691,7 @@ describe('Permit release — delivery by courier', () => {
     expect(el.querySelector('#delivery-recipient')?.textContent).toContain('Juan Dela Cruz');
     expect(el.querySelector('#delivery-mobile')?.textContent).toContain('09171234567');
     expect(el.querySelector('#delivery-address')?.textContent)
-      .toContain('Purok 2, Rizal St., Barangay Poblacion, Castilla, Sorsogon');
+      .toContain(`Purok 2, Rizal St., Barangay Poblacion, ${TOWN}, ${PROVINCE}`);
     expect(el.querySelector('#delivery-landmark')?.textContent).toContain('Blue gate');
     expect(el.querySelector('#delivery-timeline')?.textContent).toContain('Delivery requested');
     expect(el.querySelector('#send-by-courier-btn')?.textContent).toContain('Send by courier');
@@ -732,11 +737,12 @@ describe('Permit release — delivery by courier', () => {
     expect(calls).toEqual([{ act: 'close', id: '000004', body: { note: 'Courier’s proof of delivery: POD 7' } }]);
   });
 
-  it('fills in where to claim a returned permit from the issuing office', () => {
+  it('fills in where to claim a returned permit from the issuing office, as the LGU names it', () => {
+    installCastilla();
     const { c, row } = open();
     c.requestMarkReturned(row('000003'));
-    expect(c.returnedClaimLocation).toBe('Office of the Building Official (Municipal Engineering Office)');
-    expect(c.returnedOfficeHours).toBe('Monday–Friday, 8:00 AM–5:00 PM');
+    expect(c.returnedClaimLocation).toBe(CASTILLA_TEST_SETTINGS.offices.obo.name);
+    expect(c.returnedOfficeHours).toBe(CASTILLA_TEST_SETTINGS.offices.obo.hours);
   });
 
   it('warns at the counter that releasing a permit the applicant asked to have delivered cancels the delivery', () => {
@@ -744,6 +750,6 @@ describe('Permit release — delivery by courier', () => {
     c.requestRelease(row('000005'));
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('#release-delivery-warning')?.textContent?.trim())
-      .toBe('The applicant asked for delivery to Castilla. Releasing it here cancels that.');
+      .toBe(`The applicant asked for delivery to ${TOWN}. Releasing it here cancels that.`);
   });
 });

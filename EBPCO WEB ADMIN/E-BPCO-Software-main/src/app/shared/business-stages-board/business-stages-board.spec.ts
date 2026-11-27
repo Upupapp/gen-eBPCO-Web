@@ -3,7 +3,11 @@ import { provideRouter } from '@angular/router';
 import { BusinessStagesBoard } from './business-stages-board';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { barangayOf } from '../../core/domain/application.model';
-import { CASTILLA_BARANGAYS } from '../../core/domain/castilla-barangays';
+import { CASTILLA_TEST_BARANGAYS, installCastilla, resetLgu } from '../../core/lgu/lgu-settings.testing';
+
+beforeEach(() => installCastilla());
+afterEach(() => resetLgu());
+
 
 // `protected` members are accessed via `as any` throughout — the
 // standard pattern for exercising component-internal filter state from a
@@ -31,16 +35,16 @@ describe('BusinessStagesBoard — combined filtering', () => {
     expect(total).toBeGreaterThan(0);
   });
 
-  it('barangay options are the real 34-barangay Castilla list, sorted, with "All" first', () => {
+  it('barangay options are the configured LGU’s barangays, sorted, with "All" first', () => {
     // Deliberately NOT derived from the application data any more — that was
-    // how "Barangay Castilla" (the old seed's own city-name placeholder, not
+    // how a city name (the old seed's own city-name placeholder, not
     // a real barangay) ended up as a filter option (found live 2026-09-20,
     // see this component's own module comment on `barangayOptions`). Every
     // real barangay has to be selectable regardless of whether the current
     // queue happens to hold an application from it yet.
     const options: string[] = component.barangayOptions();
     expect(options[0]).toBe('All');
-    expect(options.slice(1)).toEqual(CASTILLA_BARANGAYS);
+    expect(options.slice(1)).toEqual(CASTILLA_TEST_BARANGAYS);
   });
 
   it('filtering narrows to real applications via the same barangayOf the board uses internally', () => {
@@ -54,7 +58,7 @@ describe('BusinessStagesBoard — combined filtering', () => {
     }
     expect(counts.size).toBeGreaterThan(0);
     for (const [b, n] of counts) {
-      expect(CASTILLA_BARANGAYS).toContain(b);
+      expect(CASTILLA_TEST_BARANGAYS).toContain(b);
       expect(n).toBeGreaterThan(0);
     }
   });

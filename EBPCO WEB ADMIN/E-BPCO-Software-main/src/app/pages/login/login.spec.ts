@@ -204,3 +204,37 @@ describe('Login — the sign-in button while a request is in flight', () => {
     expect(fixture.nativeElement.textContent).toContain('Sign-in failed.');
   });
 });
+
+describe('Login — the welcome intro', () => {
+  const MOUNT_BUDGET = 20_000;
+
+  beforeEach(async () => {
+    sessionStorage.clear();
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: (query: string) => ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }),
+    });
+    await TestBed.configureTestingModule({
+      imports: [Login],
+      providers: [provideRouter([]), { provide: SessionService, useValue: { signIn: () => Promise.resolve() } }],
+    }).compileComponents();
+  });
+
+  afterEach(() => sessionStorage.clear());
+
+  const layout = (reason: string): HTMLElement => {
+    const fixture = TestBed.createComponent(Login);
+    fixture.componentRef.setInput('reason', reason);
+    fixture.detectChanges();
+    return fixture.nativeElement.querySelector('app-auth-layout') as HTMLElement;
+  };
+
+  it('plays when the sign-in link is opened', () => {
+    expect(layout('').classList.contains('intro')).toBe(true);
+  }, MOUNT_BUDGET);
+
+  it('does not play after a session-expired sign-out: that officer is mid-task', () => {
+    expect(layout('session-expired').classList.contains('intro')).toBe(false);
+  }, MOUNT_BUDGET);
+});

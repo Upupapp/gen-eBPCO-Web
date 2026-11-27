@@ -1,4 +1,4 @@
-import { CASTILLA_BARANGAYS } from './castilla-barangays';
+import { lguBarangaysNow } from '../lgu/lgu-state';
 
 /**
  * The property an application is for, as the printed permit shows it.
@@ -29,11 +29,11 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** The one Castilla barangay `address` names, or null when it names none or more than one (a street can share a barangay's name), so nothing is guessed. */
+/** The one barangay of the configured LGU that `address` names, or null when it names none or more than one (a street can share a barangay's name), so nothing is guessed. */
 export function barangayIn(address: string): string | null {
   const text = address.toLowerCase();
   const named = new Set<string>();
-  for (const barangay of CASTILLA_BARANGAYS) {
+  for (const barangay of lguBarangaysNow()) {
     if (new RegExp(`(^|[^a-z])${escapeRegExp(barangay.toLowerCase())}($|[^a-z])`).test(text)) named.add(barangay);
   }
   return named.size === 1 ? [...named][0] : null;

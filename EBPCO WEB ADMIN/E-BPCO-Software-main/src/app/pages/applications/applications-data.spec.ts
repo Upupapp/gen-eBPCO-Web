@@ -1,6 +1,7 @@
 import { ApplicationRecord, withProjectedFields } from '../../core/domain/application.model';
 import { Applicant, unverifiedContact } from '../../core/domain/applicant.model';
-import { buildDetailFor, businessCellLabel } from './applications-data';
+import { buildDetailFor, businessCellLabel, regionLabel } from './applications-data';
+import { CASTILLA_TEST_SETTINGS, MANILA_TEST_SETTINGS, installCastilla, installLgu, resetLgu } from '../../core/lgu/lgu-settings.testing';
 
 /**
  * Guards: an applicant's own address must never be guessed from the
@@ -116,8 +117,8 @@ describe('buildDetailFor: the applicant\'s real address, not a guess from the si
 
 describe('Applying as (migration 067)', () => {
   const realBusiness = {
-    name: 'Villanueva Hardware', category: 'Retail', street: 'Rizal St', barangay: 'Poblacion', city: 'Castilla',
-    province: 'Sorsogon', registrationNumber: 'DTI-1', dateRegistered: '2026-01-01', status: 'Active',
+    name: 'Villanueva Hardware', category: 'Retail', street: 'Rizal St', barangay: 'Poblacion', city: CASTILLA_TEST_SETTINGS.lgu!.name,
+    province: CASTILLA_TEST_SETTINGS.lgu!.province!.name, registrationNumber: 'DTI-1', dateRegistered: '2026-01-01', status: 'Active',
   };
 
   it('reads "Private individual" and names the property owner the applicant applies for', () => {
@@ -178,5 +179,21 @@ describe('Use or character of occupancy (migration 071)', () => {
     expect(buildDetailFor(row(), undefined, undefined, undefined, undefined, {
       form: { occupancyGroup: 'Z' },
     }).occupancy).toBeNull();
+  });
+});
+
+describe('The region row', () => {
+  afterEach(() => resetLgu());
+
+  it('is the configured LGU\'s region, short name first', () => {
+    installCastilla();
+    expect(regionLabel()).toBe('Region V (Bicol Region)');
+    installLgu(MANILA_TEST_SETTINGS);
+    expect(regionLabel()).toBe('NCR (National Capital Region)');
+  });
+
+  it('says so before an LGU is set up', () => {
+    resetLgu();
+    expect(regionLabel()).toBe('Not set');
   });
 });

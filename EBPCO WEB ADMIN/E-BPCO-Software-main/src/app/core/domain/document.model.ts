@@ -63,7 +63,7 @@ export interface ApplicationDocument {
   uploadedAtValue: Date;
   uploadedAt: string;
   status: DocumentStatus;
-  /** The document's own issuing office/agency (e.g. "Bureau of Fire Protection – Castilla"), distinct from the reviewing department recorded on the requirement itself. Null when not applicable/unknown. */
+  /** The document's own issuing office/agency (e.g. "Bureau of Fire Protection – Naga City Fire Station"), distinct from the reviewing department recorded on the requirement itself. Null when not applicable/unknown. */
   issuingOffice: string | null;
   issueDateValue: Date | null;
   issueDate: string | null;

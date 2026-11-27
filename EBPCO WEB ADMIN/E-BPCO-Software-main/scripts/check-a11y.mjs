@@ -61,13 +61,15 @@ const PORT = 4398;
 // So the two lists below are exhaustive and CHECKED against app.routes.ts on
 // every run. A route that appears in neither fails the gate rather than
 // quietly not being scanned.
-const ROUTES = ['/', '/welcome', '/login', '/register', '/reset-password'];
+// '/' is not listed: it redirects to /login (app.routes.ts), which is.
+const ROUTES = ['/welcome', '/login', '/register', '/reset-password'];
 
 // Reachable only with a server-validated session. authGuard no longer mints one
 // (it used to, which made every guarded route reachable by typing its URL), and
 // the seeded account requires a second factor, so this gate cannot sign itself
 // in. These are UNMEASURED -- not clean -- and are printed on every run.
 const SESSION_REQUIRED = {
+  '/': 'the signed-in shell (AdminLayout); signed out, / redirects to /login',
   '/dashboard': 'authGuard',
   '/applications': 'authGuard',
   '/applications/:id': 'authGuard + needs a record to exist',
@@ -82,6 +84,9 @@ const SESSION_REQUIRED = {
   '/user-roles': 'authGuard',
   '/workflow': 'authGuard',
   '/system-logs': 'authGuard',
+  '/settings': 'authGuard + staff:administer',
+  '/teams': 'authGuard',
+  '/applications/:id/edit': 'authGuard + needs a record to exist',
 };
 const CONFIGS = [
   { name: 'desktop', engine: 'chromium', width: 1280, height: 900 },
@@ -222,9 +227,8 @@ for (const vp of CONFIGS) {
     // citizen lane pressed on: a redirected or errored screen prints nothing
     // and reads exactly like a clean one, so a guard added tomorrow would
     // silently shrink this sweep while it went on saying clean for ever.
-    // '/' legitimately resolves to the splash component without changing URL.
     const landed = new URL(page.url()).pathname;
-    const want = route === '/' ? '/' : route;
+    const want = route;
     if (landed !== want) {
       console.error(`✘ a11y: ${route} redirected to ${landed} and was NOT scanned.`);
       console.error('   An unreachable screen is UNMEASURED, not clean.');

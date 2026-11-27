@@ -74,7 +74,7 @@ describe('GCash payments: the Payments page', () => {
     });
     const session = TestBed.inject(SessionService);
     (session as unknown as { _session: { set(v: unknown): void } })._session.set({
-      name: 'Cashier Tester', email: 'cashier@castillasorsogon.gov.ph', role: 'Super Admin', scopes: null,
+      name: 'Cashier Tester', email: 'cashier@example.gov.ph', role: 'Super Admin', scopes: null,
       assignedForms: null, accountId: 'a0000000-0000-4000-8000-000000000071', wireRoles: [], stages: null,
       position: 'Super Admin',
     });

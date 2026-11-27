@@ -1,5 +1,5 @@
 <main class="welcome-shell">
-  <section class="welcome-visual" aria-label="eBPCO administration overview">
+  <section class="welcome-visual" [attr.aria-label]="systemName() + ' administration overview'">
     <div class="visual-grid" aria-hidden="true"></div>
 
     <div class="visual-watermark" aria-hidden="true">
@@ -9,14 +9,18 @@
     <header class="visual-header">
       <span class="header-seal"><app-dilg-seal [size]="44" /></span>
       <div class="visual-identity">
-        <p class="visual-muni">Municipality of Castilla</p>
-        <p class="visual-province">Province of Sorsogon</p>
-        <p class="visual-office">Electronic Building Permit and Certificate of Occupancy</p>
+        <p class="visual-muni">{{ officialName() || systemName() }}</p>
+        @if (province(); as province) {
+          <p class="visual-province">Province of {{ province }}</p>
+        }
+        @if (tagline()) {
+          <p class="visual-office">{{ tagline() }}</p>
+        }
       </div>
     </header>
 
     <div class="visual-hero">
-      <p class="visual-eyebrow">eBPCO Administration</p>
+      <p class="visual-eyebrow">{{ systemName() }} Administration</p>
       <p class="visual-headline">One secure workspace for every permit decision.</p>
       <p class="visual-copy">
         Coordinate application review, technical evaluations, payment verification, permit release,
@@ -45,7 +49,7 @@
   <section class="welcome-info" aria-label="Administrative sign-in access">
     <div class="info-inner">
       <p class="info-eyebrow">Authorized Personnel Access</p>
-      <h1 class="info-heading">Welcome to eBPCO Administration</h1>
+      <h1 class="info-heading">Welcome to {{ systemName() }} Administration</h1>
       <p class="info-copy">
         A secure administrative platform for managing the complete building permit and certificate
         of occupancy process.
@@ -234,19 +238,19 @@
         </span>
         <span class="signin-text">
           <span class="signin-title">Continue to Admin Sign In</span>
-          <span class="signin-desc">Access the secure eBPCO administrative portal.</span>
+          <span class="signin-desc">Access the secure {{ systemName() }} administrative portal.</span>
         </span>
         <app-icon class="signin-arrow" name="chevron-right" [size]="18" aria-hidden="true" />
       </a>
 
       <p class="security-notice">
         <app-icon name="shield" [size]="14" aria-hidden="true" />
-        <span>For authorized municipal personnel only.</span>
+        <span>For authorized {{ personnel() }} personnel only.</span>
       </p>
       <p class="assist-copy">Need access? Contact your system administrator.</p>
 
       <footer class="welcome-footer">
-        <p>&copy; {{ currentYear }} Municipality of Castilla, Sorsogon. All rights reserved.</p>
+        <p>&copy; {{ currentYear }} {{ owner() }}. All rights reserved.</p>
       </footer>
     </div>
   </section>

@@ -124,6 +124,41 @@
   box-sizing: border-box;
 }
 
+// ── The LGU's colours, at runtime ────────────────────────────────────────
+//
+// Three settings (docs/LGU-SETTINGS.md, "Colours"): `primary` (buttons and
+// links, at least 4.5:1 on white), `deep` (the dark end of the sign-in
+// panel) and `accent` (the small gold-style text on it). The LguSettings
+// store writes them on <html> as inline --lgu-* properties, which outrank
+// the defaults here (today's red, so an unconfigured portal looks as it
+// always has). Every brand shade the app uses is derived from them below
+// and read through $color-brand-* (_tokens.scss). The mixes are chosen so
+// the defaults land on the old fixed palette:
+//   600 #c81e2c (primary itself)   700 ≈ #a5182a   500 ≈ #dc2626
+//   100 / tint-a ≈ #fdeceb   tint-b ≈ #fff5f5   50 ≈ #fdf6f6
+//   border ≈ #f0c9c9   focus ring = primary at 25 %
+:root {
+  --lgu-primary: #c81e2c;
+  --lgu-deep: #5c0b12;
+  --lgu-accent: #ffe096;
+
+  --brand-600: var(--lgu-primary);
+  --brand-700: color-mix(in srgb, var(--lgu-primary) 68%, var(--lgu-deep));
+  --brand-500: color-mix(in oklch, var(--lgu-primary) 88%, #fff);
+  --brand-100: color-mix(in srgb, var(--lgu-primary) 9%, #fff);
+  --brand-50: color-mix(in srgb, var(--lgu-primary) 4%, #fff);
+  --brand-tint-a: var(--brand-100);
+  --brand-tint-b: color-mix(in srgb, var(--lgu-primary) 5%, #fff);
+  --brand-border: color-mix(in srgb, var(--lgu-primary) 24%, #fff);
+  --brand-focus-ring: color-mix(in srgb, var(--lgu-primary) 25%, transparent);
+  --brand-deep: var(--lgu-deep);
+  --brand-accent: var(--lgu-accent);
+  // The pastel scrollbar (was #e3a3a8 / #fbeff0 / #d38a90).
+  --brand-scrollbar-thumb: color-mix(in srgb, var(--lgu-primary) 41%, #fff);
+  --brand-scrollbar-track: color-mix(in srgb, var(--lgu-primary) 7%, #fff);
+  --brand-scrollbar-hover: color-mix(in srgb, var(--lgu-primary) 52%, #fff);
+}
+
 html,
 body {
   margin: 0;
@@ -168,17 +203,17 @@ button.modal-btn:disabled {
 // Checkboxes and radios in the brand red, not the browser's blue.
 input[type='checkbox'],
 input[type='radio'] {
-  accent-color: #c81e2c;
+  accent-color: var(--brand-600);
 }
 
 // A slim, on-brand scrollbar everywhere the app scrolls — the sidebar's own
 // internal scroll included — instead of each browser's default wide grey
 // one. A softer, pastel tint of the sidebar's brand red
-// ($color-brand-600 in shared/styles/_tokens.scss), not the full-strength
+// (--brand-scrollbar-* above, from the LGU's primary), not the full-strength
 // red itself — a scrollbar is chrome, not a call to action.
 * {
   scrollbar-width: thin;
-  scrollbar-color: #e3a3a8 #fbeff0;
+  scrollbar-color: var(--brand-scrollbar-thumb) var(--brand-scrollbar-track);
 }
 
 *::-webkit-scrollbar {
@@ -187,16 +222,16 @@ input[type='radio'] {
 }
 
 *::-webkit-scrollbar-track {
-  background: #fbeff0;
+  background: var(--brand-scrollbar-track);
 }
 
 *::-webkit-scrollbar-thumb {
-  background: #e3a3a8;
+  background: var(--brand-scrollbar-thumb);
   border-radius: 999px;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: #d38a90;
+  background: var(--brand-scrollbar-hover);
 }
 
 // Suppress the browser's own built-in password reveal/clear icon so it
@@ -247,17 +282,17 @@ input[type='file']::file-selector-button {
 }
 input[type='file']::file-selector-button:hover {
   background: #f4f4f7;
-  border-color: #c81e2c;
-  color: #c81e2c;
+  border-color: var(--brand-600);
+  color: var(--brand-600);
 }
 input[type='file']:focus-visible {
   outline: none;
-  border-color: #c81e2c;
-  box-shadow: 0 0 0 3px rgba(200, 30, 44, 0.25);
+  border-color: var(--brand-600);
+  box-shadow: 0 0 0 3px var(--brand-focus-ring);
 }
 
 :focus-visible {
-  outline: 2px solid #c81e2c;
+  outline: 2px solid var(--brand-600);
   outline-offset: 2px;
 }
 
@@ -306,7 +341,7 @@ input[type='file']:focus-visible {
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px rgba(200, 30, 44, 0.25);
+    box-shadow: 0 0 0 3px var(--brand-focus-ring);
   }
 
   .house-details-chevron {

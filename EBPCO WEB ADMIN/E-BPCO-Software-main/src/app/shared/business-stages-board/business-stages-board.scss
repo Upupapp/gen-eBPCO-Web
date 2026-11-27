@@ -272,7 +272,7 @@ h2 {
 
     &:hover {
       background: $color-brand-700;
-      box-shadow: 0 6px 14px rgba(200, 30, 44, 0.22);
+      box-shadow: 0 6px 14px color-mix(in srgb, #{$color-brand-600} 22%, transparent);
     }
 
     &:active {

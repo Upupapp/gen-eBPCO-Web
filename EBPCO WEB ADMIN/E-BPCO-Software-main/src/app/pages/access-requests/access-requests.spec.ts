@@ -55,7 +55,7 @@ async function mount(
 const request = (over: Record<string, unknown> = {}) => ({
   id: 'REQ-1',
   fullName: 'Engr. Ana Reyes',
-  email: 'ana.reyes@castillasorsogon.gov.ph',
+  email: 'ana.reyes@example.gov.ph',
   mobile: '09171234567',
   officePosition: 'Municipal Engineering Office — Evaluator',
   permitTypes: ['Building Permit'],

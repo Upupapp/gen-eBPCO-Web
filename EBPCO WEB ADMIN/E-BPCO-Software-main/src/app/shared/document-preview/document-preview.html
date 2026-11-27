@@ -15,25 +15,46 @@
     </div>
 
     @if (row(); as row) {
-      @if (kind() === 'permit' && permitFormSafeUrl(); as formUrl) {
-        <iframe class="doc-pdf-frame-full" [src]="formUrl" title="Permit Form"></iframe>
+      @if (kind() === 'permit' && hasPermitForm()) {
+        @if (permitFormSafeUrl(); as formUrl) {
+          <iframe class="doc-pdf-frame-full" [src]="formUrl" title="Permit Form"></iframe>
+        } @else if (permitFormLoading()) {
+          <p class="doc-form-notice" role="status">Loading the form…</p>
+        } @else {
+          <p class="doc-form-notice" role="status">
+            The form could not be loaded here.
+            @if (permitFormOpenUrl(); as openUrl) {
+              <a [href]="openUrl" target="_blank" rel="noopener">Open the form</a>
+            }
+          </p>
+        }
         @if (permitChecklistUrl(); as checklistUrl) {
           <a class="doc-checklist-link no-print" [href]="checklistUrl" target="_blank" rel="noopener">
             View Documentary Requirements Checklist (Building Permit &amp; Occupancy)
           </a>
         }
       } @else {
+        @if (kind() === 'permit') {
+          <p class="doc-form-notice no-print" role="note">
+            No form uploaded for this LGU. The permit's details are shown instead; an administrator can upload the
+            blank form in Settings.
+          </p>
+        }
         <article class="doc-page">
           @if (kind() === 'official-receipt') {
             <div class="doc-page-watermark" aria-hidden="true">{{ receiptWatermarkText() }}</div>
           }
           <header class="doc-header">
-            <img class="doc-seal" src="/assets/logos/logo.png" alt="" aria-hidden="true" />
+            @if (sealUrl(); as seal) {
+              <img class="doc-seal" [src]="seal" alt="" aria-hidden="true" />
+            }
             <div class="doc-letterhead">
               <span class="doc-letterhead-top">Republic of the Philippines</span>
-              <span class="doc-letterhead-top">Province of Sorsogon</span>
-              <strong>Municipality of Castilla</strong>
-              <span class="doc-letterhead-office">Electronic Building Permit and Certificate of Occupancy (eBPCO)</span>
+              @if (provinceLine(); as province) {
+                <span class="doc-letterhead-top">{{ province }}</span>
+              }
+              <strong>{{ lguLine() }}</strong>
+              <span class="doc-letterhead-office">{{ taglineLine() }}</span>
             </div>
           </header>
 
@@ -331,7 +352,7 @@
                     }
                     <div class="doc-signature-line"></div>
                     <!-- The Treasurer issues official receipts (design review, 4 Nov 2026). -->
-                    <span>Cashier, {{ treasurerOffice }}</span>
+                    <span>Cashier, {{ treasurerOffice() }}</span>
                   </div>
                 </section>
               } @else {

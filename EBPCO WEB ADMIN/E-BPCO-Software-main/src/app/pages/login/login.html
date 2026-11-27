@@ -1,4 +1,5 @@
-<app-auth-layout>
+<!-- The welcome intro plays on the first visit of a session, not after a session-expired sign-out. -->
+<app-auth-layout [intro]="reason() !== 'session-expired'">
   <div class="auth-card">
     <div class="brand">
       <app-dilg-seal [size]="52" />

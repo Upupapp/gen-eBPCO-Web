@@ -1,6 +1,6 @@
 import { PRIVATE_INDIVIDUAL, applicantLabel } from '../../core/domain/applicant-label';
 import { ListDatePipe } from '../../shared/utils/list-date.pipe';
-import { Component, computed, signal, inject } from '@angular/core';
+import { Component, computed, effect, signal, inject, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Topbar } from '../../shared/topbar/topbar';
@@ -31,7 +31,8 @@ import {
 import { StaffEvaluationsApi, EvaluationQueueRow } from '../../core/api/staff-evaluations.api';
 import { StaffCitizensApi } from '../../core/api/staff-citizens.api';
 import { SessionService } from '../../core/session/session.service';
-import { ACTION_PERMISSIONS } from '../../core/session/permissions';
+import { ACTION_PERMISSIONS, managesStaff } from '../../core/session/permissions';
+import { LguSettings } from '../../core/lgu/lgu-settings';
 import { onTick } from '../../core/session/live-refresh';
 import { RecordsSummaryCard } from '../../shared/records/records-summary-card';
 import { RecordsSummaryStore } from '../../core/domain/records-summary-store';
@@ -172,6 +173,23 @@ export class Dashboard {
     return !!r && ACTION_PERMISSIONS['citizen.verify'](r);
   });
   protected readonly citizensWaiting = signal(0);
+
+  private readonly lgu = inject(LguSettings);
+  /**
+   * The API answered and no LGU is set up (docs/LGU-SETTINGS.md "Before an LGU
+   * is set up"): addresses cannot be checked, so sign-ups and intake are
+   * refused. Not while the settings are still loading or could not be read.
+   */
+  private readonly notSetUp = computed(() => this.lgu.status() === 'ready' && !this.lgu.configured());
+  /** Whether this officer can set the LGU up (staff:administer, the Settings page's own scope). */
+  private readonly maySetUp = computed(() => managesStaff(this.session.authority()));
+  /** Everyone else is told plainly, instead of meeting refusals. */
+  protected readonly showNotSetUp = computed(() => this.notSetUp() && !this.maySetUp());
+  /** An administrator is taken to Settings, once, with the reason. */
+  private readonly sendToSetUp = effect(() => {
+    if (!this.notSetUp() || !this.maySetUp()) return;
+    untracked(() => void this.router.navigate(['/settings'], { queryParams: { setup: '1' } }));
+  });
 
   constructor(private readonly router: Router) {
     void this.loadEvaluationRows();

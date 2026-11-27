@@ -22,7 +22,7 @@ const item = (over: Partial<ArchivedItem> = {}): ArchivedItem => ({
 
 const ITEMS: readonly ArchivedItem[] = [
   item(),
-  item({ kind: 'staff', id: 's1', title: 'Ben Reyes', subtitle: 'ben@castilla.test · evaluator', reason: 'Transferred', canRestore: false }),
+  item({ kind: 'staff', id: 's1', title: 'Ben Reyes', subtitle: 'ben@example.test · evaluator', reason: 'Transferred', canRestore: false }),
   item({ kind: 'business', id: 'b1', title: 'Santos Store', subtitle: 'BN-1', reason: null }),
   item({ kind: 'requirement', id: 'r1', title: 'Fence plan', subtitle: 'Checklist: Fencing Permit', reason: null }),
   item({

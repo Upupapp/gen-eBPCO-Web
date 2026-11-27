@@ -1,0 +1,505 @@
+<app-topbar title="Settings" />
+
+<section class="settings-page">
+  @switch (state()) {
+    @case ('loading') {
+      <div class="card empty-state"><p>Loading the settings…</p></div>
+    }
+    @case ('unavailable') {
+      <div class="card empty-state">
+        <app-icon name="alert-circle" [size]="28" />
+        <p>This server does not keep LGU settings yet.</p>
+      </div>
+    }
+    @case ('failed') {
+      <div class="card empty-state">
+        <app-icon name="alert-triangle" [size]="28" />
+        <p>The settings could not be loaded: {{ failure() }}</p>
+        <button type="button" class="btn-outline" (click)="load()">Try again</button>
+      </div>
+    }
+    @default {
+      @if (!saved()?.configured) {
+        <div class="callout warning setup-callout" role="status">
+          <app-icon name="alert-triangle" [size]="18" />
+          <span>
+            @if (sentToSetUp) {
+              <strong>Finish setting up eBPCO.</strong>
+            } @else {
+              <strong>This portal has not been set up yet.</strong>
+            }
+            Choose the city or municipality it serves and save. Until then, sign-ups, profiles, businesses, walk-in
+            intake and record imports are refused, because no address can be checked.
+          </span>
+        </div>
+      } @else if (updatedLine()) {
+        <p class="updated-line">{{ updatedLine() }}</p>
+      }
+
+      <form class="settings-form" (ngSubmit)="save()" novalidate>
+        <!-- ── LGU ─────────────────────────────────────────────────────── -->
+        <section class="card" aria-labelledby="settings-lgu">
+          <h2 id="settings-lgu">LGU</h2>
+          <p class="section-intro">The city or municipality this portal serves. Its barangays, province and region come from the national list (PSGC).</p>
+
+          @switch (placesState()) {
+            @case ('loading') {
+              <p class="muted">Loading the national list…</p>
+            }
+            @case ('unavailable') {
+              <div class="callout neutral"><app-icon name="info" [size]="18" /><span>This server does not offer the national list of places yet.</span></div>
+            }
+            @case ('failed') {
+              <div class="callout danger"><app-icon name="alert-triangle" [size]="18" /><span>The national list could not be loaded.</span></div>
+            }
+          }
+
+          <div class="field-grid three">
+            <div class="field">
+              <label class="field-label" for="lgu-region">Region</label>
+              <select id="lgu-region" class="field-control" [ngModel]="regionCode()" (ngModelChange)="chooseRegion($event)" name="region">
+                <option value="" disabled>Choose a region</option>
+                @for (region of regions(); track region.code) {
+                  <option [value]="region.code">{{ region.short ? region.short + ' — ' + region.name : region.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="lgu-province">Province (district in Metro Manila)</label>
+              <select id="lgu-province" class="field-control" [ngModel]="provinceCode()" (ngModelChange)="chooseProvince($event)" name="province" [disabled]="provinces().length === 0">
+                <option value="" disabled>Choose a province</option>
+                @for (province of provinces(); track province.code) {
+                  <option [value]="province.code">{{ province.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="lgu-psgc">City or municipality <span class="field-label-required">*</span></label>
+              <select id="lgu-psgc" class="field-control" [ngModel]="draft.psgcCode" (ngModelChange)="chooseLgu($event)" name="psgcCode" [disabled]="lgus().length === 0">
+                <option value="" disabled>Choose a city or municipality</option>
+                @for (place of lgus(); track place.code) {
+                  <option [value]="place.code">{{ place.name }}</option>
+                }
+              </select>
+              @if (error('/psgcCode'); as message) {
+                <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
+              }
+            </div>
+          </div>
+
+          @if (lguChanging()) {
+            <div class="callout warning">
+              <app-icon name="alert-triangle" [size]="18" />
+              <span>
+                <strong>Changing the LGU.</strong> Records already filed keep the addresses they were filed with; only new
+                addresses are checked against {{ chosenLguName() || 'the new LGU' }}'s barangays.
+              </span>
+            </div>
+          }
+
+          @switch (barangayState()) {
+            @case ('loading') {
+              <p class="muted">Loading its barangays…</p>
+            }
+            @case ('ready') {
+              <div class="barangay-preview">
+                <p><strong>{{ barangays().length }}</strong> {{ barangays().length === 1 ? 'barangay' : 'barangays' }}</p>
+                <ul aria-label="Barangays (first few)">
+                  @for (name of barangayPreview(); track name) {
+                    <li>{{ name }}</li>
+                  }
+                  @if (barangays().length > barangayPreview().length) {
+                    <li class="muted">and {{ barangays().length - barangayPreview().length }} more</li>
+                  }
+                </ul>
+              </div>
+            }
+            @case ('failed') {
+              <p class="muted">Its barangays could not be loaded.</p>
+            }
+          }
+        </section>
+
+        <!-- ── Identity ────────────────────────────────────────────────── -->
+        <section class="card" aria-labelledby="settings-identity">
+          <h2 id="settings-identity">Identity</h2>
+          <div class="field-grid">
+            <div class="field">
+              <label class="field-label" for="identity-system-name">System name <span class="field-label-required">*</span></label>
+              <input id="identity-system-name" class="field-control" name="systemName" [(ngModel)]="draft.systemName" (ngModelChange)="clearError('/systemName')" maxlength="40" />
+              <span class="field-hint">Shown in headers, on the sign-in page and in e-mails. Usually eBPCO.</span>
+              @if (error('/systemName'); as message) {
+                <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
+              }
+            </div>
+            <div class="field">
+              <label class="field-label" for="identity-short-code">Short code <span class="field-label-required">*</span></label>
+              <input id="identity-short-code" class="field-control mono" name="shortCode" [(ngModel)]="draft.shortCode" (ngModelChange)="clearError('/shortCode')" maxlength="6" autocapitalize="characters" />
+              <span class="field-hint">2 to 6 capital letters, e.g. CAS. Becomes {{ '{' }}LGU{{ '}' }} in number formats.</span>
+              @if (error('/shortCode'); as message) {
+                <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
+              }
+            </div>
+            <div class="field span-2">
+              <label class="field-label" for="identity-tagline">Tagline <span class="field-optional">Optional</span></label>
+              <input id="identity-tagline" class="field-control" name="tagline" [(ngModel)]="draft.tagline" (ngModelChange)="clearError('/tagline')" maxlength="120" />
+              @if (error('/tagline'); as message) {
+                <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
+              }
+            </div>
+          </div>
+        </section>
+
+        <!-- ── Seal and photo (saved on upload) ────────────────────────── -->
+        <section class="card" aria-labelledby="settings-images">
+          <h2 id="settings-images">Seal and photo</h2>
+          <p class="section-intro">PNG or JPEG. Each is saved as soon as it is chosen.</p>
+          <div class="image-grid">
+            <div class="image-slot">
+              <h3>Seal</h3>
+              <div class="image-frame seal-frame">
+                @if (sealUrl(); as url) {
+                  <img [src]="url" alt="The current seal" />
+                } @else {
+                  <span class="muted">No seal</span>
+                }
+              </div>
+              <p class="field-hint">Sign-in, sidebar, documents and the browser tab. At most 1 MB; square works best.</p>
+              <div class="file-actions">
+                <label class="btn-outline small file-button" [class.disabled]="busyFile() === 'seal'">
+                  <app-icon name="upload" [size]="14" />
+                  {{ busyFile() === 'seal' ? 'Saving…' : hasFile('seal') ? 'Replace seal' : 'Upload seal' }}
+                  <input type="file" class="sr-only" accept="image/png,image/jpeg" [disabled]="busyFile() !== null" (change)="uploadImage('seal', $event)" />
+                </label>
+                @if (hasFile('seal')) {
+                  <button type="button" class="btn-ghost small" [disabled]="busyFile() !== null" (click)="requestRemove({ kind: 'seal', key: 'seal', label: 'Seal' })">Remove</button>
+                }
+              </div>
+            </div>
+            <div class="image-slot">
+              <h3>Photo</h3>
+              <div class="image-frame photo-frame">
+                @if (photoUrl(); as url) {
+                  <img [src]="url" alt="The current photo" />
+                } @else {
+                  <span class="muted">No photo: a plain colour panel is shown</span>
+                }
+              </div>
+              <p class="field-hint">The sign-in panel and record banners, e.g. the town hall. At most 4 MB; optional.</p>
+              <div class="file-actions">
+                <label class="btn-outline small file-button" [class.disabled]="busyFile() === 'photo'">
+                  <app-icon name="upload" [size]="14" />
+                  {{ busyFile() === 'photo' ? 'Saving…' : hasFile('photo') ? 'Replace photo' : 'Upload photo' }}
+                  <input type="file" class="sr-only" accept="image/png,image/jpeg" [disabled]="busyFile() !== null" (change)="uploadImage('photo', $event)" />
+                </label>
+                @if (hasFile('photo')) {
+                  <button type="button" class="btn-ghost small" [disabled]="busyFile() !== null" (click)="requestRemove({ kind: 'photo', key: 'photo', label: 'Photo' })">Remove</button>
+                }
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── Colours ─────────────────────────────────────────────────── -->
+        <section class="card" aria-labelledby="settings-colours">
+          <h2 id="settings-colours">Colours</h2>
+          <div class="colour-layout">
+            <div class="colour-fields">
+              <div class="field">
+                <label class="field-label" for="colour-primary">Primary <span class="field-label-required">*</span></label>
+                <div class="colour-pair">
+                  <input id="colour-primary" type="color" class="colour-swatch" name="primarySwatch" [ngModel]="isHexColour(draft.colours.primary) ? draft.colours.primary : '#000000'" (ngModelChange)="setColour('primary', $event)" />
+                  <input class="field-control mono" name="primary" aria-label="Primary colour, as #rrggbb" [ngModel]="draft.colours.primary" (ngModelChange)="setColour('primary', $event)" maxlength="7" />
+                </div>
+                <span class="field-hint">Buttons and links. White text on it must reach {{ minContrast }}:1.</span>
+                @if (primaryContrast(); as ratio) {
+                  <span class="contrast" [class.fail]="ratio < minContrast">
+                    Contrast with white: <strong>{{ ratio.toFixed(2) }}:1</strong> {{ ratio < minContrast ? '— too light' : '— passes' }}
+                  </span>
+                }
+                @if (error('/colours/primary'); as message) {
+                  <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
+                }
+              </div>
+              <div class="field">
+                <label class="field-label" for="colour-deep">Deep <span class="field-label-required">*</span></label>
+                <div class="colour-pair">
+                  <input id="colour-deep" type="color" class="colour-swatch" name="deepSwatch" [ngModel]="isHexColour(draft.colours.deep) ? draft.colours.deep : '#000000'" (ngModelChange)="setColour('deep', $event)" />
+                  <input class="field-control mono" name="deep" aria-label="Deep colour, as #rrggbb" [ngModel]="draft.colours.deep" (ngModelChange)="setColour('deep', $event)" maxlength="7" />
+                </div>
+                <span class="field-hint">The dark end of the sign-in panel.</span>
+                @if (error('/colours/deep'); as message) {
+                  <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
+                }
+              </div>
+              <div class="field">
+                <label class="field-label" for="colour-accent">Accent <span class="field-label-required">*</span></label>
+                <div class="colour-pair">
+                  <input id="colour-accent" type="color" class="colour-swatch" name="accentSwatch" [ngModel]="isHexColour(draft.colours.accent) ? draft.colours.accent : '#000000'" (ngModelChange)="setColour('accent', $event)" />
+                  <input class="field-control mono" name="accent" aria-label="Accent colour, as #rrggbb" [ngModel]="draft.colours.accent" (ngModelChange)="setColour('accent', $event)" maxlength="7" />
+                </div>
+                <span class="field-hint">The small highlighted text on the sign-in panel.</span>
+                @if (error('/colours/accent'); as message) {
+                  <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
+                }
+              </div>
+            </div>
+
+            <div
+              class="colour-preview"
+              aria-label="Preview of the colours"
+              role="img"
+              [style.--preview-primary]="isHexColour(draft.colours.primary) ? draft.colours.primary : null"
+              [style.--preview-deep]="isHexColour(draft.colours.deep) ? draft.colours.deep : null"
+              [style.--preview-accent]="isHexColour(draft.colours.accent) ? draft.colours.accent : null"
+            >
+              <div class="preview-panel">
+                <span class="preview-accent">{{ draft.tagline || 'Building permits, online' }}</span>
+                <strong>{{ draft.systemName || 'eBPCO' }}</strong>
+              </div>
+              <div class="preview-body">
+                <span class="preview-button">Sign in</span>
+                <span class="preview-link">Forgot your password?</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── Contact ─────────────────────────────────────────────────── -->
+        <section class="card" aria-labelledby="settings-contact">
+          <h2 id="settings-contact">Contact</h2>
+          <div class="field-grid">
+            <div class="field span-2">
+              <label class="field-label" for="contact-address">Address <span class="field-optional">Optional</span></label>
+              <input id="contact-address" class="field-control" name="contactAddress" [(ngModel)]="draft.contact.address" (ngModelChange)="clearError('/contact/address')" />
+              @if (error('/contact/address'); as message) {
+                <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
+              }
+            </div>
+            <div class="field">
+              <label class="field-label" for="contact-phone">Phone <span class="field-optional">Optional</span></label>
+              <input id="contact-phone" class="field-control" name="contactPhone" type="tel" [(ngModel)]="draft.contact.phone" (ngModelChange)="clearError('/contact/phone')" />
+              @if (error('/contact/phone'); as message) {
+                <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
+              }
+            </div>
+            <div class="field">
+              <label class="field-label" for="contact-email">E-mail <span class="field-optional">Optional</span></label>
+              <input id="contact-email" class="field-control" name="contactEmail" type="email" [(ngModel)]="draft.contact.email" (ngModelChange)="clearError('/contact/email')" />
+              @if (error('/contact/email'); as message) {
+                <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
+              }
+            </div>
+            <div class="field">
+              <label class="field-label" for="contact-website">Website <span class="field-optional">Optional</span></label>
+              <input id="contact-website" class="field-control" name="contactWebsite" type="url" placeholder="https://" [(ngModel)]="draft.contact.website" (ngModelChange)="clearError('/contact/website')" />
+              @if (error('/contact/website'); as message) {
+                <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
+              }
+            </div>
+            <div class="field">
+              <label class="field-label" for="contact-zip">ZIP code <span class="field-optional">Optional</span></label>
+              <input id="contact-zip" class="field-control" name="contactZip" inputmode="numeric" maxlength="4" [(ngModel)]="draft.contact.zipCode" (ngModelChange)="clearError('/contact/zipCode')" />
+              @if (error('/contact/zipCode'); as message) {
+                <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
+              }
+            </div>
+            <div class="field">
+              <label class="field-label" for="contact-landline">Landline example</label>
+              <input id="contact-landline" class="field-control" name="contactLandline" [(ngModel)]="draft.contact.landlineExample" (ngModelChange)="clearError('/contact/landlineExample')" />
+              <span class="field-hint">Shown as the hint under landline fields, e.g. (056) 123 4567.</span>
+              @if (error('/contact/landlineExample'); as message) {
+                <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
+              }
+            </div>
+          </div>
+        </section>
+
+        <!-- ── Offices ─────────────────────────────────────────────────── -->
+        <section class="card" aria-labelledby="settings-offices">
+          <h2 id="settings-offices">Offices</h2>
+          <p class="section-intro">What each office is called here and how to reach it. What each office does is set by national law and does not change.</p>
+          @for (key of officeKeys; track key) {
+            <fieldset class="office">
+              <legend>{{ officeLabels[key] }}</legend>
+              <div class="field-grid">
+                <div class="field span-2">
+                  <label class="field-label" [attr.for]="'office-' + key + '-name'">Name <span class="field-label-required">*</span></label>
+                  <input class="field-control" [id]="'office-' + key + '-name'" [name]="'office-' + key + '-name'" [(ngModel)]="draft.offices[key].name" (ngModelChange)="clearError('/offices/' + key + '/name')" />
+                  @if (error('/offices/' + key + '/name'); as message) {
+                    <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
+                  }
+                </div>
+                <div class="field">
+                  <label class="field-label" [attr.for]="'office-' + key + '-short'">Short name</label>
+                  <input class="field-control" [id]="'office-' + key + '-short'" [name]="'office-' + key + '-short'" [(ngModel)]="draft.offices[key].shortName" (ngModelChange)="clearError('/offices/' + key + '/shortName')" />
+                  @if (error('/offices/' + key + '/shortName'); as message) {
+                    <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
+                  }
+                </div>
+                <div class="field">
+                  <label class="field-label" [attr.for]="'office-' + key + '-email'">E-mail</label>
+                  <input class="field-control" type="email" [id]="'office-' + key + '-email'" [name]="'office-' + key + '-email'" [(ngModel)]="draft.offices[key].email" (ngModelChange)="clearError('/offices/' + key + '/email')" />
+                  @if (error('/offices/' + key + '/email'); as message) {
+                    <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
+                  }
+                </div>
+                <div class="field">
+                  <label class="field-label" [attr.for]="'office-' + key + '-phone'">Phone</label>
+                  <input class="field-control" type="tel" [id]="'office-' + key + '-phone'" [name]="'office-' + key + '-phone'" [(ngModel)]="draft.offices[key].phone" (ngModelChange)="clearError('/offices/' + key + '/phone')" />
+                  @if (error('/offices/' + key + '/phone'); as message) {
+                    <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
+                  }
+                </div>
+                <div class="field">
+                  <label class="field-label" [attr.for]="'office-' + key + '-hours'">Office hours</label>
+                  <input class="field-control" [id]="'office-' + key + '-hours'" [name]="'office-' + key + '-hours'" [(ngModel)]="draft.offices[key].hours" (ngModelChange)="clearError('/offices/' + key + '/hours')" />
+                  @if (error('/offices/' + key + '/hours'); as message) {
+                    <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
+                  }
+                </div>
+                <div class="field span-2">
+                  <label class="field-label" [attr.for]="'office-' + key + '-address'">Address</label>
+                  <input class="field-control" [id]="'office-' + key + '-address'" [name]="'office-' + key + '-address'" [(ngModel)]="draft.offices[key].address" (ngModelChange)="clearError('/offices/' + key + '/address')" />
+                  @if (error('/offices/' + key + '/address'); as message) {
+                    <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
+                  }
+                </div>
+              </div>
+            </fieldset>
+          }
+        </section>
+
+        <!-- ── Signatories ─────────────────────────────────────────────── -->
+        <section class="card" aria-labelledby="settings-signatories">
+          <h2 id="settings-signatories">Signatories</h2>
+          <p class="section-intro">The approving official printed on a permit by default. An officer can still change it when releasing.</p>
+          <div class="signatory-list">
+            @for (key of officeKeys; track key) {
+              <fieldset class="signatory">
+                <legend>{{ officeLabels[key] }}</legend>
+                <div class="field">
+                  <label class="field-label" [attr.for]="'signatory-' + key + '-name'">Name</label>
+                  <input class="field-control" [id]="'signatory-' + key + '-name'" [name]="'signatory-' + key + '-name'" [(ngModel)]="draft.signatories[key].name" (ngModelChange)="clearError('/signatories/' + key + '/name')" />
+                  @if (error('/signatories/' + key + '/name'); as message) {
+                    <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
+                  }
+                </div>
+                <div class="field">
+                  <label class="field-label" [attr.for]="'signatory-' + key + '-title'">Title <span class="field-label-required">*</span></label>
+                  <input class="field-control" [id]="'signatory-' + key + '-title'" [name]="'signatory-' + key + '-title'" [(ngModel)]="draft.signatories[key].title" (ngModelChange)="clearError('/signatories/' + key + '/title')" />
+                  @if (error('/signatories/' + key + '/title'); as message) {
+                    <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
+                  }
+                </div>
+              </fieldset>
+            }
+          </div>
+        </section>
+
+        <!-- ── Number formats ──────────────────────────────────────────── -->
+        <section class="card" aria-labelledby="settings-formats">
+          <h2 id="settings-formats">Number formats</h2>
+          <p class="section-intro">
+            Tokens: <code>{{ '{' }}PREFIX{{ '}' }}</code> (BP, EP, FSEC …; permit only), <code>{{ '{' }}LGU{{ '}' }}</code> (the short code),
+            <code>{{ '{' }}YYYY{{ '}' }}</code> or <code>{{ '{' }}YY{{ '}' }}</code>, and <code>{{ '{' }}SEQ:6{{ '}' }}</code> (the counter, 4 to 8 digits).
+            A change applies to numbers issued after it; numbers already issued keep theirs.
+          </p>
+          <div class="field-grid three">
+            @for (kind of formatKinds; track kind) {
+              <div class="field">
+                <label class="field-label" [attr.for]="'format-' + kind">{{ formatLabels[kind] }} <span class="field-label-required">*</span></label>
+                <input class="field-control mono" [id]="'format-' + kind" [name]="'format-' + kind" [(ngModel)]="draft.numberFormats[kind]" (ngModelChange)="clearError('/numberFormats/' + kind)" maxlength="60" />
+                @if (formatExample(kind); as example) {
+                  <span class="field-hint format-example">e.g. <strong class="mono">{{ example }}</strong></span>
+                }
+                @if (error('/numberFormats/' + kind); as message) {
+                  <span class="field-error"><app-icon name="alert-circle" [size]="14" /> {{ message }}</span>
+                }
+              </div>
+            }
+          </div>
+        </section>
+
+        <!-- ── Forms (saved on upload) ─────────────────────────────────── -->
+        <section class="card" aria-labelledby="settings-forms">
+          <h2 id="settings-forms">Blank forms</h2>
+          <p class="section-intro">One PDF per permit type, offered to applicants and officers. At most 10 MB each; saved as soon as it is chosen.</p>
+          <div class="table-wrap">
+            <table class="forms-table">
+              <thead>
+                <tr>
+                  <th scope="col">Form</th>
+                  <th scope="col">File</th>
+                  <th scope="col"><span class="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (key of formKeys; track key) {
+                  <tr>
+                    <td>{{ formLabel(key) }}</td>
+                    <td>
+                      @if (formLink(key); as link) {
+                        <a class="form-link" [href]="link" target="_blank" rel="noopener">
+                          <app-icon name="check-circle" [size]="14" /> Uploaded<span class="sr-only">, open {{ formLabel(key) }}</span>
+                        </a>
+                      } @else {
+                        <span class="muted">No form uploaded</span>
+                      }
+                    </td>
+                    <td class="action-cell">
+                      <label class="btn-ghost small file-button" [class.disabled]="busyFile() === 'form:' + key">
+                        <app-icon name="upload" [size]="14" />
+                        {{ busyFile() === 'form:' + key ? 'Saving…' : formUploaded(key) ? 'Replace' : 'Upload' }}
+                        <span class="sr-only">{{ formLabel(key) }} PDF</span>
+                        <input type="file" class="sr-only" accept="application/pdf,.pdf" [disabled]="busyFile() !== null" (change)="uploadForm(key, $event)" />
+                      </label>
+                      @if (formUploaded(key)) {
+                        <button
+                          type="button"
+                          class="btn-ghost small"
+                          [disabled]="busyFile() !== null"
+                          [attr.aria-label]="'Remove the ' + formLabel(key) + ' form'"
+                          (click)="requestRemove({ kind: 'form', key: key, label: formLabel(key) })"
+                        >Remove</button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="save-bar">
+          @if (otherErrors().length > 0) {
+            <div class="callout danger" role="alert">
+              <app-icon name="alert-triangle" [size]="18" />
+              <span>
+                @for (message of otherErrors(); track $index) {
+                  {{ message }}<br />
+                }
+              </span>
+            </div>
+          }
+          <span class="save-state">{{ dirty() ? 'Unsaved changes' : 'All changes saved' }}</span>
+          <button type="submit" class="btn-primary" [disabled]="saving()">
+            <app-icon name="save" [size]="16" />
+            {{ saving() ? 'Saving…' : 'Save settings' }}
+          </button>
+        </div>
+      </form>
+    }
+  }
+</section>
+
+@if (removeTarget(); as target) {
+  <app-confirm-dialog
+    [title]="'Remove the ' + target.label.toLowerCase() + '?'"
+    [message]="removeMessage(target)"
+    confirmLabel="Remove"
+    tone="danger"
+    (confirmed)="confirmRemove()"
+    (cancelled)="removeTarget.set(null)"
+  />
+}

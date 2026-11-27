@@ -9,7 +9,7 @@
  * Was two separate identical copies of this same 8-value array — one in
  * `businesses.ts` (`REAL_CATEGORY_OPTIONS`), one in
  * `shared/application-intake/application-intake.ts` (`BUSINESS_CATEGORIES`)
- * — same drift risk barangay had before `castilla-barangays.ts` existed.
+ * — same drift risk the barangay list had before it had one source.
  * One shared source now.
  */
 export const REAL_CATEGORY_OPTIONS: readonly string[] = [

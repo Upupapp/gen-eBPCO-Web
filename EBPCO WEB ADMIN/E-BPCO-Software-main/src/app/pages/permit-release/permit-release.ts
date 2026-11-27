@@ -30,7 +30,7 @@ import {
 } from '../../core/domain/requirements-catalog';
 import { RequirementsConfigStore } from '../../core/domain/requirements-config-store';
 import { PaymentConfigStore } from '../../core/domain/payment-config-store';
-import { DEPARTMENTS, departmentById, departmentName } from '../../core/domain/department.model';
+import { departmentById, departmentName, departments } from '../../core/domain/department.model';
 import { FeeApplicability } from '../../core/domain/fee-rule.model';
 import { StaffApplicationsApi } from '../../core/api/staff-applications.api';
 import { QueueLoader } from '../../core/domain/queue-loader';
@@ -102,7 +102,7 @@ interface ReleaseRow {
   /** Migration 070: picked up at the office, or delivered by courier (and where the delivery stands). */
   receiveBy: ReceiveBy;
   delivery: DeliverySummary | null;
-  /** "Pick up", or "Delivery · Castilla". */
+  /** "Pick up", or "Delivery · <city>". */
   receiveByLabel: string;
   approvalStatus: string;
   paymentStatus: string;
@@ -216,7 +216,7 @@ export class PermitRelease implements OnInit {
   /** The catalog order, with the Certificate of Occupancy beside the Building Permit (as on the citizen side). */
   protected readonly permitTypes = FILEABLE_PERMIT_TYPES.flatMap((type) =>
     type === 'Certificate of Occupancy' ? [] : type === 'Building Permit' ? [type, 'Certificate of Occupancy' as const] : [type]);
-  protected readonly departmentOptions = DEPARTMENTS;
+  protected readonly departmentOptions = computed(() => departments());
 
   protected readonly selectedPermitType = signal<PermitType | null>(null);
   protected readonly savingChecklist = signal(false);
@@ -619,7 +619,7 @@ export class PermitRelease implements OnInit {
 
   // ---- Permit Types: who may apply (server migration 068) -----------------
   // By law (PD 1096) every permit type is open to both a private individual
-  // and a business; the LGU restricts one only if a Castilla ordinance does,
+  // and a business; the LGU restricts one only if a local ordinance does,
   // and the server then refuses the other kind at filing. Saved on its own,
   // straight away — not part of the checklist's batched save — and confirmed
   // first whenever it narrows who may apply.
@@ -685,7 +685,7 @@ export class PermitRelease implements OnInit {
     return `${onlyBusiness ? 'Only businesses' : 'Only private individuals'} will be able to apply for a `
       + `${target.permitType}. The citizen portal, the mobile app and the counter will refuse an application filed as `
       + `${onlyBusiness ? 'Private individual' : 'Business'}. By law (PD 1096) every permit type is open `
-      + 'to both: restrict one only if a Castilla ordinance requires it.';
+      + 'to both: restrict one only if a local ordinance requires it.';
   }
 
   protected confirmRestrict(): void {
@@ -1428,7 +1428,7 @@ export class PermitRelease implements OnInit {
   protected dispatchOtherCourier = '';
   protected dispatchTracking = '';
   protected dispatchSentOn = '';
-  /** Today in Castilla: the latest date a permit can have been sent or delivered. */
+  /** Today in the Philippines: the latest date a permit can have been sent or delivered. */
   protected maxDeliveryDate = manilaToday();
 
   protected requestDispatch(row: ReleaseRow): void {

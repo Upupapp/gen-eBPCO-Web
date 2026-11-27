@@ -5,7 +5,9 @@ import { Icon } from '../icon/icon';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { ApplicationRecord } from '../../core/domain/application.model';
 import { Applicant } from '../../core/domain/applicant.model';
-import { CASTILLA_BARANGAYS } from '../../core/domain/castilla-barangays';
+import { LguSettings } from '../../core/lgu/lgu-settings';
+import { lguAddressTail, lguSettingsNow } from '../../core/lgu/lgu-state';
+import { expandFormat } from '../../core/lgu/number-format';
 import { REAL_CATEGORY_OPTIONS } from '../../core/domain/business-categories';
 import { ApplicationAction, FILEABLE_PERMIT_TYPES, PermitType } from '../../core/domain/permit.model';
 import {
@@ -19,7 +21,7 @@ import {
 import { departmentById, departmentName } from '../../core/domain/department.model';
 import {
   MOBILE_FORMAT_EXAMPLE,
-  LANDLINE_FORMAT_EXAMPLE,
+  landlineFormatExample,
   validateEmail,
   validateLandlineNumber,
   validateMobileNumber,
@@ -94,13 +96,36 @@ const SIX_DIGITS = /^\d{6}$/;
  */
 type ApplyingAs = 'residential' | 'business';
 
-/** The site line every walk-in files as `location` — the business's address, or the residential property's. */
-function siteLine(street: string, barangay: string): string {
-  return `${street.trim()}, Barangay ${barangay}, Castilla, Sorsogon`;
+/**
+ * The site line every walk-in files as `location` — the business's address,
+ * or the residential property's: "Purok 1, Barangay Poblacion" followed by
+ * the configured LGU and its province (`lguAddressTail`; a Metro Manila city
+ * prints no province).
+ */
+export function siteLine(street: string, barangay: string): string {
+  const tail = lguAddressTail();
+  return `${street.trim()}, Barangay ${barangay}${tail === '' ? '' : `, ${tail}`}`;
 }
 
-/** `siteLine` read back, for resuming a residential draft (which keeps its property address nowhere else). */
-const SITE_PATTERN = /^(.*), Barangay (.+), Castilla, Sorsogon$/;
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * `siteLine` read back, for resuming a residential draft (which keeps its
+ * property address nowhere else): `^(.*), Barangay (.+), <tail>$` with the
+ * configured LGU's tail, escaped. Built per call, so it follows the settings.
+ */
+export function sitePattern(): RegExp {
+  const tail = lguAddressTail();
+  return new RegExp(`^(.*), Barangay (.+)${tail === '' ? '' : `, ${escapeRegExp(tail)}`}$`);
+}
+
+/** A site line split back into street and barangay; null when it was not written for this LGU. */
+export function parseSiteLine(location: string): { readonly street: string; readonly barangay: string } | null {
+  const site = sitePattern().exec(location);
+  return site === null ? null : { street: site[1], barangay: site[2] };
+}
 
 /** "a Sign Permit", "an Interior Design Permit" — the same article the server's own refusal uses. */
 function withArticle(permitType: string): string {
@@ -239,10 +264,10 @@ export class ApplicationIntake {
     this.business.ownerOrRepresentative = str('ownerOrRepresentative');
 
     if (this.applyingAs === 'residential') {
-      const site = SITE_PATTERN.exec(summary.location ?? '');
+      const site = parseSiteLine(summary.location ?? '');
       if (site) {
-        this.property.addressLine = site[1];
-        this.property.barangay = site[2];
+        this.property.addressLine = site.street;
+        this.property.barangay = site.barangay;
       }
       // A draft saved before the 2026-10-28 ruling may still carry
       // `form.propertyOwner`. It is not read back: the applicant files for
@@ -282,7 +307,18 @@ export class ApplicationIntake {
     this.draftSaveStatus.set('saved');
   }
 
-  protected readonly barangays = CASTILLA_BARANGAYS;
+  private readonly lgu = inject(LguSettings);
+  /** The configured LGU's barangays (loaded on first read). */
+  protected readonly barangays = this.lgu.barangays;
+  /** The LGU and its province in hints; a neutral phrase before an LGU is set up. */
+  protected readonly placeName = computed(() => this.lgu.addressTail() || 'the LGU this portal serves');
+  /** ", <LGU>, <province>" after a barangay on the review step. */
+  protected readonly addressTailSuffix = computed(() => (this.lgu.addressTail() === '' ? '' : ', ' + this.lgu.addressTail()));
+  /** Example permit numbers, in this LGU's own permit number format. */
+  protected readonly permitNumberExample = computed(() =>
+    expandFormat(this.lgu.numberFormats().permit, { prefix: 'BP', shortCode: this.lgu.shortCode(), year: new Date().getFullYear() - 1, seq: 123 }));
+  protected readonly oldPermitNumberExample = computed(() =>
+    expandFormat(this.lgu.numberFormats().permit, { prefix: 'BP', shortCode: this.lgu.shortCode(), year: 1998, seq: 42 }));
   protected readonly businessCategories = BUSINESS_CATEGORIES;
   protected readonly applicantTypes = APPLICANT_TYPES;
   protected readonly applicationActions = APPLICATION_ACTIONS;
@@ -293,7 +329,7 @@ export class ApplicationIntake {
   protected readonly permitTypeOptions = FILEABLE_PERMIT_TYPES;
 
   protected readonly mobileExample = MOBILE_FORMAT_EXAMPLE;
-  protected readonly landlineExample = LANDLINE_FORMAT_EXAMPLE;
+  protected readonly landlineExample = computed(() => landlineFormatExample());
 
   /** Belt-and-suspenders alongside hasSaneYear()'s own check below: a native `<input type="date">`'s year segment does not reliably stay capped at 4 digits while typing, so this bounds the picker itself rather than relying on it alone. */
   protected readonly maxDocumentDate = `${new Date().getFullYear() + 50}-12-31`;
@@ -375,8 +411,8 @@ export class ApplicationIntake {
       recipientMobile: localMobile(this.applicant.mobileNumber),
       addressLine: this.applicant.addressLine,
       barangay: this.applicant.barangay,
-      city: 'Castilla',
-      province: 'Sorsogon',
+      city: lguSettingsNow().lgu?.name ?? '',
+      province: lguSettingsNow().lgu?.province?.name ?? '',
     });
   }
 
@@ -1123,8 +1159,8 @@ export class ApplicationIntake {
           category: this.business.category,
           street: this.business.addressLine.trim(),
           barangay: this.business.barangay,
-          city: 'Castilla',
-          province: 'Sorsogon',
+          city: this.lgu.lguName(),
+          province: this.lgu.provinceName(),
           registrationNumber: this.business.registrationNumber.trim(),
           dateRegistered: this.business.dateRegistered,
         },

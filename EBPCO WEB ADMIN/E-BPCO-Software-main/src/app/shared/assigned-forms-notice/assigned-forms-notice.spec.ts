@@ -40,7 +40,7 @@ const session = (assignedForms: readonly string[] | null): Session => ({
   teamRole: null,
   accountId: 'a0000000-0000-4000-8000-000000000001',
   name: 'Engr. Ana Reyes',
-  email: 'ana@castillasorsogon.gov.ph',
+  email: 'ana@example.gov.ph',
   role: 'Evaluator',
   scopes: null,
   assignedForms,

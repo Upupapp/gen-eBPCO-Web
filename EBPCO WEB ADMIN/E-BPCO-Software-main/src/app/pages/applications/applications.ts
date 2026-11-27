@@ -69,6 +69,7 @@ import { formatDocDate } from '../../shared/generated-document/doc-format';
 import { NOT_RECORDED, permitValidityText } from '../../core/domain/permit-validity';
 import { ListDatePipe, formatListDate } from '../../shared/utils/list-date.pipe';
 import { onTick } from '../../core/session/live-refresh';
+import { lguSettingsNow } from '../../core/lgu/lgu-state';
 import { ImportedRecordsList } from '../../shared/records/imported-records-list';
 import { ImportedRecordDetail } from '../../shared/records/imported-record-detail';
 import { RecordImportDialog } from '../../shared/records/record-import-dialog';
@@ -1216,7 +1217,7 @@ export class Applications {
     return this.selectedRow()?.receiveBy === 'delivery' ? 'delivery' : 'pickup';
   });
 
-  /** "Pick up", or "Delivery · Castilla". */
+  /** "Pick up", or "Delivery · <city>". */
   protected readonly receiveByText = computed(() =>
     receiveByLabel(this.selectedReceiveBy(), this.selectedDelivery() ?? this.selectedRow()?.delivery ?? null));
 
@@ -1239,20 +1240,22 @@ export class Applications {
   /**
    * A new delivery starts from the applicant's own name, mobile and address on
    * record. A walk-in's record keeps only the street and barangay, which the
-   * counter takes in Castilla, Sorsogon: those fill the rest when it is blank.
+   * counter takes in the LGU this portal serves: its city and province fill
+   * the rest when they are blank.
    */
   protected readonly receiveByPrefill = computed<DeliveryAddressDraft>(() => {
     const row = this.selectedRow();
     const real = this.realDetail();
     const address = real?.applicantAddress;
-    const castilla = !address?.city && !address?.province && !!(address?.street || address?.barangay);
+    const local = !address?.city && !address?.province && !!(address?.street || address?.barangay);
+    const lgu = lguSettingsNow().lgu;
     return addressDraftFrom({
       recipientName: row?.applicant ?? '',
       recipientMobile: localMobile(real?.applicantMobile),
       addressLine: address?.street ?? '',
       barangay: address?.barangay ?? '',
-      city: castilla ? 'Castilla' : address?.city ?? '',
-      province: castilla ? 'Sorsogon' : address?.province ?? '',
+      city: local ? lgu?.name ?? '' : address?.city ?? '',
+      province: local ? lgu?.province?.name ?? '' : address?.province ?? '',
       postalCode: address?.postalCode ?? '',
     });
   });

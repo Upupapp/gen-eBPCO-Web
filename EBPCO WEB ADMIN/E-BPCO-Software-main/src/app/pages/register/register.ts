@@ -7,6 +7,7 @@ import { USER_PORTAL_BASE_URL } from '../../core/config/user-portal.config';
 import { ALL_PERMIT_TYPES, PermitType } from '../../core/domain/permit.model';
 import { AuthLayout } from '../../shared/auth-layout/auth-layout';
 import { DilgSeal } from '../../shared/dilg-seal/dilg-seal';
+import { LguSettings } from '../../core/lgu/lgu-settings';
 import { CapitalizeNameDirective } from '../../shared/utils/capitalize-name.directive';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -60,6 +61,12 @@ const REQUIRED_FIELD_LABELS: Record<string, string> = {
 })
 export class Register {
   private readonly requests = inject(AccessRequestApi);
+  private readonly lgu = inject(LguSettings);
+  /** "the Municipality of X"; "the LGU" before one is set up. */
+  protected readonly issuer = computed(() => {
+    const official = this.lgu.officialName();
+    return official === '' ? 'the LGU' : `the ${official}`;
+  });
   protected readonly userPortal = inject(USER_PORTAL_BASE_URL);
   protected readonly permitTypes = ALL_PERMIT_TYPES;
 

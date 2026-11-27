@@ -222,11 +222,11 @@ export function withProjectedFields<
  * address always ends "..., Barangay". That theory was never actually
  * true of this app's own real intake: `application-intake.ts`'s
  * `buildOnBehalfInput`/`submit` both write
- * `` `${addressLine}, Barangay ${barangay}, Castilla, Sorsogon` `` — FOUR
+ * `` `${addressLine}, Barangay ${barangay}, <city>, <province>` `` — FOUR
  * comma segments, with the barangay second and the *last* segment being
- * "Sorsogon", the province. The last-comma fallback was silently
- * extracting "Sorsogon" for every real, staff-encoded application, which
- * matches no option in `CASTILLA_BARANGAYS` — the Business Application
+ * the province. The last-comma fallback was silently
+ * extracting the province for every real, staff-encoded application, which
+ * matches no barangay of the LGU — the Business Application
  * Stages board's own Barangay filter, and the Applications detail's
  * barangay column value pasted into it, both always came up empty (found
  * live 2026-09-25). Fixed by finding the literal "Barangay X" marker

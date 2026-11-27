@@ -24,6 +24,7 @@ import { Applicant } from '../../core/domain/applicant.model';
 import { DocumentStatus } from '../../core/domain/document.model';
 import { ChecklistStage, documentsForApplication, stageForApplication } from '../../core/domain/requirements-catalog';
 import { departmentName } from '../../core/domain/department.model';
+import { lguSettingsNow } from '../../core/lgu/lgu-state';
 import { occupancyLabelOf } from '../../core/domain/occupancy';
 import { Capabilities } from '../../core/session/capabilities';
 import { SessionService } from '../../core/session/session.service';
@@ -99,10 +100,11 @@ type View = 'list' | 'detail' | 'record';
 const TYPE_OPTIONS = ALL_PERMIT_TYPES;
 
 // Matches the shared KpiCard's own TONE_ACCENT exactly — the step
-// illustration's SVG needs a literal hex value (not a CSS custom
+// illustration's SVG needs a literal colour value (not a CSS custom
 // property), same constraint that component's own illustration has.
-const STEP_TONE_ACCENT: Record<KpiTone, string> = {
-  brand: '#c81e2c',
+// `brand` is the LGU's own primary colour (LguSettings), read as a value;
+// `danger` stays the fixed semantic red.
+const STEP_TONE_ACCENT: Record<Exclude<KpiTone, 'brand'>, string> = {
   neutral: '#565c6b',
   info: '#2563eb',
   success: '#16a34a',
@@ -370,8 +372,11 @@ export class Evaluations implements OnInit {
     return this.stageTabs.find((t) => t.key === row.stage)?.label ?? row.stage;
   });
 
+  /** The LGU's fire station, for "confirm the control number with …". */
+  protected readonly fireOfficeName = computed(() => lguSettingsNow().offices.fire.name);
+
   protected evalToneAccent(tone: KpiTone): string {
-    return STEP_TONE_ACCENT[tone];
+    return tone === 'brand' ? lguSettingsNow().colours.primary : STEP_TONE_ACCENT[tone];
   }
 
   // ---- Record view: real data (documents, stepper, timeline) -----------

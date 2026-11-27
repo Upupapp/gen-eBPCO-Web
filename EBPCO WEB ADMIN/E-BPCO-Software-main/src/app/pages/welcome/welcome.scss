@@ -1,10 +1,12 @@
-@use 'sass:color';
 @use '../../shared/styles/tokens' as *;
+
+// The brand tokens are CSS custom properties (the LGU's colours, set at
+// runtime), so every tint below is CSS color-mix(), not Sass colour maths.
 
 // A light accent for text/icons on the visual panel. The panel is the red
 // skyline now (round 2), so a pale warm white rather than a light red, which
 // would vanish into it.
-$visual-accent: color.mix($color-brand-100, white, 40%);
+$visual-accent: color-mix(in srgb, #{$color-brand-100} 40%, white);
 
 @keyframes welcome-fade {
   from {
@@ -61,13 +63,19 @@ $visual-accent: color.mix($color-brand-100, white, 40%);
   gap: 2rem;
   padding: 2.5rem 2.75rem;
   color: #fff;
-  // One background for every sign-in screen (round 2): the same town skyline
-  // under the same red tint as the sign-in / register / reset panel
-  // (auth-layout: #ff6b4a -> #d50000 -> #5c0b12 at 0.88), not a navy of its own.
+  // One background for every sign-in screen (round 2): the LGU's photo
+  // (`--lgu-photo`, `none` when there is none) under a tint running from the
+  // brand colour to its deep end, as on the sign-in panel — the tint alone
+  // with no photo.
   background:
-    linear-gradient(160deg, rgba(255, 107, 74, 0.88) 0%, rgba(213, 0, 0, 0.88) 45%, rgba(92, 11, 18, 0.9) 100%),
-    url('/assets/backgrounds/auth-skyline.jpg') center / cover no-repeat,
-    #5c0b12;
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, #{$color-brand-500} 88%, transparent) 0%,
+      color-mix(in srgb, #{$color-brand-600} 88%, transparent) 45%,
+      color-mix(in srgb, #{$color-brand-deep} 90%, transparent) 100%
+    ),
+    var(--lgu-photo, none) center / cover no-repeat,
+    $color-brand-deep;
 }
 
 // A faint repeating dot field — the same "document board" texture used
@@ -249,7 +257,7 @@ $visual-accent: color.mix($color-brand-100, white, 40%);
 .welcome-info::before {
   top: -140px;
   right: -140px;
-  background: radial-gradient(circle, rgba(200, 30, 44, 0.06), transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, #{$color-brand-600} 6%, transparent), transparent 70%);
   animation: welcome-drift 17s ease-in-out infinite;
 }
 
@@ -258,7 +266,7 @@ $visual-accent: color.mix($color-brand-100, white, 40%);
   left: -150px;
   background: radial-gradient(
     circle,
-    color.mix($color-brand-600, transparent, 12%),
+    color-mix(in srgb, #{$color-brand-600} 12%, transparent),
     transparent 70%
   );
   animation: welcome-drift 21s ease-in-out infinite reverse;
@@ -310,9 +318,9 @@ $visual-accent: color.mix($color-brand-100, white, 40%);
   // One shared shade system for the three illustrations below — derived
   // from the brand token, not arbitrary hex, so every card's artwork stays
   // in the same red family as the rest of the app.
-  --art-1: #{color.mix($color-brand-500, white, 15%)};
-  --art-2: #{color.mix($color-brand-500, white, 35%)};
-  --art-3: #{color.mix($color-brand-600, white, 55%)};
+  --art-1: color-mix(in srgb, #{$color-brand-500} 15%, white);
+  --art-2: color-mix(in srgb, #{$color-brand-500} 35%, white);
+  --art-3: color-mix(in srgb, #{$color-brand-600} 55%, white);
   --art-4: #{$color-brand-600};
 
   display: flex;
@@ -349,10 +357,10 @@ $visual-accent: color.mix($color-brand-100, white, 40%);
   border-radius: 18px;
   border: 1px solid $color-brand-border;
   background:
-    radial-gradient(120% 140% at 100% 50%, rgba($color-brand-500, 0.06), transparent 60%),
+    radial-gradient(120% 140% at 100% 50%, color-mix(in srgb, #{$color-brand-500} 6%, transparent), transparent 60%),
     $color-surface;
   box-shadow:
-    0 14px 32px rgba($color-brand-600, 0.06),
+    0 14px 32px color-mix(in srgb, #{$color-brand-600} 6%, transparent),
     0 2px 6px rgba($color-ink-900, 0.04);
   animation: welcome-rise 0.45s ease-out both;
 
@@ -397,7 +405,7 @@ $visual-accent: color.mix($color-brand-100, white, 40%);
   border-radius: 16px;
   background: $color-brand-50;
   color: $color-brand-600;
-  box-shadow: 0 0 0 5px rgba($color-brand-500, 0.05);
+  box-shadow: 0 0 0 5px color-mix(in srgb, #{$color-brand-500} 5%, transparent);
 }
 
 .capability-text {
@@ -461,12 +469,12 @@ $visual-accent: color.mix($color-brand-100, white, 40%);
   padding: 0.6rem 1.2rem;
   margin-bottom: 0.75rem;
   border-radius: $radius-lg;
-  border: 1px solid color.mix($color-brand-600, $color-surface, 55%);
+  border: 1px solid color-mix(in srgb, #{$color-brand-600} 55%, $color-surface);
   background: linear-gradient(135deg, $color-brand-600, $color-brand-700);
   color: $color-surface;
   text-decoration: none;
   cursor: pointer;
-  box-shadow: 0 10px 24px rgba(200, 30, 44, 0.22);
+  box-shadow: 0 10px 24px color-mix(in srgb, #{$color-brand-600} 22%, transparent);
   transition:
     transform $ease-fast,
     box-shadow $ease-base,
@@ -475,7 +483,7 @@ $visual-accent: color.mix($color-brand-100, white, 40%);
   &:hover {
     transform: translateY(-1px);
     filter: brightness(1.04);
-    box-shadow: 0 14px 30px rgba(200, 30, 44, 0.3);
+    box-shadow: 0 14px 30px color-mix(in srgb, #{$color-brand-600} 30%, transparent);
   }
 
   &:active {

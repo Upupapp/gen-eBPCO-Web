@@ -7,6 +7,15 @@ import { Citizens } from './citizens';
 import { LiveRefresh } from '../../core/session/live-refresh';
 import { SessionService } from '../../core/session/session.service';
 import { CitizenDetail, CitizenRow, CitizenVerification } from '../../core/api/staff-citizens.api';
+import { CASTILLA_TEST_SETTINGS, installCastilla, resetLgu } from '../../core/lgu/lgu-settings.testing';
+
+const TEST_CITY = CASTILLA_TEST_SETTINGS.lgu!.name;
+const TEST_PROVINCE = CASTILLA_TEST_SETTINGS.lgu!.province!.name;
+const TEST_ZIP = CASTILLA_TEST_SETTINGS.contact.zipCode;
+
+beforeEach(() => installCastilla());
+afterEach(() => resetLgu());
+
 
 // `protected` members are accessed via `as any` throughout — the standard
 // pattern this codebase already uses for exercising component-internal
@@ -76,9 +85,9 @@ function citizenDetail(overrides: Partial<CitizenDetail> = {}): CitizenDetail {
     middleName: null,
     street: 'Purok 3',
     barangay: 'Poblacion',
-    city: 'Castilla',
-    province: 'Sorsogon',
-    postalCode: '4713',
+    city: TEST_CITY,
+    province: TEST_PROVINCE,
+    postalCode: TEST_ZIP,
     dateOfBirth: '1990-05-12',
     sex: 'Female',
     civilStatus: 'Single',

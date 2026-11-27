@@ -4,7 +4,8 @@ import { USER_PORTAL_BASE_URL } from '../../core/config/user-portal.config';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { AssessmentStore } from '../../core/domain/assessment-store';
 import { requirementsFor } from '../../core/domain/requirements-catalog';
-import { OFFICES, departmentName } from '../../core/domain/department.model';
+import { departmentName, issuingOffices } from '../../core/domain/department.model';
+import { LguSettings } from '../../core/lgu/lgu-settings';
 import { businessNameOf } from '../../core/domain/applicant-label';
 import { formatDateTime } from '../../core/format/date';
 import { occupancyLabelOf } from '../../core/domain/occupancy';
@@ -70,6 +71,21 @@ export class UserPortalPermitPreview {
   private readonly assessmentStore = inject(AssessmentStore);
   private readonly userPortalBaseUrl = inject(USER_PORTAL_BASE_URL);
   private readonly applicationsApi = inject(StaffApplicationsApi);
+  private readonly lgu = inject(LguSettings);
+
+  /** The LGU's seal (a `blob:` URL), or null — the header then shows no image. */
+  protected readonly sealUrl = this.lgu.sealUrl;
+  /**
+   * Who issues the document, for the footer: "the Municipality of X,
+   * Province"; "the City of Manila" (Metro Manila prints no province); null
+   * before an LGU is set.
+   */
+  protected readonly issuer = computed(() => {
+    const official = this.lgu.officialName();
+    if (official === '') return null;
+    const province = this.lgu.printedProvince();
+    return province === null ? official : `${official}, ${province}`;
+  });
 
   readonly applicationId = input.required<string>();
 
@@ -267,7 +283,7 @@ export class UserPortalPermitPreview {
     const row = this.row();
     if (!row) return null;
     return {
-      header: agencyHeaderFor(this.reviewingOffice() ?? OFFICES.buildingOfficial.full),
+      header: agencyHeaderFor(this.reviewingOffice() ?? issuingOffices().buildingOfficial.full),
       // A document cannot be titled for a permit the portal cannot name. The
       // subtitle says so rather than the header implying a specific permit.
       title:
@@ -279,7 +295,7 @@ export class UserPortalPermitPreview {
 
   // Every stage gets the SAME watermark rather than a "DRAFT" / "FOR REVIEW"
   // progression that reads as if the document itself were becoming more real
-  // as it moves along. Whether an issued permit keeps it now that Castilla is
+  // as it moves along. Whether an issued permit keeps it now that the LGU is
   // live is the owner's open decision (design review, 4 Nov 2026). `cleared` still tracks
   // whether a genuine permit record exists (it gates the QR code below), but
   // the watermark text no longer varies with it.
@@ -304,7 +320,7 @@ export class UserPortalPermitPreview {
     return `${base}/verify/${p.permitNumber}`;
   });
 
-  /** The caption's address without the scheme ("citizen.castilla-ebpco.online/verify/"); the number goes on its own line. */
+  /** The caption's address without the scheme ("citizen.example.gov.ph/verify/"); the number goes on its own line. */
   protected readonly verifyAddress = computed(() =>
     `${this.userPortalBaseUrl.replace(/^https?:\/\//, '').replace(/\/+$/, '')}/verify/`);
 

@@ -229,7 +229,7 @@
   &.issued,
   &.pending-lgu-validation,
   &.sample-reference-only,
-  &.pending-castilla-verification {
+  &.pending-lgu-verification {
     @include chip-tone(warning);
   }
 
@@ -245,7 +245,7 @@
   &.completed,
   &.national-law-verified,
   &.local-charter-verified,
-  &.castilla-official-form-verified {
+  &.lgu-official-form-verified {
     @include chip-tone(success);
   }
 

@@ -134,7 +134,7 @@ export class RequirementsApi {
   /**
    * `PUT staff/config/permit-types/:permitType/applicant-kinds` — scope
    * `staff:administer` (migration 068). Who may apply for a permit type:
-   * both, or one only when a Castilla ordinance restricts it. Refused: an
+   * both, or one only when a local ordinance restricts it. Refused: an
    * empty list (400), an unknown permit type (404).
    */
   async setApplicantKinds(

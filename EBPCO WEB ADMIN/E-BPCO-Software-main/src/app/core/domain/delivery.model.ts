@@ -92,7 +92,7 @@ export const DELIVERY_FEE_NOTE =
 export const STAFF_DELIVERY_FEE_NOTE =
   'The applicant pays the courier when the permit arrives. The Municipality collects nothing for it.';
 
-/** The Receive by column: "Pick up", or "Delivery · Castilla". */
+/** The Receive by column: "Pick up", or "Delivery · <city>". */
 export function receiveByLabel(receiveBy: ReceiveBy | null | undefined, delivery: { readonly city?: string | null } | null | undefined): string {
   if (receiveBy !== 'delivery') return 'Pick up';
   const city = delivery?.city?.trim();
@@ -222,7 +222,7 @@ export function addressFromDraft(draft: DeliveryAddressDraft): DeliveryAddress {
   };
 }
 
-/** One line: "Purok 2, Barangay Poblacion, Castilla, Sorsogon 4713". */
+/** One line: "Purok 2, Barangay Poblacion, <city>, <province> <ZIP>". */
 export function addressLine(address: DeliveryAddress): string {
   const place = [address.addressLine, address.barangay ? `Barangay ${address.barangay}` : '', address.city, address.province]
     .map((part) => (part ?? '').trim())
@@ -231,7 +231,7 @@ export function addressLine(address: DeliveryAddress): string {
   return address.postalCode ? `${place} ${address.postalCode}` : place;
 }
 
-/** Castilla's date (UTC+8) as YYYY-MM-DD — the calendar the server judges dates by. */
+/** The Philippine date (UTC+8) as YYYY-MM-DD — the calendar the server judges dates by. */
 export function manilaToday(now: Date = new Date()): string {
   return new Date(now.getTime() + 8 * 3_600_000).toISOString().slice(0, 10);
 }
@@ -245,7 +245,7 @@ export function formatDay(ymd: string | null | undefined): string {
   return date.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
-/** "Nov 3, 2026" for a timestamp, in Castilla's calendar. */
+/** "Nov 3, 2026" for a timestamp, in the Philippine calendar. */
 export function formatMoment(iso: string | null | undefined): string {
   if (!iso) return '';
   const at = new Date(iso);

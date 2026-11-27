@@ -932,16 +932,19 @@
                 Requirement sources &amp; verification status ({{ requirementSources().length }})
               </summary>
               <ul>
-                @for (src of requirementSources(); track src.url) {
+                @for (src of requirementSources(); track $index) {
                   <li>
                     <span
                       class="source-status"
                       [class]="src.verificationStatus.toLowerCase().replaceAll('_', '-')"
                       >{{ src.verificationStatus.replaceAll('_', ' ') }}</span
                     >
-                    <a [href]="src.url" target="_blank" rel="noopener noreferrer">{{
-                      src.title
-                    }}</a>
+                    <!-- An LGU source has no link until the LGU's website is set in Settings. -->
+                    @if (src.url) {
+                      <a [href]="src.url" target="_blank" rel="noopener noreferrer">{{ src.title }}</a>
+                    } @else {
+                      <span class="source-title">{{ src.title }}</span>
+                    }
                     <span class="source-meta"
                       >{{ src.jurisdiction }} · as of {{ src.effectiveDate }}</span
                     >

@@ -1,0 +1,405 @@
+@use '../../shared/styles/forms';
+@use '../../shared/styles/data-table';
+@use '../../shared/styles/mixins' as ui;
+@use '../../shared/styles/tokens' as *;
+
+:host { display: block; }
+
+.settings-page {
+  max-width: 1080px;
+}
+
+.card {
+  background: $color-surface;
+  border-radius: $radius-xl;
+  padding: 1.5rem 1.6rem;
+  border: 1px solid $color-border;
+  margin-bottom: 1.25rem;
+
+  h2 {
+    margin: 0 0 0.35rem;
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: $color-ink-900;
+  }
+
+  h3 {
+    margin: 0 0 0.6rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: $color-ink-900;
+  }
+}
+
+.section-intro {
+  margin: 0 0 1.1rem;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: $color-ink-500;
+}
+
+.updated-line {
+  margin: 0 0 1rem;
+  font-size: 0.8rem;
+  color: $color-ink-400;
+}
+
+.muted {
+  color: $color-ink-400;
+  font-size: 0.84rem;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.callout {
+  @include ui.callout;
+
+  &.warning { @include ui.callout-tone(warning); }
+  &.danger { @include ui.callout-tone(danger); }
+  &.neutral { @include ui.callout-tone(neutral); }
+}
+
+.setup-callout {
+  margin-bottom: 1.25rem;
+}
+
+.empty-state {
+  @include ui.empty-state;
+}
+
+.field-grid.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .field-grid,
+  .field-grid.three {
+    grid-template-columns: 1fr;
+  }
+}
+
+// ── LGU ───────────────────────────────────────────────────────────────────
+.barangay-preview {
+  margin-top: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: $radius-lg;
+  background: $color-bg-subtle;
+  border: 1px solid $color-border;
+
+  p {
+    margin: 0 0 0.5rem;
+    font-size: 0.86rem;
+    color: $color-ink-700;
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    padding: 0.2rem 0.6rem;
+    border-radius: $radius-pill;
+    background: $color-surface;
+    border: 1px solid $color-border-strong;
+    font-size: 0.78rem;
+    color: $color-ink-600;
+
+    &.muted {
+      border-style: dashed;
+    }
+  }
+}
+
+// ── Seal and photo ────────────────────────────────────────────────────────
+.image-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 1.5rem;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.image-frame {
+  display: grid;
+  place-items: center;
+  margin-bottom: 0.6rem;
+  border: 1px dashed $color-border-strong;
+  border-radius: $radius-lg;
+  background: $color-bg-subtle;
+  overflow: hidden;
+  text-align: center;
+
+  img {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+}
+
+.seal-frame {
+  width: 140px;
+  height: 140px;
+}
+
+.photo-frame {
+  height: 140px;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.file-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+
+  &:focus-within {
+    outline: 2px solid $color-brand-600;
+    outline-offset: 2px;
+  }
+
+  &.disabled {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+}
+
+.btn-outline,
+.btn-ghost {
+  @include ui.btn-base;
+}
+
+.btn-outline {
+  @include ui.btn-secondary;
+}
+
+.btn-ghost {
+  @include ui.btn-ghost;
+}
+
+.btn-outline.small,
+.btn-ghost.small {
+  @include ui.btn-sm;
+}
+
+.btn-primary {
+  @include ui.btn-base;
+  @include ui.btn-primary;
+}
+
+// ── Colours ───────────────────────────────────────────────────────────────
+.colour-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.colour-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.colour-pair {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+
+  .field-control {
+    max-width: 9rem;
+  }
+}
+
+.colour-swatch {
+  flex: none;
+  width: 44px;
+  height: 40px;
+  padding: 2px;
+  border: 1px solid $color-border-strong;
+  border-radius: 8px;
+  background: $color-surface;
+  cursor: pointer;
+}
+
+.contrast {
+  font-size: 0.78rem;
+  color: $color-success-700;
+
+  &.fail {
+    color: $color-danger-700;
+  }
+}
+
+.colour-preview {
+  --preview-primary: #{$color-brand-600};
+  --preview-deep: #5c0b12;
+  --preview-accent: #ffe096;
+  overflow: hidden;
+  border: 1px solid $color-border;
+  border-radius: $radius-lg;
+}
+
+.preview-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 1.4rem 1.2rem;
+  background: linear-gradient(135deg, var(--preview-primary), var(--preview-deep));
+  color: #fff;
+
+  strong {
+    font-size: 1.3rem;
+    font-weight: 800;
+  }
+}
+
+.preview-accent {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--preview-accent);
+}
+
+.preview-body {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1rem 1.2rem;
+  background: $color-surface;
+}
+
+.preview-button {
+  padding: 0.55rem 1.1rem;
+  border-radius: 8px;
+  background: var(--preview-primary);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.preview-link {
+  color: var(--preview-primary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+// ── Offices and signatories ───────────────────────────────────────────────
+fieldset.office,
+fieldset.signatory {
+  margin: 0 0 1rem;
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid $color-border;
+  border-radius: $radius-lg;
+
+  legend {
+    padding: 0 0.35rem;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: $color-ink-900;
+  }
+}
+
+.signatory-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1rem;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+fieldset.signatory {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+// ── Number formats ────────────────────────────────────────────────────────
+code {
+  padding: 0.05rem 0.3rem;
+  border-radius: 4px;
+  background: $color-bg-muted;
+  font-size: 0.8rem;
+}
+
+.format-example strong {
+  color: $color-ink-900;
+}
+
+// ── Forms ─────────────────────────────────────────────────────────────────
+.forms-table {
+  width: 100%;
+}
+
+.form-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: $color-success-700;
+  font-weight: 600;
+}
+
+.action-cell {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+// ── Save ──────────────────────────────────────────────────────────────────
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid $color-border;
+  border-radius: $radius-xl;
+  background: $color-surface;
+  box-shadow: $shadow-card-hover;
+
+  .callout {
+    flex: 1 1 100%;
+    margin: 0;
+  }
+}
+
+.save-state {
+  font-size: 0.8rem;
+  color: $color-ink-400;
+}

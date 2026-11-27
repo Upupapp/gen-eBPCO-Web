@@ -1,5 +1,6 @@
 import { ApplicationAction, PermitType, ALL_PERMIT_TYPES } from './permit.model';
 import { EvaluationStage } from './status.model';
+import { lguOfficialNameOr, lguSettingsNow } from '../lgu/lgu-state';
 
 // Per-application-type requirement definitions — the single source every
 // surface (the intake form's dynamic checklist, the Documents tab, the
@@ -14,27 +15,24 @@ import { EvaluationStage } from './status.model';
 // verification status) gathered via live research on 2026-08-20. Two
 // kinds of source appear:
 //   - NATIONAL_LAW_VERIFIED: a national statute/IRR fetched and quoted
-//     directly (PD 1096, RA 9514) — applies to every Philippine LGU,
-//     Castilla included, as a legal baseline.
+//     directly (PD 1096, RA 9514) — applies to every Philippine LGU as a
+//     legal baseline.
 //   - SAMPLE_REFERENCE_ONLY: another LGU's own published document (Office
 //     of the City Building Official, Puerto Princesa) used ONLY as a
 //     structural example of how a Unified Application/checklist is laid
-//     out — never presented as Castilla's own requirement.
-//   - PENDING_CASTILLA_VERIFICATION: the Municipality of Castilla's own
-//     Citizen's Charter/OBO checklist was not accessible during this
-//     research pass (castillasorsogon.gov.ph blocked automated fetches);
-//     every entry below carries this source so the gap is explicit rather
-//     than silently assumed away.
-//   - CASTILLA_OFFICIAL_FORM_VERIFIED: the actual official Municipality of
-//     Castilla (or its local BFP Castilla Fire Station) application form
-//     was obtained directly — bundled under public/assets/permits/ and
-//     reviewed in full — so its `url` points to that bundled copy rather
-//     than an external https link. This is the strongest verification
-//     level short of a written confirmation from the office itself.
-// `verified` stays `false` on every entry until Castilla's own office
-// confirms it, OR the entry is built directly from an actual Castilla/BFP
-// Castilla form obtained and reviewed in full (see CASTILLA_OFFICIAL_FORM_VERIFIED
-// above) — do not flip it without one of those two conditions.
+//     out — never presented as the LGU's own requirement.
+//   - PENDING_LGU_VERIFICATION: the LGU's own Citizen's Charter/OBO
+//     checklist; every entry below carries this source so the gap is
+//     explicit rather than silently assumed away.
+//   - LGU_OFFICIAL_FORM_VERIFIED: an LGU's (or its local BFP station's)
+//     actual application form was obtained and reviewed in full. The LGU's
+//     own blank forms are now uploaded on the Settings page (LGU settings,
+//     "Forms"), so these sources carry no bundled URL.
+// The LGU named in these sources is the configured one (LGU settings);
+// `verified` stays `false` on every entry until the LGU's own office
+// confirms it, OR the entry is built directly from an official form
+// obtained and reviewed in full (see LGU_OFFICIAL_FORM_VERIFIED above) —
+// do not flip it without one of those two conditions.
 export interface RequirementDocument {
   id: string;
   label: string;
@@ -60,8 +58,10 @@ export interface RequirementDocument {
   hardCopyNote?: string | null;
 }
 
-/** The BFP's note, which migration 071 set on every document checked at the Fire Safety stage. */
-export const BFP_HARD_COPY_NOTE = 'The BFP requires a hard copy. Submit it at the Castilla Fire Station.';
+/** The BFP's note, which migration 071 set on every document checked at the Fire Safety stage, naming the LGU's own fire station (LGU settings, office `fire`). */
+export function bfpHardCopyNote(): string {
+  return `The BFP requires a hard copy. Submit it at the ${lguSettingsNow().offices.fire.name}.`;
+}
 
 /** The most hard copies a document may ask for, as the server checks it; and the note's length. */
 export const MAX_HARD_COPIES = 20;
@@ -80,7 +80,7 @@ export function hardCopiesOf(document: {
     return { hardCopies: document.hardCopies, hardCopyNote: document.hardCopyNote ?? null };
   }
   return document.stage === 'Fire Safety'
-    ? { hardCopies: 1, hardCopyNote: BFP_HARD_COPY_NOTE }
+    ? { hardCopies: 1, hardCopyNote: bfpHardCopyNote() }
     : { hardCopies: 0, hardCopyNote: null };
 }
 
@@ -241,8 +241,8 @@ export interface EvaluationSequenceStep {
 export type SourceVerificationStatus =
   | 'NATIONAL_LAW_VERIFIED'
   | 'SAMPLE_REFERENCE_ONLY'
-  | 'PENDING_CASTILLA_VERIFICATION'
-  | 'CASTILLA_OFFICIAL_FORM_VERIFIED';
+  | 'PENDING_LGU_VERIFICATION'
+  | 'LGU_OFFICIAL_FORM_VERIFIED';
 
 export interface RequirementSource {
   title: string;
@@ -278,7 +278,7 @@ export interface ApplicationTypeRequirements {
   sourceNote: string;
   /** Catalog-entry review date (when this record was last checked against its sources), not a source's own effective date. */
   effectiveDate: string;
-  /** True only once the Municipality of Castilla has confirmed this entry — see the module notice above. */
+  /** True only once the LGU has confirmed this entry — see the module notice above. */
   verified: boolean;
   /** Every source consulted for this entry, each independently dated and status-tagged. */
   sources: RequirementSource[];
@@ -292,7 +292,7 @@ const SRC_PD1096: RequirementSource = {
   title:
     'Presidential Decree No. 1096 — National Building Code of the Philippines (official text, DPWH)',
   url: 'https://www.dpwh.gov.ph/DPWH/files/nbc/PD.pdf',
-  jurisdiction: 'Republic of the Philippines — national law, binds every LGU including Castilla',
+  jurisdiction: 'Republic of the Philippines — national law, binds every LGU',
   effectiveDate: '1977-02-19',
   verificationStatus: 'NATIONAL_LAW_VERIFIED',
 };
@@ -301,7 +301,7 @@ const SRC_RA9514: RequirementSource = {
   title:
     'Republic Act No. 9514 — Fire Code of the Philippines of 2008, Sec. 5(g) & 7(a) (Fire Safety Inspection Certificate is a prerequisite to any occupancy/operating permit)',
   url: 'https://lawphil.net/statutes/repacts/ra2008/ra_9514_2008.html',
-  jurisdiction: 'Republic of the Philippines — national law, binds every LGU including Castilla',
+  jurisdiction: 'Republic of the Philippines — national law, binds every LGU',
   effectiveDate: '2008-12-19',
   verificationStatus: 'NATIONAL_LAW_VERIFIED',
 };
@@ -310,91 +310,120 @@ const SRC_PPC_OCBO: RequirementSource = {
   title:
     'City of Puerto Princesa, Office of the City Building Official — "Documentary Requirements for Building Permit Applications" (structural reference only)',
   url: 'https://ocbo.puertoprincesa.ph/wp-content/uploads/2022/01/1.-Building-Permit-Checklist.pdf',
-  jurisdiction:
-    'City of Puerto Princesa, Palawan — NOT the Municipality of Castilla; used only as a structural example of how a Unified Application/Ancillary Permit checklist under PD 1096 is laid out',
+  get jurisdiction(): string {
+    return `City of Puerto Princesa, Palawan — NOT ${lguOfficialNameOr('this LGU')}; used only as a structural example of how a Unified Application/Ancillary Permit checklist under PD 1096 is laid out`;
+  },
   effectiveDate: '2022-01-01',
   verificationStatus: 'SAMPLE_REFERENCE_ONLY',
 };
 
-const SRC_CASTILLA_PENDING: RequirementSource = {
-  title:
-    "Municipality of Castilla, Sorsogon — official Citizen's Charter / OBO documentary checklist",
-  url: 'https://www.castillasorsogon.gov.ph/',
-  jurisdiction: 'Municipality of Castilla, Sorsogon',
-  effectiveDate:
-    'UNKNOWN — not accessible to automated research as of 2026-08-20; obtain directly from the Municipality of Castilla OBO before production use',
-  verificationStatus: 'PENDING_CASTILLA_VERIFICATION',
+// The sources below name the configured LGU (LGU settings), read when shown:
+// getters, so a settings change reaches them without rebuilding the catalog.
+// Their `url` is the LGU's own website when one is set — the blank forms
+// themselves are uploaded on the Settings page, not bundled here.
+
+/** The LGU's own name for an office. */
+function officeName(key: 'obo' | 'zoning' | 'fire'): string {
+  return lguSettingsNow().offices[key].name;
+}
+
+const SRC_LGU_PENDING: RequirementSource = {
+  get title(): string {
+    return `${lguOfficialNameOr('The LGU')} — official Citizen's Charter / OBO documentary checklist`;
+  },
+  get url(): string {
+    return lguSettingsNow().contact.website;
+  },
+  get jurisdiction(): string {
+    return lguOfficialNameOr('The LGU');
+  },
+  get effectiveDate(): string {
+    return `UNKNOWN — obtain directly from the ${officeName('obo')} before production use`;
+  },
+  verificationStatus: 'PENDING_LGU_VERIFICATION',
 };
 
 const SRC_BFP_ARTA_CHARTER: RequirementSource = {
   title: "Bureau of Fire Protection — CY 2021 Updates on BFP Citizen's Charter (ARTA)",
   url: 'https://bfp.gov.ph/wp-content/uploads/2021/12/1-CY-2021-Updates-on-BFP-Citizens-Charter-for-ARTA-Final.pdf',
   jurisdiction:
-    'Bureau of Fire Protection — national agency; a general/national-level citizen\'s charter, NOT the Municipality of Castilla\'s own BFP station checklist',
+    "Bureau of Fire Protection — national agency; a general/national-level citizen's charter, NOT the local BFP station's own checklist",
   effectiveDate: '2021-12-01',
   verificationStatus: 'SAMPLE_REFERENCE_ONLY',
 };
 
-// The actual Municipality of Castilla MPDO Locational Clearance / Certificate
-// of Zoning Compliance form (FM-MPD-12, updated August 2024), obtained
-// directly from "LGU Castilla BPCO Forms" and bundled at
-// public/assets/permits/Zoning-Locational-Clearance-Form.pdf.
-const SRC_CASTILLA_MPDO_ZONING_FORM: RequirementSource = {
-  title:
-    'Municipality of Castilla, Sorsogon — Municipal Planning and Development Office, "Application for Locational Clearance / Certificate of Zoning Compliance" (Form FM-MPD-12)',
-  url: '/assets/permits/Zoning-Locational-Clearance-Form.pdf',
-  jurisdiction: 'Municipality of Castilla, Sorsogon — Municipal Planning and Development Office (Zoning Section)',
+// A zoning office's "Application for Locational Clearance / Certificate of
+// Zoning Compliance" form, from which this document list was transcribed.
+const SRC_LGU_ZONING_FORM: RequirementSource = {
+  get title(): string {
+    return `${lguOfficialNameOr('The LGU')} — ${officeName('zoning')}, "Application for Locational Clearance / Certificate of Zoning Compliance"`;
+  },
+  get url(): string {
+    return lguSettingsNow().contact.website;
+  },
+  get jurisdiction(): string {
+    return `${lguOfficialNameOr('The LGU')} — ${officeName('zoning')}`;
+  },
   effectiveDate: '2024-08-01',
-  verificationStatus: 'CASTILLA_OFFICIAL_FORM_VERIFIED',
+  // Transcribed from one LGU's own zoning form. Zoning forms differ between
+  // LGUs, so this is not verified for whichever LGU is configured until its
+  // own form is checked against it — unlike the national BFP forms below.
+  verificationStatus: 'PENDING_LGU_VERIFICATION',
 };
 
-// The actual BFP Castilla Fire Station Fire Safety Evaluation Clearance
-// application form (BFP-QSF-FSED-001 Rev.02), obtained directly from "LGU
-// Castilla BPCO Forms" and bundled at
-// public/assets/permits/FSEC-for-Building-Permit-BFP.pdf.
-const SRC_CASTILLA_BFP_FSEC_FORM: RequirementSource = {
-  title:
-    'Bureau of Fire Protection — Castilla Fire Station (Sorsogon Provincial Office, Region 5), "Fire Safety Evaluation Clearance Application Form" (BFP-QSF-FSED-001 Rev.02)',
-  url: '/assets/permits/FSEC-for-Building-Permit-BFP.pdf',
-  jurisdiction: 'Bureau of Fire Protection — Castilla Fire Station, Municipality of Castilla, Sorsogon',
+// The BFP's national Fire Safety Evaluation Clearance application form
+// (BFP-QSF-FSED-001 Rev.02), as filed at the LGU's fire station.
+const SRC_LGU_BFP_FSEC_FORM: RequirementSource = {
+  get title(): string {
+    return `${officeName('fire')}, "Fire Safety Evaluation Clearance Application Form" (BFP-QSF-FSED-001 Rev.02)`;
+  },
+  url: 'https://bfp.gov.ph/',
+  get jurisdiction(): string {
+    return [officeName('fire'), lguOfficialNameOr('')].filter(Boolean).join(', ');
+  },
   effectiveDate: '2020-08-24',
-  verificationStatus: 'CASTILLA_OFFICIAL_FORM_VERIFIED',
+  verificationStatus: 'LGU_OFFICIAL_FORM_VERIFIED',
 };
 
-// The actual BFP Castilla Fire Station Fire Safety Inspection Certificate
-// application form (BFP-QSF-FSED-002 Rev.02), obtained directly from "LGU
-// Castilla BPCO Forms" and bundled at
-// public/assets/permits/FSIC-for-Occupancy-Permit-BFP.pdf.
-const SRC_CASTILLA_BFP_FSIC_FORM: RequirementSource = {
-  title:
-    'Bureau of Fire Protection — Castilla Fire Station (Sorsogon Provincial Office, Region 5), "Fire Safety Inspection Certificate Application Form" (BFP-QSF-FSED-002 Rev.02)',
-  url: '/assets/permits/FSIC-for-Occupancy-Permit-BFP.pdf',
-  jurisdiction: 'Bureau of Fire Protection — Castilla Fire Station, Municipality of Castilla, Sorsogon',
+// The BFP's national Fire Safety Inspection Certificate application form
+// (BFP-QSF-FSED-002 Rev.02), as filed at the LGU's fire station.
+const SRC_LGU_BFP_FSIC_FORM: RequirementSource = {
+  get title(): string {
+    return `${officeName('fire')}, "Fire Safety Inspection Certificate Application Form" (BFP-QSF-FSED-002 Rev.02)`;
+  },
+  url: 'https://bfp.gov.ph/fsic/',
+  get jurisdiction(): string {
+    return [officeName('fire'), lguOfficialNameOr('')].filter(Boolean).join(', ');
+  },
   effectiveDate: '2020-08-24',
-  verificationStatus: 'CASTILLA_OFFICIAL_FORM_VERIFIED',
+  verificationStatus: 'LGU_OFFICIAL_FORM_VERIFIED',
 };
 
-// The actual Municipality of Castilla Office of the Municipal Engineer
-// "Building Permit Documentary Requirements" checklist, obtained directly
-// from "LGU Castilla BPCO Forms" and bundled at
-// public/assets/permits/Building-Permit-and-Occupancy-Checklist.pdf. Also
-// the source of Box 6 ("Assessed Fees") referenced in fee-rule.model.ts's
-// SRC_CASTILLA_UNIFIED_FORM — the two files describe the same real
-// Castilla OME application package.
-const SRC_CASTILLA_OME_CHECKLIST: RequirementSource = {
-  title:
-    'Municipality of Castilla, Sorsogon — Office of the Municipal Engineer, "Building Permit Documentary Requirements" checklist',
-  url: '/assets/permits/Building-Permit-and-Occupancy-Checklist.pdf',
-  jurisdiction: 'Municipality of Castilla, Sorsogon — Office of the Municipal Engineer',
+// The Building Official's "Building Permit Documentary Requirements"
+// checklist (the `checklist` form in LGU settings). Also the source of Box 6
+// ("Assessed Fees") referenced in fee-rule.model.ts's SRC_LGU_UNIFIED_FORM —
+// the two describe the same application package.
+const SRC_LGU_OBO_CHECKLIST: RequirementSource = {
+  get title(): string {
+    return `${lguOfficialNameOr('The LGU')} — ${officeName('obo')}, "Building Permit Documentary Requirements" checklist`;
+  },
+  get url(): string {
+    return lguSettingsNow().contact.website;
+  },
+  get jurisdiction(): string {
+    return `${lguOfficialNameOr('The LGU')} — ${officeName('obo')}`;
+  },
   effectiveDate: 'UNDATED on the form itself',
-  verificationStatus: 'CASTILLA_OFFICIAL_FORM_VERIFIED',
+  // Transcribed from one LGU's own OBO checklist; another LGU's may ask for
+  // more or less, so it stays pending until the configured LGU's is checked.
+  verificationStatus: 'PENDING_LGU_VERIFICATION',
 };
 
 const PERMIT_SOURCES: RequirementSource[] = [
   SRC_PD1096,
   SRC_RA9514,
   SRC_PPC_OCBO,
-  SRC_CASTILLA_PENDING,
+  SRC_LGU_PENDING,
 ];
 
 function doc(
@@ -406,10 +435,12 @@ function doc(
 ): RequirementDocument {
   // Migration 071: the BFP's documents (checked at Fire Safety) one hard copy, every other none.
   const bfp = reviewingDepartmentId === 'bfp';
-  return {
-    id, label, required, reviewingDepartmentId, description,
-    hardCopies: bfp ? 1 : 0, hardCopyNote: bfp ? BFP_HARD_COPY_NOTE : null,
+  const document: RequirementDocument = {
+    id, label, required, reviewingDepartmentId, description, hardCopies: bfp ? 1 : 0, hardCopyNote: null,
   };
+  // The note names the LGU's fire station, read when the document is.
+  if (bfp) Object.defineProperty(document, 'hardCopyNote', { get: bfpHardCopyNote, enumerable: true });
+  return document;
 }
 
 // The office behind each stage is the same for every permit type. WHICH
@@ -441,7 +472,7 @@ interface PermitSpec {
   finalDocument: string;
   /** Defaults to 'obo'. Overridden for types routed to another office (Zoning, BFP). */
   responsibleDepartmentId?: string;
-  /** Defaults to PERMIT_SOURCES (PD1096/RA9514/PPC-OCBO/Castilla-pending). Overridden for types whose honest sourcing is different (e.g. BFP citizen's charters for FSEC/FSIC). */
+  /** Defaults to PERMIT_SOURCES (PD1096/RA9514/PPC-OCBO/LGU-pending). Overridden for types whose honest sourcing is different (e.g. BFP citizen's charters for FSEC/FSIC). */
   sources?: RequirementSource[];
   /** Defaults to the generic PD1096/RA9514/OCBO paragraph below. */
   sourceNote?: string;
@@ -451,7 +482,7 @@ interface PermitSpec {
   releaseRequirements?: string;
   /** True only for Zoning/Locational Clearance, whose own checklist would otherwise circularly require "Locational Clearance" as one of its own documents. */
   skipLocationalCommonDoc?: boolean;
-  /** Defaults to false. Set true only when this entry's documents were built directly from an actual Castilla/BFP Castilla form (CASTILLA_OFFICIAL_FORM_VERIFIED source) rather than a national-law baseline, a same-format sample, or a pending placeholder. */
+  /** Defaults to false. Set true only when this entry's documents were built directly from an actual LGU/BFP form (LGU_OFFICIAL_FORM_VERIFIED source) rather than a national-law baseline, a same-format sample, or a pending placeholder. */
   verified?: boolean;
 }
 
@@ -478,7 +509,7 @@ const DEFAULT_RELEASE_REQUIREMENTS =
   'Full payment verified, OBO final sign-off recorded, and permit signed by the Municipal Engineer/Building Official.';
 
 const DEFAULT_SOURCE_NOTE =
-  "Legal basis: PD 1096 (National Building Code) for the permit itself and RA 9514 Sec. 5(g) where a Fire Safety Inspection Certificate is required; Puerto Princesa OCBO's published checklist used only as a structural example of the Unified Application/Ancillary Permit format. Castilla's own OBO checklist and fee schedule were not accessible during this research pass — see `sources` below.";
+  "Legal basis: PD 1096 (National Building Code) for the permit itself and RA 9514 Sec. 5(g) where a Fire Safety Inspection Certificate is required; Puerto Princesa OCBO's published checklist used only as a structural example of the Unified Application/Ancillary Permit format. The LGU's own OBO checklist and fee schedule are to be confirmed with its office — see `sources` below.";
 
 function buildRequirements(spec: PermitSpec): ApplicationTypeRequirements {
   const prefix = spec.permitType.toLowerCase().replace(/[^a-z]+/g, '-');
@@ -510,8 +541,8 @@ function buildRequirements(spec: PermitSpec): ApplicationTypeRequirements {
 }
 
 // The real Building Permit – New Construction checklist, transcribed
-// directly from Castilla OME's "Building Permit Documentary Requirements"
-// (see SRC_CASTILLA_OME_CHECKLIST above) — replaces COMMON_DOCS/
+// directly from an Office of the Building Official's "Building Permit
+// Documentary Requirements" (see SRC_LGU_OBO_CHECKLIST above) — replaces COMMON_DOCS/
 // BUILDING_PLAN_SET's generic assumptions for this one type via
 // PermitSpec.documents, since the real checklist's shape (a combined
 // "Design Plans" line, a "Building permit & Ancillary Forms" set of
@@ -694,10 +725,11 @@ const PERMIT_SPECS: PermitSpec[] = [
     validityRules:
       'Valid for twelve (12) months from issuance; work must commence within one year or the permit lapses and must be renewed.',
     finalDocument: 'Building Permit',
-    sources: [SRC_CASTILLA_OME_CHECKLIST, SRC_PD1096],
+    sources: [SRC_LGU_OBO_CHECKLIST, SRC_PD1096],
     sourceNote:
-      "Documentary requirements transcribed directly from the Municipality of Castilla Office of the Municipal Engineer's own \"Building Permit Documentary Requirements\" checklist — see `sources`. Legal basis for the permit itself remains PD 1096 (National Building Code). The Renewal and Amendment document sets (`documentsByAction`) are what this entry's checklist used to be under its own now-retired permit-type names ('– Renovation / Alteration', '– Addition / Extension') before migration 047 consolidated them.",
-    verified: true,
+      "Documentary requirements transcribed directly from an Office of the Building Official's own \"Building Permit Documentary Requirements\" checklist — see `sources`. Legal basis for the permit itself remains PD 1096 (National Building Code). The Renewal and Amendment document sets (`documentsByAction`) are what this entry's checklist used to be under its own now-retired permit-type names ('– Renovation / Alteration', '– Addition / Extension') before migration 047 consolidated them.",
+    // Built from one LGU's own form; not verified for the configured LGU until checked against its own.
+    verified: false,
   },
   {
     permitType: 'Demolition Permit',
@@ -732,11 +764,9 @@ const PERMIT_SPECS: PermitSpec[] = [
     finalDocument: 'Demolition Permit',
   },
   {
-    // Document list matches the real Municipality of Castilla MPDO form
-    // FM-MPD-12 "Application for Locational Clearance / Certificate of
-    // Zoning Compliance" exactly (see SRC_CASTILLA_MPDO_ZONING_FORM) —
-    // obtained directly from "LGU Castilla BPCO Forms", not general PH LGU
-    // practice.
+    // Document list matches a real zoning office's "Application for
+    // Locational Clearance / Certificate of Zoning Compliance" form exactly
+    // (see SRC_LGU_ZONING_FORM), not general PH LGU practice.
     permitType: 'Zoning / Locational Clearance',
     requiredForm:
       'Application for Locational Clearance / Certificate of Zoning Compliance (Form FM-MPD-12)',
@@ -766,18 +796,19 @@ const PERMIT_SPECS: PermitSpec[] = [
       "Ocular site inspection and preparation of a project evaluation report by the Zoning Officer, per FM-MPD-12's own stated procedure.",
     validityMonths: 12,
     validityRules:
-      "Valid for twelve (12) months from issuance, per standard LGU clearance practice — the Castilla MPDO form itself does not print a fixed validity period on its face.",
+      "Valid for twelve (12) months from issuance, per standard LGU clearance practice — the zoning office's form itself does not print a fixed validity period on its face.",
     finalDocument: 'Zoning / Locational Clearance',
     responsibleDepartmentId: 'zoning',
     skipLocationalCommonDoc: true,
-    verified: true,
+    // Built from one LGU's own form; not verified for the configured LGU until checked against its own.
+    verified: false,
     sourceNote:
-      "This clearance is a prerequisite before filing a Building Permit application (its output is the 'Locational Clearance / Zoning Certification' document required by every other permit type's checklist). Document list and procedure transcribed directly from the Municipality of Castilla's own MPDO form FM-MPD-12, obtained and reviewed in full — see `sources` below.",
+      "This clearance is a prerequisite before filing a Building Permit application (its output is the 'Locational Clearance / Zoning Certification' document required by every other permit type's checklist). Document list and procedure transcribed directly from a zoning office's own Locational Clearance form, obtained and reviewed in full — see `sources` below.",
     paymentRequirements:
       "Zoning fee ('Locational / Zoning of Land' line item) computed and assessed by the Zoning Administrator, per the Unified Application Form's own Box 6 fee schedule.",
     releaseRequirements:
       'Order of Payment issued and paid, evaluation and decision encoded, then the Locational / Zoning Clearance is approved and issued by the Zoning Administrator.',
-    sources: [SRC_CASTILLA_MPDO_ZONING_FORM],
+    sources: [SRC_LGU_ZONING_FORM],
   },
   {
     permitType: 'Architectural Permit',
@@ -968,13 +999,12 @@ const PERMIT_SPECS: PermitSpec[] = [
     finalDocument: 'Excavation Permit',
   },
   {
-    // Document list matches the real BFP Castilla Fire Station form
-    // BFP-QSF-FSED-001 "Fire Safety Evaluation Clearance Application Form"
-    // exactly (see SRC_CASTILLA_BFP_FSEC_FORM) — obtained directly from
-    // "LGU Castilla BPCO Forms", not a national-charter generalization.
+    // Document list matches the BFP form BFP-QSF-FSED-001 "Fire Safety
+    // Evaluation Clearance Application Form" exactly (see
+    // SRC_LGU_BFP_FSEC_FORM), not a national-charter generalization.
     permitType: 'FSEC for Building Permit (BFP)',
     requiredForm:
-      'Fire Safety Evaluation Clearance Application Form (BFP-QSF-FSED-001, BFP Castilla Fire Station)',
+      'Fire Safety Evaluation Clearance Application Form (BFP-QSF-FSED-001)',
     professionalDoc: null,
     planDocs: [
       doc(
@@ -1000,7 +1030,7 @@ const PERMIT_SPECS: PermitSpec[] = [
       ),
     ],
     inspectionRequirements:
-      "Plan evaluation by BFP Castilla Fire Station personnel (CRO, FCA, FCCA, C,FSES, BPE, CFM/MFM per the form's own monitoring routing); the Fire Marshal approves or disapproves the FSEC application.",
+      "Plan evaluation by the local BFP fire station's personnel (CRO, FCA, FCCA, C,FSES, BPE, CFM/MFM per the form's own monitoring routing); the Fire Marshal approves or disapproves the FSEC application.",
     validityMonths: 12,
     validityRules:
       'Serves as a prerequisite to Building Permit issuance under RA 9514; the form itself does not print a fixed validity/expiry period.',
@@ -1008,12 +1038,12 @@ const PERMIT_SPECS: PermitSpec[] = [
     responsibleDepartmentId: 'bfp',
     verified: true,
     sourceNote:
-      "Legal basis: RA 9514 (Fire Code of the Philippines of 2008) — plan evaluation for fire-safety compliance is a statutory prerequisite to a Building Permit. Document list transcribed directly from the actual BFP Castilla Fire Station FSEC application form (BFP-QSF-FSED-001), obtained and reviewed in full — see `sources` below. (An authorized representative must present an authorization letter and a copy of the owner's ID, per the form's own note.)",
+      "Legal basis: RA 9514 (Fire Code of the Philippines of 2008) — plan evaluation for fire-safety compliance is a statutory prerequisite to a Building Permit. Document list transcribed directly from the actual BFP FSEC application form (BFP-QSF-FSED-001), obtained and reviewed in full — see `sources` below. (An authorized representative must present an authorization letter and a copy of the owner's ID, per the form's own note.)",
     paymentRequirements:
       "Fire Code Construction Tax and related fire-code fees under RA 9514 and its IRR, collected by BFP (see the Unified Application Form's own Box 6 'FOR FIRE SAFETY (BFP)' fee lines).",
     releaseRequirements:
-      'Full payment verified and FSEC signed/certified by the BFP Castilla Fire Station Customer Relation Officer and Fire Marshal.',
-    sources: [SRC_RA9514, SRC_CASTILLA_BFP_FSEC_FORM, SRC_BFP_ARTA_CHARTER],
+      "Full payment verified and FSEC signed/certified by the local BFP fire station's Customer Relation Officer and Fire Marshal.",
+    sources: [SRC_RA9514, SRC_LGU_BFP_FSEC_FORM, SRC_BFP_ARTA_CHARTER],
   },
   {
     permitType: 'Certificate of Occupancy',
@@ -1033,15 +1063,15 @@ const PERMIT_SPECS: PermitSpec[] = [
     finalDocument: 'Certificate of Occupancy',
   },
   {
-    // Document list matches the real BFP Castilla Fire Station form
+    // Document list matches the BFP form
     // BFP-QSF-FSED-002 "Fire Safety Inspection Certificate Application
     // Form" — specifically its "FSIC FOR CERTIFICATE OF OCCUPANCY" section
-    // (see SRC_CASTILLA_BFP_FSIC_FORM); the form's separate "FSIC FOR
+    // (see SRC_LGU_BFP_FSIC_FORM); the form's separate "FSIC FOR
     // BUSINESS PERMIT" section (new/renewal business) does not apply to
     // this permit type and is intentionally excluded here.
     permitType: 'FSIC for Occupancy Permit (BFP)',
     requiredForm:
-      'Fire Safety Inspection Certificate Application Form — FSIC for Certificate of Occupancy (BFP-QSF-FSED-002, BFP Castilla Fire Station)',
+      'Fire Safety Inspection Certificate Application Form — FSIC for Certificate of Occupancy (BFP-QSF-FSED-002)',
     professionalDoc: null,
     planDocs: [
       doc(
@@ -1063,7 +1093,7 @@ const PERMIT_SPECS: PermitSpec[] = [
       doc('fsic-fsccr', 'Fire Safety Compliance and Commissioning Report (FSCCR), one (1) set (if necessary)', false, 'bfp'),
     ],
     inspectionRequirements:
-      "Final fire safety inspection by BFP Castilla Fire Station personnel confirming the completed building complies with fire safety standards, per the form's own monitoring routing (CRO, FCA, FCCA, C,FSES, FSI, CFM/MFM).",
+      "Final fire safety inspection by the local BFP fire station's personnel confirming the completed building complies with fire safety standards, per the form's own monitoring routing (CRO, FCA, FCCA, C,FSES, FSI, CFM/MFM).",
     validityMonths: 12,
     validityRules:
       'A final FSIC is a statutory prerequisite to a Certificate of Occupancy under RA 9514 Sec. 5(g)/7(a); the form itself does not print a fixed validity/expiry period for the occupancy FSIC.',
@@ -1071,12 +1101,12 @@ const PERMIT_SPECS: PermitSpec[] = [
     responsibleDepartmentId: 'bfp',
     verified: true,
     sourceNote:
-      "Legal basis: RA 9514 Sec. 5(g)/7(a) — a final Fire Safety Inspection Certificate is a statutory prerequisite to occupancy. This entry exposes FSIC as its own independently-filable permit type for applicants who file the fire inspection separately from the Certificate of Occupancy application itself (which retains its own bundled `coo-fsic` document requirement in the Certificate of Occupancy entry, unchanged). Document list transcribed directly from the actual BFP Castilla Fire Station FSIC application form (BFP-QSF-FSED-002), obtained and reviewed in full — see `sources` below.",
+      "Legal basis: RA 9514 Sec. 5(g)/7(a) — a final Fire Safety Inspection Certificate is a statutory prerequisite to occupancy. This entry exposes FSIC as its own independently-filable permit type for applicants who file the fire inspection separately from the Certificate of Occupancy application itself (which retains its own bundled `coo-fsic` document requirement in the Certificate of Occupancy entry, unchanged). Document list transcribed directly from the actual BFP FSIC application form (BFP-QSF-FSED-002), obtained and reviewed in full — see `sources` below.",
     paymentRequirements:
       "Fire code assessment fee under RA 9514 and its IRR, assessed by BFP and collected through/coordinated with the Municipal Treasurer's Office.",
     releaseRequirements:
-      'Full payment verified and FSIC signed/certified by the BFP Castilla Fire Station Customer Relation Officer and Fire Marshal.',
-    sources: [SRC_RA9514, SRC_CASTILLA_BFP_FSIC_FORM, SRC_BFP_ARTA_CHARTER],
+      "Full payment verified and FSIC signed/certified by the local BFP fire station's Customer Relation Officer and Fire Marshal.",
+    sources: [SRC_RA9514, SRC_LGU_BFP_FSIC_FORM, SRC_BFP_ARTA_CHARTER],
   },
 ];
 

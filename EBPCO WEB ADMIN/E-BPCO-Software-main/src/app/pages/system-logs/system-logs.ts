@@ -33,7 +33,7 @@ interface BaseRow {
 }
 
 // Tenants here are business owner / applicant accounts from the mobile app
-// (E-BPCO Mobile), each located in one of LGU Castilla's barangays — not
+// (E-BPCO Mobile), each located in one of the LGU's barangays — not
 // government units. This log's "tenant" column is the affected tenant
 // account, distinct from "name" (the staff member who performed the action).
 const TENANTS = [

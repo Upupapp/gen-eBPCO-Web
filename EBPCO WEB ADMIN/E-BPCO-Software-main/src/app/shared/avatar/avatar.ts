@@ -1,6 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 
-const PALETTE = ['#c81e2c', '#2563eb', '#059669', '#d97706', '#7c3aed', '#0891b2', '#db2777'];
+// The first is the LGU's brand colour (styles.scss :root), the default red without one.
+const PALETTE = ['var(--brand-600, #c81e2c)', '#2563eb', '#059669', '#d97706', '#7c3aed', '#0891b2', '#db2777'];
 
 @Component({
   selector: 'app-avatar',

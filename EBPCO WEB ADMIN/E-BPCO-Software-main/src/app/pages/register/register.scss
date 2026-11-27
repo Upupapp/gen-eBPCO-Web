@@ -112,7 +112,7 @@ textarea {
   line-height: 1.5;
 
   a {
-    color: #c81e2c;
+    color: var(--brand-600, #c81e2c);
     font-weight: 600;
     text-decoration: none;
 

@@ -7,6 +7,12 @@
 
 
 <app-queue-load-notice />
+@if (showNotSetUp()) {
+  <div class="setup-notice" role="status">
+    <app-icon name="info" [size]="16" />
+    <span>This portal has not been set up yet. An administrator needs to choose the LGU in Settings.</span>
+  </div>
+}
 @if (view() === 'list') {
   <!-- Migration 067: accounts an Administrator has to verify before their owners can file. -->
   @if (canVerifyCitizens() && citizensWaiting() > 0) {

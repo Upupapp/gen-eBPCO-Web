@@ -5,6 +5,7 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/api/auth.interceptor';
 import { NavigationHistory } from './core/session/navigation-history';
+import { LguSettings } from './core/lgu/lgu-settings';
 
 /**
  * The portal's first HTTP client.
@@ -27,5 +28,10 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       inject(NavigationHistory);
     }),
+    // The LGU's name, colours, seal and photo before the first screen paints,
+    // so the sign-in page is branded; never more than LguSettings.START_BUDGET_MS
+    // (a slow or absent API leaves the neutral defaults, and a late answer
+    // still applies when it lands).
+    provideAppInitializer(() => inject(LguSettings).load()),
   ],
 };

@@ -2,6 +2,15 @@ import {
   accountVerificationLabel, accountVerificationPillClass, activityLabel, formatTimestamp, isAccountVerificationStatus,
   profileAddressLine, registeredAsLabel, returnReasonProblem, statusPillClass, verificationNoteProblem, verifiedLabel,
 } from './citizen-detail-data';
+import { CASTILLA_TEST_SETTINGS, installCastilla, resetLgu } from '../../core/lgu/lgu-settings.testing';
+
+const TEST_CITY = CASTILLA_TEST_SETTINGS.lgu!.name;
+const TEST_PROVINCE = CASTILLA_TEST_SETTINGS.lgu!.province!.name;
+const TEST_TAIL = `${TEST_CITY}, ${TEST_PROVINCE}`;
+
+beforeEach(() => installCastilla());
+afterEach(() => resetLgu());
+
 
 describe('statusPillClass', () => {
   it('maps the API\'s "active"/"disabled" onto the house tone map: Active green, Disabled red, Erased neutral', () => {
@@ -89,8 +98,8 @@ describe('account verification (migration 067)', () => {
   });
 
   it('puts the profile address on one line to compare with the ID, skipping what is missing', () => {
-    expect(profileAddressLine({ street: 'Purok 3', barangay: 'Poblacion', city: 'Castilla', province: 'Sorsogon' }))
-      .toBe('Purok 3, Barangay Poblacion, Castilla, Sorsogon');
+    expect(profileAddressLine({ street: 'Purok 3', barangay: 'Poblacion', city: TEST_CITY, province: TEST_PROVINCE }))
+      .toBe(`Purok 3, Barangay Poblacion, ${TEST_TAIL}`);
     expect(profileAddressLine({ street: null, barangay: 'Poblacion', city: null, province: null }))
       .toBe('Barangay Poblacion');
     expect(profileAddressLine({ street: null, barangay: null, city: null, province: null })).toBe('—');

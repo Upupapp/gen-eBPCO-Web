@@ -6,6 +6,8 @@ import { PaymentConfigStore } from './payment-config-store';
 import { ALL_PERMIT_TYPES } from './permit.model';
 import { documentsFor, requirementsFor } from './requirements-catalog';
 import { UNRESOLVED_DOCUMENT_STATUSES } from './document.model';
+import { buildSeed, seedPermitNumber } from './application-seed';
+import { CASTILLA_TEST_SETTINGS, NAGA_TEST_BARANGAYS, NAGA_TEST_SETTINGS, installLgu, resetLgu } from '../lgu/lgu-settings.testing';
 
 describe('ApplicationStore — data integrity', () => {
   let store: ApplicationStore;
@@ -953,8 +955,8 @@ describe('ApplicationStore — permit processing is blocked until every mandator
       ownerApplicantId: applicant.id,
       street: '1 Rizal Street',
       barangay: 'Poblacion',
-      city: 'Castilla',
-      province: 'Sorsogon',
+      city: CASTILLA_TEST_SETTINGS.lgu!.name,
+      province: CASTILLA_TEST_SETTINGS.lgu!.province!.name,
       registrationNumber: 'PENDING',
       status: 'Active',
     });
@@ -1079,8 +1081,8 @@ describe('ApplicationStore — complete end-to-end Renovation workflow', () => {
       ownerApplicantId: applicant.id,
       street: '45 Rizal Street',
       barangay: 'Cogon',
-      city: 'Castilla',
-      province: 'Sorsogon',
+      city: CASTILLA_TEST_SETTINGS.lgu!.name,
+      province: CASTILLA_TEST_SETTINGS.lgu!.province!.name,
       registrationNumber: 'PENDING',
       status: 'Active',
     });
@@ -1345,5 +1347,34 @@ describe('ApplicationStore — missingRequiredDocuments', () => {
 
   it('says unknown for an application it does not hold', () => {
     expect(store.missingRequiredDocuments('NOPE-1')).toBeNull();
+  });
+});
+
+describe('Seed data and new numbers follow the LGU settings', () => {
+  afterEach(() => resetLgu());
+
+  it('seeds addresses, offices and numbers from the configured LGU', () => {
+    installLgu({
+      ...NAGA_TEST_SETTINGS,
+      numberFormats: { permit: '{LGU}-{PREFIX}-{YY}-{SEQ:5}', application: 'APP/{LGU}/{YYYY}/{SEQ:4}', orderOfPayment: 'OP-{YYYY}-{SEQ:6}' },
+    }, NAGA_TEST_BARANGAYS);
+    const seed = buildSeed(new Date('2026-06-01T00:00:00Z'));
+    for (const business of seed.businesses) {
+      expect(business.city).toBe('City of Naga');
+      expect(business.province).toBe('Camarines Sur');
+      expect(NAGA_TEST_BARANGAYS).toContain(business.barangay);
+    }
+    expect(seed.applications[0].id).toMatch(/^APP\/NAG\/2026\/\d{4}$/);
+    expect(seedPermitNumber('Building Permit', 7)).toBe('NAG-BP-26-00007');
+    expect(seedPermitNumber('FSEC for Building Permit (BFP)', 7)).toBe('NAG-FSEC-26-00007');
+    const fireOffices = seed.documents.map((d) => d.issuingOffice).filter((o) => o !== null && /Fire/.test(o));
+    for (const office of fireOffices) expect(office).toBe(NAGA_TEST_SETTINGS.offices.fire.name);
+  });
+
+  it('before an LGU is set up, seeds today\'s number format and no city', () => {
+    resetLgu();
+    const seed = buildSeed(new Date('2026-06-01T00:00:00Z'));
+    expect(seed.applications[0].id).toMatch(/^E-BPCO-2026-\d{6}$/);
+    expect(seed.businesses[0].city).toBe('');
   });
 });

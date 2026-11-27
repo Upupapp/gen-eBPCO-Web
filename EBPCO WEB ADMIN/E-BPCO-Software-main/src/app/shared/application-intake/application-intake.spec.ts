@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ApplicationIntake } from './application-intake';
+import { ApplicationIntake, parseSiteLine, siteLine } from './application-intake';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { ApplicationRecord, withProjectedFields } from '../../core/domain/application.model';
 import { documentsFor, requirementsFor } from '../../core/domain/requirements-catalog';
@@ -7,9 +7,20 @@ import { ALL_PERMIT_TYPES, FILEABLE_PERMIT_TYPES } from '../../core/domain/permi
 import {
   DocumentProvenance, FileOnBehalfInput, FileOnBehalfResult, StaffApplicationsApi,
 } from '../../core/api/staff-applications.api';
-import { CASTILLA_BARANGAYS } from '../../core/domain/castilla-barangays';
 import { RequirementsApi } from '../../core/api/requirements.api';
 import { DeliveryChoice, PermitDeliveryApi } from '../../core/api/permit-delivery.api';
+import {
+  CASTILLA_TEST_BARANGAYS, CASTILLA_TEST_SETTINGS, MANILA_TEST_BARANGAYS, MANILA_TEST_SETTINGS, NAGA_TEST_BARANGAYS,
+  NAGA_TEST_SETTINGS, installCastilla, installLgu, resetLgu,
+} from '../../core/lgu/lgu-settings.testing';
+
+const TEST_CITY = CASTILLA_TEST_SETTINGS.lgu!.name;
+const TEST_PROVINCE = CASTILLA_TEST_SETTINGS.lgu!.province!.name;
+const TEST_TAIL = `${TEST_CITY}, ${TEST_PROVINCE}`;
+
+beforeEach(() => installCastilla());
+afterEach(() => resetLgu());
+
 
 /**
  * Fills Step 1 the way an officer would, INCLUDING the email code: the step
@@ -22,7 +33,7 @@ function fillApplicant(component: any, verified = true): void {
   component.applicant.email = 'juan.delacruz@gmail.com';
   component.applicant.mobileNumber = '09171234567';
   component.applicant.addressLine = 'Purok 1, Rizal Street';
-  component.applicant.barangay = component.barangays[0];
+  component.applicant.barangay = component.barangays()[0];
   if (verified) component.emailVerified.set(true);
 }
 
@@ -30,7 +41,7 @@ function fillBusiness(component: any): void {
   component.applyingAs = 'business';
   component.business.registeredName = 'Dela Cruz Sari-Sari Store';
   component.business.addressLine = '123 Rizal Street';
-  component.business.barangay = component.barangays[0];
+  component.business.barangay = component.barangays()[0];
   component.business.ownerOrRepresentative = 'Juan Dela Cruz';
   component.business.registrationNumber = 'DTI-2026-0001';
   component.business.dateRegistered = new Date().toISOString().slice(0, 10);
@@ -136,9 +147,9 @@ describe('ApplicationIntake — next() refuses to advance past an invalid step',
     expect(component.codeSent()).toBe(false);
   });
 
-  it('offers every one of Castilla\u2019s 34 barangays, the same list the citizen sign-up offers, with none pre-selected', () => {
-    expect(component.barangays).toEqual(CASTILLA_BARANGAYS);
-    expect(component.barangays.length).toBe(34);
+  it('offers every barangay of the configured LGU (34 in the preset), the same list the citizen sign-up offers, with none pre-selected', () => {
+    expect(component.barangays()).toEqual(CASTILLA_TEST_BARANGAYS);
+    expect(component.barangays().length).toBe(34);
     expect(component.applicant.barangay).toBe('');
     expect(component.business.barangay).toBe('');
   });
@@ -419,7 +430,7 @@ describe('ApplicationIntake — filing goes through the real backend', () => {
       businessName: 'Dela Cruz Sari-Sari Store',
       applicantId: 'APL-server-9',
       applicant: 'Juan Dela Cruz',
-      location: 'Barangay ' + (component.barangays?.[0] ?? 'Poblacion'),
+      location: 'Barangay ' + (component.barangays()?.[0] ?? 'Poblacion'),
       permitType: 'Building Permit',
       applicationAction: 'New',
       officer: '—',
@@ -503,7 +514,7 @@ describe('ApplicationIntake — filing goes through the real backend', () => {
     // Everything the form asked for goes somewhere real: the applicant's own
     // address on their record, the rest on the application's form.
     expect(fileOnBehalfCalls[0].applicant).toMatchObject({
-      firstName: 'Juan', lastName: 'Dela Cruz', street: 'Purok 1, Rizal Street', barangay: CASTILLA_BARANGAYS[0],
+      firstName: 'Juan', lastName: 'Dela Cruz', street: 'Purok 1, Rizal Street', barangay: CASTILLA_TEST_BARANGAYS[0],
     });
     expect(fileOnBehalfCalls[0].business?.registrationNumber).toBe('DTI-2026-0001');
     expect(fileOnBehalfCalls[0].form).toMatchObject({
@@ -577,7 +588,7 @@ describe('ApplicationIntake — filing goes through the real backend', () => {
 
     expect(fileOnBehalfCalls[0].form).toMatchObject({ applyingAs: 'business' });
     expect(fileOnBehalfCalls[0].form?.['propertyOwner']).toBeUndefined();
-    expect(fileOnBehalfCalls[0].location).toBe(`123 Rizal Street, Barangay ${CASTILLA_BARANGAYS[0]}, Castilla, Sorsogon`);
+    expect(fileOnBehalfCalls[0].location).toBe(`123 Rizal Street, Barangay ${CASTILLA_TEST_BARANGAYS[0]}, ${TEST_TAIL}`);
   });
 });
 
@@ -620,7 +631,7 @@ describe('ApplicationIntake — Applying As', () => {
   function fillResidential(): void {
     component.applyingAs = 'residential';
     component.property.addressLine = 'Purok 4, Mabini Street';
-    component.property.barangay = CASTILLA_BARANGAYS[1];
+    component.property.barangay = CASTILLA_TEST_BARANGAYS[1];
   }
 
   it('asks it with no default, and will not leave the step without an answer', () => {
@@ -664,7 +675,7 @@ describe('ApplicationIntake — Applying As', () => {
     component.applyingAs = 'residential';
     component.useApplicantAddress();
     expect(component.property.addressLine).toBe('Purok 1, Rizal Street');
-    expect(component.property.barangay).toBe(CASTILLA_BARANGAYS[0]);
+    expect(component.property.barangay).toBe(CASTILLA_TEST_BARANGAYS[0]);
   });
 
   it('files a residential walk-in with no business, the property as its location, and no property owner', async () => {
@@ -689,7 +700,7 @@ describe('ApplicationIntake — Applying As', () => {
     const sent = fileOnBehalfCalls[0];
     expect('business' in sent).toBe(false);
     expect('businessId' in sent).toBe(false);
-    expect(sent.location).toBe(`Purok 4, Mabini Street, Barangay ${CASTILLA_BARANGAYS[1]}, Castilla, Sorsogon`);
+    expect(sent.location).toBe(`Purok 4, Mabini Street, Barangay ${CASTILLA_TEST_BARANGAYS[1]}, ${TEST_TAIL}`);
     expect(sent.form).toMatchObject({
       applyingAs: 'residential',
       ownerOrRepresentative: null,
@@ -775,7 +786,7 @@ describe('ApplicationIntake — who may apply for the chosen permit type', () =>
     component.next();
     component.applyingAs = 'residential';
     component.property.addressLine = 'Purok 4, Mabini Street';
-    component.property.barangay = CASTILLA_BARANGAYS[1];
+    component.property.barangay = CASTILLA_TEST_BARANGAYS[1];
     component.next();
     expect(component.currentStep()).toBe('application');
 
@@ -833,7 +844,7 @@ describe('ApplicationIntake — how the applicant receives the permit', () => {
   function record(): ApplicationRecord {
     return withProjectedFields({
       id: 'APP-7', referenceNumber: 'E-BPCO-2026-000107', businessId: '', businessName: 'Dela Cruz Sari-Sari Store',
-      applicantId: 'APL-7', applicant: 'Juan Dela Cruz', location: 'Castilla', permitType: 'Building Permit',
+      applicantId: 'APL-7', applicant: 'Juan Dela Cruz', location: TEST_CITY, permitType: 'Building Permit',
       applicationAction: 'New', officer: '—', dateSubmitted: '2026-11-03', dateValue: new Date(),
       lifecycleStatus: 'Submitted', evaluationStage: null, evaluationResult: null, paymentStatus: 'Not Yet Available',
       permitReleaseStatus: 'Not Ready', assessedAmountCentavos: null,
@@ -903,9 +914,9 @@ describe('ApplicationIntake — how the applicant receives the permit', () => {
       recipientName: 'Juan Dela Cruz',
       recipientMobile: '09171234567',
       addressLine: 'Purok 1, Rizal Street',
-      barangay: CASTILLA_BARANGAYS[0],
-      city: 'Castilla',
-      province: 'Sorsogon',
+      barangay: CASTILLA_TEST_BARANGAYS[0],
+      city: TEST_CITY,
+      province: TEST_PROVINCE,
     });
 
     component.deliveryAddress.recipientMobile = '0917';
@@ -929,7 +940,7 @@ describe('ApplicationIntake — how the applicant receives the permit', () => {
         receiveBy: 'delivery',
         address: {
           recipientName: 'Juan Dela Cruz', recipientMobile: '09171234567', addressLine: 'Purok 1, Rizal Street',
-          barangay: CASTILLA_BARANGAYS[0], city: 'Castilla', province: 'Sorsogon', landmark: 'Blue gate',
+          barangay: CASTILLA_TEST_BARANGAYS[0], city: TEST_CITY, province: TEST_PROVINCE, landmark: 'Blue gate',
         },
       },
     }]);
@@ -1067,5 +1078,80 @@ describe('ApplicationIntake — use or character of occupancy', () => {
     component.occupancy.group = 'B';
     component.onOccupancyChange();
     expect(component.occupancyServerError()).toBeNull();
+  });
+});
+
+/**
+ * Another LGU: the site line, its reading back (the pattern is built from
+ * the settings, with the LGU's name escaped) and the business's city and
+ * province follow whichever LGU is configured.
+ */
+describe('ApplicationIntake — another LGU', () => {
+  it('writes and reads back a site line for a city in another province', () => {
+    installLgu(NAGA_TEST_SETTINGS, NAGA_TEST_BARANGAYS);
+    const line = siteLine(' Purok 2, Panganiban Drive ', 'Dinaga');
+    expect(line).toBe('Purok 2, Panganiban Drive, Barangay Dinaga, City of Naga, Camarines Sur');
+    expect(parseSiteLine(line)).toEqual({ street: 'Purok 2, Panganiban Drive', barangay: 'Dinaga' });
+    // A line written for another LGU is not mistaken for this one's.
+    expect(parseSiteLine(`Purok 2, Barangay Poblacion, ${TEST_TAIL}`)).toBeNull();
+  });
+
+  it('escapes the LGU name, so a name with regex characters still matches only itself', () => {
+    installLgu({
+      ...NAGA_TEST_SETTINGS,
+      lgu: { ...NAGA_TEST_SETTINGS.lgu!, name: 'Sta. Cruz (Pob.)', officialName: 'Municipality of Sta. Cruz (Pob.)', kind: 'municipality' },
+    });
+    expect(parseSiteLine(siteLine('Lot 1', 'Uno'))).toEqual({ street: 'Lot 1', barangay: 'Uno' });
+    expect(parseSiteLine('Lot 1, Barangay Uno, StaX Cruz (Pob.), Camarines Sur')).toBeNull();
+  });
+
+  it('prints no province for a Metro Manila city', () => {
+    installLgu(MANILA_TEST_SETTINGS, MANILA_TEST_BARANGAYS);
+    const line = siteLine('1600 Taft Avenue', 'Barangay 659-A');
+    expect(line).toBe('1600 Taft Avenue, Barangay Barangay 659-A, City of Manila');
+    expect(parseSiteLine(line)).toEqual({ street: '1600 Taft Avenue', barangay: 'Barangay 659-A' });
+  });
+
+  it('offers that LGU’s barangays and files the business in its city and province', async () => {
+    installLgu(NAGA_TEST_SETTINGS, NAGA_TEST_BARANGAYS);
+    const calls: FileOnBehalfInput[] = [];
+    TestBed.configureTestingModule({
+      imports: [ApplicationIntake],
+      providers: [
+        {
+          provide: StaffApplicationsApi,
+          useValue: {
+            fileOnBehalf: (input: FileOnBehalfInput) => {
+              calls.push(input);
+              return Promise.resolve({ kind: 'refused', message: 'Stopped here by the test.' });
+            },
+            attachDocument: () => Promise.resolve({ kind: 'done', documentId: 'DOC-1' }),
+            page: () => Promise.resolve({ rows: [], nextCursor: null }),
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(ApplicationIntake);
+    const component: any = fixture.componentInstance;
+    fixture.detectChanges();
+    expect(component.barangays()).toEqual(NAGA_TEST_BARANGAYS);
+
+    fillApplicant(component);
+    component.next();
+    component.applyingAs = 'business';
+    fillBusiness(component);
+    component.next();
+    fillApplication(component, 'Building Permit');
+    component.next();
+    attachAllRequiredDocuments(component);
+    component.next();
+    expect(component.currentStep()).toBe('review');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(`Barangay ${NAGA_TEST_BARANGAYS[0]}, City of Naga, Camarines Sur`);
+
+    await component.submit();
+    expect(calls.length).toBe(1);
+    expect(calls[0].location).toBe(`${component.business.addressLine.trim()}, Barangay ${NAGA_TEST_BARANGAYS[0]}, City of Naga, Camarines Sur`);
+    expect(calls[0].business).toMatchObject({ city: 'City of Naga', province: 'Camarines Sur' });
   });
 });

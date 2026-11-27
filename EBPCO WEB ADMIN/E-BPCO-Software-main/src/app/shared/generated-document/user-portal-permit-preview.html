@@ -8,10 +8,14 @@
       }
 
       <div class="doc-generated-header">
-        <img src="/assets/logos/logo.png" alt="" aria-hidden="true" />
+        @if (sealUrl(); as seal) {
+          <img [src]="seal" alt="" aria-hidden="true" />
+        }
         <div class="lines">
           <span>{{ cfg.header.line1 }}</span>
-          <span>{{ cfg.header.line2 }}</span>
+          @if (cfg.header.line2) {
+            <span>{{ cfg.header.line2 }}</span>
+          }
           @if (cfg.header.line3) {
             <strong>{{ cfg.header.line3 }}</strong>
           }
@@ -190,7 +194,11 @@
       </div>
 
       <footer class="doc-generated-footer">
-        <p>This is a system-generated document issued by the Municipality of Castilla, Sorsogon.</p>
+        @if (issuer(); as by) {
+          <p>This is a system-generated document issued by the {{ by }}.</p>
+        } @else {
+          <p>This is a system-generated document.</p>
+        }
         <p>Document Ref. {{ documentRef() }} &middot; Generated {{ generatedOn }} &middot; Page 1 of 1</p>
       </footer>
     </article>

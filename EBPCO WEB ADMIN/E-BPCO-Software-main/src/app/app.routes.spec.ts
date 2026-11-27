@@ -16,6 +16,7 @@ const CANONICAL_PATHS = [
   'user-roles',
   'workflow',
   'system-logs',
+  'settings',
 ];
 
 // Legacy alias -> canonical target, as specified by the migration.
@@ -37,7 +38,15 @@ function findAdminLayoutRoute(): Route {
   return admin;
 }
 
-describe('app.routes /welcome (splash -> welcome -> login gateway)', () => {
+describe('app.routes root', () => {
+  it('sends the bare sign-in link to /login, where the welcome intro plays', () => {
+    const root = routes.find((r) => r.path === '' && r.pathMatch === 'full');
+    expect(root?.redirectTo).toBe('login');
+    expect(root?.loadComponent).toBeFalsy();
+  });
+});
+
+describe('app.routes /welcome (informational page, still reachable)', () => {
   it('registers a public, lazy-loaded /welcome route', () => {
     const welcome = routes.find((r) => r.path === 'welcome');
     expect(welcome).toBeTruthy();

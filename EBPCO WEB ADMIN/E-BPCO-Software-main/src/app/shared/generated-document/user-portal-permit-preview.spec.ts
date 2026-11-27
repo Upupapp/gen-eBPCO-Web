@@ -5,6 +5,17 @@ import { UserPortalPermitPreview } from './user-portal-permit-preview';
 import { USER_PORTAL_BASE_URL } from '../../core/config/user-portal.config';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { ApplicationDetailResult, StaffApplicationsApi } from '../../core/api/staff-applications.api';
+import {
+  CASTILLA_TEST_SETTINGS,
+  MANILA_TEST_SETTINGS,
+  NAGA_TEST_SETTINGS,
+  installLgu,
+  resetLgu,
+} from '../../core/lgu/lgu-settings.testing';
+
+/** The LGU these fixtures live in: the test preset (core/lgu/lgu-settings.testing.ts). */
+const TOWN = CASTILLA_TEST_SETTINGS.lgu!.name;
+const PROVINCE = CASTILLA_TEST_SETTINGS.lgu!.province!.name;
 
 /**
  * The verification QR's link.
@@ -67,14 +78,14 @@ describe('UserPortalPermitPreview — the verification QR link', () => {
   }, MOUNT_BUDGET);
 
   it('uses the configured User Portal address when it is given', async () => {
-    const fixture = mount('https://portal.castillasorsogon.gov.ph');
+    const fixture = mount('https://portal.example.gov.ph');
     await fixture.whenStable();
     fixture.detectChanges();
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     if (text.includes('/verify/')) {
       // The caption prints the address without its scheme, the number on its own line.
-      expect(text).toContain('Scan to verify at portal.castillasorsogon.gov.ph/verify/');
+      expect(text).toContain('Scan to verify at portal.example.gov.ph/verify/');
       expect(text).not.toContain(window.location.origin);
     }
   }, MOUNT_BUDGET);
@@ -158,7 +169,7 @@ describe('UserPortalPermitPreview — the same field map as the citizen\'s copy'
     const detail: ApplicationDetailResult = {
       kind: 'ok',
       detail: {
-        summary: { applyingAs, location: '10 Rizal Street, Bonga, Castilla, Sorsogon' } as never,
+        summary: { applyingAs, location: `10 Rizal Street, Bonga, ${TOWN}, ${PROVINCE}` } as never,
         form: { occupancyGroup: 'A' },
         payments: [],
         orderOfPayment: {
@@ -169,10 +180,10 @@ describe('UserPortalPermitPreview — the same field map as the citizen\'s copy'
         },
         applicantEmail: 'citizen@example.com',
         applicantMobile: '09170000101',
-        applicantAddress: { street: '10 Rizal Street', barangay: 'Bonga', city: 'Castilla', province: 'Sorsogon', postalCode: null },
+        applicantAddress: { street: '10 Rizal Street', barangay: 'Bonga', city: TOWN, province: PROVINCE, postalCode: null },
         business: applyingAs === 'business' ? {
           id: 'b-1', name: 'Villanueva Hardware', category: 'Retail', street: 'Rizal St', barangay: 'Poblacion',
-          city: 'Castilla', province: 'Sorsogon', registrationNumber: 'DTI-1', dateRegistered: '2026-01-01', status: 'Active',
+          city: TOWN, province: PROVINCE, registrationNumber: 'DTI-1', dateRegistered: '2026-01-01', status: 'Active',
         } : null,
         permit: { permitNumber: 'FP-2026-000001', issuedDate: '2026-11-04', scope: 'Perimeter fence', conditions: [] },
         timeline: [],
@@ -183,7 +194,7 @@ describe('UserPortalPermitPreview — the same field map as the citizen\'s copy'
     TestBed.configureTestingModule({
       imports: [Host],
       providers: [
-        { provide: USER_PORTAL_BASE_URL, useValue: 'https://citizen.castilla-ebpco.online' },
+        { provide: USER_PORTAL_BASE_URL, useValue: 'https://citizen.ebpco.example.gov.ph' },
         { provide: StaffApplicationsApi, useValue: { detail: () => Promise.resolve(detail) } },
       ],
     });
@@ -213,7 +224,7 @@ describe('UserPortalPermitPreview — the same field map as the citizen\'s copy'
     expect(text).not.toContain('2026.1');
     expect(text).not.toContain('Pending authorized signature');
     expect(text).toContain('Signed copy available at the release desk');
-    expect(text).toContain('Scan to verify at citizen.castilla-ebpco.online/verify/');
+    expect(text).toContain('Scan to verify at citizen.ebpco.example.gov.ph/verify/');
     // The amounts line up on the right.
     expect(el.querySelectorAll('.doc-generated-table td.num').length).toBeGreaterThan(0);
   }, MOUNT_BUDGET);
@@ -232,13 +243,13 @@ describe('UserPortalPermitPreview — the owner as the permit was issued', () =>
     const detail = {
       kind: 'ok',
       detail: {
-        summary: { applyingAs: 'residential', location: '10 Rizal Street, Bonga, Castilla, Sorsogon' } as never,
+        summary: { applyingAs: 'residential', location: `10 Rizal Street, Bonga, ${TOWN}, ${PROVINCE}` } as never,
         payments: [],
         orderOfPayment: null,
         applicantEmail: 'citizen@example.com',
         // The profile as the citizen has edited it since the permit was issued.
         applicantMobile: '09998887777',
-        applicantAddress: { street: '3 Mabini St.', barangay: 'Burabod', city: 'Castilla', province: 'Sorsogon', postalCode: null },
+        applicantAddress: { street: '3 Mabini St.', barangay: 'Burabod', city: TOWN, province: PROVINCE, postalCode: null },
         business: null,
         permit: { permitNumber: 'FP-2026-000001', issuedDate: '2026-11-04', scope: 'Perimeter fence', conditions: [], ...permitOwner },
         timeline: [],
@@ -269,12 +280,12 @@ describe('UserPortalPermitPreview — the owner as the permit was issued', () =>
 
   it('prints the name, contact and address kept on the permit, not the profile as edited since', async () => {
     const { rows } = await ownerRows({
-      ownerName: 'Maria Reyes Santos', ownerAddress: '12 Rizal St., Bonga, Castilla, Sorsogon', ownerContact: '09171234567',
+      ownerName: 'Maria Reyes Santos', ownerAddress: `12 Rizal St., Bonga, ${TOWN}, ${PROVINCE}`, ownerContact: '09171234567',
     });
     expect(rows).toEqual([
       ['Owner / Permittee name', 'Maria Reyes Santos'],
       ['Contact number', '09171234567'],
-      ['Address', '12 Rizal St., Bonga, Castilla, Sorsogon'],
+      ['Address', `12 Rizal St., Bonga, ${TOWN}, ${PROVINCE}`],
     ]);
   }, MOUNT_BUDGET);
 
@@ -292,7 +303,62 @@ describe('UserPortalPermitPreview — the owner as the permit was issued', () =>
     expect(rows).toEqual([
       ['Owner / Permittee name', applicant || 'Not on file'],
       ['Contact number', '09998887777'],
-      ['Address', '3 Mabini St., Burabod, Castilla, Sorsogon'],
+      ['Address', `3 Mabini St., Burabod, ${TOWN}, ${PROVINCE}`],
     ]);
+  }, MOUNT_BUDGET);
+});
+
+/**
+ * The letterhead and footer name the configured LGU — never a hard-coded one.
+ * A city in another province, and a Metro Manila city, which prints no
+ * province (its "province" is a district).
+ */
+describe('UserPortalPermitPreview — the LGU on the letterhead', () => {
+  const MOUNT_BUDGET = 20_000;
+
+  afterEach(() => resetLgu());
+
+  async function render(): Promise<HTMLElement> {
+    TestBed.configureTestingModule({
+      imports: [Host],
+      providers: [
+        { provide: USER_PORTAL_BASE_URL, useValue: '' },
+        { provide: StaffApplicationsApi, useValue: { detail: () => Promise.resolve({ kind: 'failed', message: 'offline' }) } },
+      ],
+    });
+    const store = TestBed.inject(ApplicationStore);
+    // One the Building Official issues: a BFP permit carries the national DILG header instead.
+    const app = store.applications().find((a) => a.permitType !== null && !/BFP/.test(a.permitType))!;
+    const fixture = TestBed.createComponent(Host);
+    fixture.componentInstance.id = app.id;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('prints a city in another province, on the header and the footer', async () => {
+    installLgu(NAGA_TEST_SETTINGS);
+    const el = await render();
+    const header = el.querySelector('.doc-generated-header')?.textContent ?? '';
+    expect(header).toContain('Province of Camarines Sur');
+    expect(header).toContain('City of Naga');
+    expect(el.querySelector('.doc-generated-footer')?.textContent).toContain('issued by the City of Naga, Camarines Sur.');
+    expect(el.textContent).not.toContain(TOWN);
+  }, MOUNT_BUDGET);
+
+  it('prints no province for a Metro Manila city', async () => {
+    installLgu(MANILA_TEST_SETTINGS);
+    const el = await render();
+    const header = el.querySelector('.doc-generated-header')?.textContent ?? '';
+    expect(header).not.toContain('Province of');
+    expect(header).toContain('City of Manila');
+    expect(el.querySelector('.doc-generated-footer')?.textContent).toContain('issued by the City of Manila.');
+  }, MOUNT_BUDGET);
+
+  it('shows no seal image when the LGU has none', async () => {
+    installLgu(NAGA_TEST_SETTINGS);
+    const el = await render();
+    expect(el.querySelector('.doc-generated-header img')).toBeNull();
   }, MOUNT_BUDGET);
 });

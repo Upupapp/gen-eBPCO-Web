@@ -5,6 +5,14 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Businesses } from './businesses';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { API_BASE_URL } from '../../core/api/api.config';
+import { CASTILLA_TEST_SETTINGS, installCastilla, resetLgu } from '../../core/lgu/lgu-settings.testing';
+
+const TEST_CITY = CASTILLA_TEST_SETTINGS.lgu!.name;
+const TEST_PROVINCE = CASTILLA_TEST_SETTINGS.lgu!.province!.name;
+
+beforeEach(() => installCastilla());
+afterEach(() => resetLgu());
+
 
 // `protected` members are accessed via `as any` throughout — the standard
 // pattern in this codebase for exercising component-internal state from a
@@ -33,7 +41,7 @@ describe('Businesses — business rows and linked permits are genuinely store-so
     const text = el.textContent ?? '';
 
 
-    // `subdomain` was `slugify(name) + '.castillasorsogon.gov.ph'` — a hostname
+    // `subdomain` was `slugify(name)` + the LGU's web domain — a hostname
 
     // invented on the LGU's REAL government domain, in a table column, the
 
@@ -43,7 +51,7 @@ describe('Businesses — business rows and linked permits are genuinely store-so
 
     // serve it as "leftovers from a multi-tenant template" (P-F3).
 
-    expect(text).not.toContain('.castillasorsogon.gov.ph');
+    expect(text).not.toMatch(/\.[a-z]+\.gov\.ph/);
 
     expect(text).not.toContain('Sub Domain');
 
@@ -142,8 +150,8 @@ describe('Businesses — real business directory (P-4b, GET /staff/businesses)',
     category: 'Construction',
     street: '12 Rizal St',
     barangay: 'Poblacion',
-    city: 'Castilla',
-    province: 'Sorsogon',
+    city: TEST_CITY,
+    province: TEST_PROVINCE,
     registrationNumber: 'REG-0001',
     dateRegistered: '2026-01-05',
     status: 'Active',

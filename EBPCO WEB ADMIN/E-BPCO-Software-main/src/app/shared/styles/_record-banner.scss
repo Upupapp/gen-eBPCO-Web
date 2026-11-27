@@ -1,13 +1,18 @@
-// The Castilla Town Hall behind a record's avatar, dimmed like a modal's
-// backdrop and cropped to the photo's top-center, where the "Castilla Town
-// Hall" sign and seal are.
+// The LGU's photo (Settings → Photo, usually its town or city hall) behind a
+// record's avatar, dimmed like a modal's backdrop and cropped to the photo's
+// top-center. `--lgu-photo` is set on <html> by the LguSettings store as
+// url("blob:…"), or `none`; with no photo the banner is the brand gradient
+// alone.
 //
 // A mixin, not only the `.record-banner` rule in _detail-view.scss, because
 // Application Details draws its applicant card with its own `.banner` markup
-// and never used that rule — so when the photo went onto every other record's
-// banner, that one card kept the old empty gray box with a generic image icon.
-// Both now take the photo from here, so they cannot drift apart again.
+// and never used that rule. Both take the photo from here, so they cannot
+// drift apart again.
+@use 'tokens' as *;
+
 @mixin town-hall-photo {
-  background: linear-gradient(rgba(20, 22, 28, 0.45), rgba(20, 22, 28, 0.45)),
-    url('/assets/backgrounds/municipality.png') top center / cover no-repeat;
+  background:
+    linear-gradient(rgba(20, 22, 28, 0.45), rgba(20, 22, 28, 0.45)),
+    var(--lgu-photo, none) top center / cover no-repeat,
+    linear-gradient(135deg, #{$color-brand-700}, #{$color-brand-deep});
 }

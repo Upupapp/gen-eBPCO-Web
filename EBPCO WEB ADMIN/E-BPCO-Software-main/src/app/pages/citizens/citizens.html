@@ -480,19 +480,23 @@
                   @if (rectifyField() === 'barangay') {
                     <select id="rectify-value" class="select-input" [(ngModel)]="rectifyValue">
                       <option value="" disabled>Select a barangay</option>
-                      @for (b of barangays; track b) {
+                      @for (b of barangays(); track b) {
                         <option [value]="b">{{ b }}</option>
                       }
                     </select>
                   } @else if (rectifyField() === 'city') {
                     <select id="rectify-value" class="select-input" [(ngModel)]="rectifyValue">
                       <option value="" disabled>Select</option>
-                      <option [value]="castillaCity">{{ castillaCity }}</option>
+                      @if (lguCity()) {
+                        <option [value]="lguCity()">{{ lguCity() }}</option>
+                      }
                     </select>
                   } @else if (rectifyField() === 'province') {
                     <select id="rectify-value" class="select-input" [(ngModel)]="rectifyValue">
                       <option value="" disabled>Select</option>
-                      <option [value]="castillaProvince">{{ castillaProvince }}</option>
+                      @if (lguProvince()) {
+                        <option [value]="lguProvince()">{{ lguProvince() }}</option>
+                      }
                     </select>
                   } @else {
                     <input id="rectify-value" class="text-input" [(ngModel)]="rectifyValue"

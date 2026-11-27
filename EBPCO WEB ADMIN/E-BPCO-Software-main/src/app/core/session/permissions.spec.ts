@@ -189,6 +189,14 @@ describe('officer positions — which screens an officer sees', () => {
     expect(keys).toContain('payments');
     // The owner's ruling: approving access requests is the super admin's alone.
     expect(keys).not.toContain('access-requests');
+    // The LGU's settings are staff:administer.
+    expect(keys).toContain('settings');
+  });
+
+  it('only staff:administer opens Settings', () => {
+    expect(opens(officer(SCOPES.cashier, null, 'Payment Officer'))).not.toContain('settings');
+    expect(canAccessPath(officer(SCOPES.administrator, null, 'Administrator'), '/settings')).toBe(true);
+    expect(canAccessPath(officer(SCOPES.receiving, null, 'Administrator'), '/settings')).toBe(false);
   });
 
   it('the super admin opens every module', () => {

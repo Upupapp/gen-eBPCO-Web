@@ -1,50 +1,40 @@
-<div class="auth-shell" (mousemove)="onVisualMouseMove($event)" (mouseleave)="onVisualMouseLeave()">
-  <div class="auth-visual">
-    <svg class="visual-shape" viewBox="0 0 100 130" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <path
-          id="blobPath"
-          d="M0,0 H62 C83,3 101,19 96,49 C93,67 71,65 68,78 C66,88 93,83 86,96 C81,106 65,103 60,130 L0,130 Z"
-        />
-        <clipPath id="blobClip" clipPathUnits="userSpaceOnUse">
-          <use href="#blobPath" />
-        </clipPath>
-        <linearGradient id="redTint" x1="0" y1="0" x2="75" y2="130" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stop-color="#ff6b4a" />
-          <stop offset="0.45" stop-color="#d50000" />
-          <stop offset="1" stop-color="#5c0b12" />
-        </linearGradient>
-      </defs>
+<div class="shell">
+  <section class="visual" [attr.aria-label]="panelLabel()">
+    <div class="photo" aria-hidden="true"></div>
+    <div class="tint" aria-hidden="true"></div>
 
-      <g clip-path="url(#blobClip)">
-        <image
-          href="/assets/backgrounds/auth-skyline.jpg"
-          x="0"
-          y="0"
-          width="100"
-          height="130"
-          preserveAspectRatio="xMidYMid slice"
-          class="visual-photo-img"
-        />
-        <rect x="0" y="0" width="100" height="130" fill="url(#redTint)" class="visual-tint" />
-      </g>
-
-      <use href="#blobPath" class="visual-border" />
+    <svg class="wave" viewBox="0 0 1000 160" preserveAspectRatio="none" aria-hidden="true">
+      <path class="wave-back" d="M0 104 C 240 30, 520 52, 760 102 S 960 150, 1000 140 V160 H0 Z" />
+      <path class="wave-ribbon" d="M0 132 C 260 62, 560 84, 800 124 S 970 156, 1000 146" />
+      <path class="wave-front" d="M0 150 C 300 104, 600 116, 860 146 S 980 160, 1000 156 V160 H0 Z" />
+      <path class="wave-edge" d="M0 160 V146 C 280 112, 680 168, 1000 128 V160 Z" />
     </svg>
 
-    <span class="visual-grain" aria-hidden="true"></span>
+    <svg class="divider" viewBox="0 0 200 1000" preserveAspectRatio="none" aria-hidden="true">
+      <path class="divider-fill" d="M200 0 H128 C 36 190, 34 380, 104 520 C 170 650, 178 820, 70 1000 H200 Z" />
+      <path class="divider-glow" d="M128 0 C 36 190, 34 380, 104 520 C 170 650, 178 820, 70 1000" />
+      <path class="divider-ribbon" d="M128 0 C 36 190, 34 380, 104 520 C 170 650, 178 820, 70 1000" />
+      <path class="divider-ribbon-2" d="M110 0 C 18 190, 16 380, 86 520 C 152 650, 160 820, 52 1000" />
+    </svg>
 
-    <div class="visual-content" [style.--parallax]="visualParallax()">
-      <div class="visual-seal">
+    <div class="content">
+      <div class="seal-wrap">
         <app-dilg-seal [size]="150" [dimensional]="true" />
       </div>
-      <p class="visual-tagline">Electronic Building Permit and Certificate of Occupancy</p>
-      <p class="visual-subtagline">Municipality of Castilla, Sorsogon</p>
+      <p class="brand-big">{{ systemName() }}</p>
+      <p class="tagline">{{ tagline() }}</p>
+      @if (lguLine()) {
+        <p class="sub">{{ lguLine() }}</p>
+      }
     </div>
-  </div>
+  </section>
 
-  <div class="auth-panel">
+  <main class="panel" (focusin)="endIntro()">
     <ng-content></ng-content>
-    <p class="auth-footer">&copy; {{ currentYear }} Municipality of Castilla, Sorsogon. All rights reserved.</p>
-  </div>
+    <p class="foot">{{ footer() }}</p>
+  </main>
+
+  @if (playing()) {
+    <button type="button" class="skip" (click)="endIntro()">Skip intro</button>
+  }
 </div>

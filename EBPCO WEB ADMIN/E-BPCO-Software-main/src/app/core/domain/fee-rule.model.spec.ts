@@ -1,5 +1,6 @@
 import { ALL_PERMIT_TYPES } from './permit.model';
 import { FEE_RULES, feeMatrixFor, feeRulesForPermitType } from './fee-rule.model';
+import { CASTILLA_TEST_SETTINGS, installCastilla, resetLgu } from '../lgu/lgu-settings.testing';
 
 describe('Fee rule catalog — all 17 permit mappings', () => {
   it('every one of the 17 permit types has at least one REQUIRED fee line (the generic filing fee, at minimum)', () => {
@@ -51,7 +52,7 @@ describe('Fee rule catalog — official fee families per the task specification'
     }
   });
 
-  it('Plumbing Permit and Sanitary Permit are billed under two independent rule ids — matching the real Castilla Unified Application Form\'s Box 6, which lists them as separate line items', () => {
+  it('Plumbing Permit and Sanitary Permit are billed under two independent rule ids — matching the real Unified Application Form\'s Box 6, which lists them as separate line items', () => {
     const plumbingEntries = feeRulesForPermitType('Plumbing Permit').filter(
       (e) => e.applicability === 'required',
     );
@@ -108,7 +109,7 @@ describe('Fee rule catalog — official fee families per the task specification'
     }
   });
 
-  it('Architectural, Civil / Structural, and Interior Design Permit each require their own fee line — per the real Castilla Unified Application Form\'s Box 6, which lists all three as separate assessed items', () => {
+  it('Architectural, Civil / Structural, and Interior Design Permit each require their own fee line — per the real Unified Application Form\'s Box 6, which lists all three as separate assessed items', () => {
     const expected: [string, string][] = [
       ['Architectural Permit', 'architectural-permit-fee'],
       ['Civil / Structural Permit', 'civil-structural-permit-fee'],
@@ -179,16 +180,36 @@ describe('Fee rule catalog — honesty about unverified amounts', () => {
     }
   });
 
-  it('every rule cites at least one source with a real URL', () => {
+  it('every rule cites at least one source; a URL, when there is one, is an https link', () => {
     for (const rule of FEE_RULES) {
       expect(rule.sources.length).toBeGreaterThan(0);
       for (const src of rule.sources) {
-        // SRC_CASTILLA_UNIFIED_FORM points at the actual official form
-        // bundled under public/assets/permits/ (obtained and reviewed in
-        // full) rather than an external https link — see its own
-        // accessNote for why that's still an honest, checkable citation.
-        expect(src.url).toMatch(/^(https:\/\/|\/assets\/permits\/)/);
+        // The LGU's own sources link its website from the LGU settings, and
+        // none before one is set: nothing is bundled any more.
+        if (src.url !== '') expect(src.url).toMatch(/^https:\/\//);
       }
     }
+  });
+
+  it("names the configured LGU in its own sources, and no LGU before one is set", () => {
+    resetLgu();
+    const lguSources = () => FEE_RULES.flatMap((rule) => rule.sources).filter((src) => /Unified Application Form|Citizen's Charter/.test(src.title) && !/BFP|Bureau/.test(src.title));
+    expect(lguSources().length).toBeGreaterThan(0);
+    for (const src of lguSources()) {
+      expect(src.publisher).toMatch(/^The LGU/);
+      expect(src.url).toBe('');
+    }
+    installCastilla();
+    for (const src of lguSources()) {
+      expect(src.publisher.startsWith(CASTILLA_TEST_SETTINGS.lgu!.officialName)).toBe(true);
+      expect(src.url).toBe(CASTILLA_TEST_SETTINGS.contact.website);
+    }
+    resetLgu();
+  });
+
+  it('local fee lines carry LGU-neutral codes', () => {
+    const local = FEE_RULES.filter((rule) => rule.authority === 'LGU' && rule.code.includes('-'));
+    expect(local.some((rule) => rule.code === 'LGU-ARC-01')).toBe(true);
+    for (const rule of local) expect(rule.code).toMatch(/^LGU-[A-Z]{3}-\d{2}$/);
   });
 });

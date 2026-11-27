@@ -3,6 +3,8 @@
 // any future applicant-editing surface reuses the same rules instead of
 // re-implementing its own regex).
 
+import { lguSettingsNow } from '../../core/lgu/lgu-state';
+
 export interface FieldValidation {
   valid: boolean;
   /** Null when valid — a specific, human-readable message when not. */
@@ -42,7 +44,10 @@ export function validateEmail(raw: string): FieldValidation {
 }
 
 export const MOBILE_FORMAT_EXAMPLE = '0917 123 4567 (or +63 917 123 4567)';
-export const LANDLINE_FORMAT_EXAMPLE = '(056) 123 4567';
+/** A landline in the LGU's own area code, from its settings (`contact.landlineExample`, e.g. "(056) 123 4567"). */
+export function landlineFormatExample(): string {
+  return lguSettingsNow().contact.landlineExample;
+}
 
 function stripPhoneFormatting(raw: string): string {
   return raw.replace(/[\s\-().]/g, '');
@@ -85,7 +90,7 @@ export function validateMobileNumber(raw: string, required = true): FieldValidat
  * Philippine landline — area code + local number, with or without the
  * leading trunk '0' or a '+63'/'63' country code. Deliberately permissive
  * on total digit count (7–9 digits after stripping the trunk/country
- * prefix): exact area-code-specific lengths vary by region and Castilla's
+ * prefix): exact area-code-specific lengths vary by region and an LGU's
  * own local exchange format isn't something this form should hardcode
  * without LGU confirmation — see requirements-catalog.ts's verification
  * notice for the same "don't invent LGU-specific specifics" rule applied
@@ -112,7 +117,7 @@ export function validateLandlineNumber(raw: string, required = false): FieldVali
   if (digits.length < 7 || digits.length > 9) {
     return {
       valid: false,
-      error: `Enter a valid landline number including area code, e.g. ${LANDLINE_FORMAT_EXAMPLE}.`,
+      error: `Enter a valid landline number including area code, e.g. ${landlineFormatExample()}.`,
       normalized: trimmed,
     };
   }

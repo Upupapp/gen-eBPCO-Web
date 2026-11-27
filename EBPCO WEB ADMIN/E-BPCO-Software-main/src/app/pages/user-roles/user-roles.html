@@ -686,7 +686,7 @@
               type="email"
               name="email"
               autocomplete="off"
-              placeholder="officer@castilla.gov.ph"
+              [placeholder]="emailPlaceholder()"
               [ngModel]="editEmail()"
               (ngModelChange)="editEmail.set($event)"
               [disabled]="editWorking()"

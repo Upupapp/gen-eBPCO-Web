@@ -15,6 +15,9 @@
  * server's sentence about it.
  */
 
+import { lguSettingsNow } from '../lgu/lgu-state';
+import { expandFormat } from '../lgu/number-format';
+
 export type ImportKind = 'permits' | 'businesses';
 
 /** How a register writes 03/04/2019: month first (Philippine usage) or day first. */
@@ -73,7 +76,12 @@ export const PERMIT_FIELDS: readonly ImportField[] = [
     aliases: ['Type', 'Type of Permit', 'Kind of Permit', 'Permit Kind', 'Uri', 'Uri ng Permit', 'Klase', 'Permit Applied'],
   },
   {
-    key: 'permitNumber', label: 'Permit No.', required: true, example: 'BP-2019-0412',
+    key: 'permitNumber', label: 'Permit No.', required: true,
+    // In this LGU's permit number format (a register's older numbers may differ; any text is read).
+    get example(): string {
+      const settings = lguSettingsNow();
+      return expandFormat(settings.numberFormats.permit, { prefix: 'BP', shortCode: settings.shortCode, year: 2019, seq: 412 });
+    },
     // Not a bare "No.": a register's first column is usually its own row count.
     aliases: ['Permit Number', 'Permit No', 'Permit #', 'Permit Num', 'Numero ng Permit', 'Clearance No.', 'Certificate No.'],
   },

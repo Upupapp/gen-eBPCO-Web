@@ -281,6 +281,22 @@
   line-height: 1.5;
 }
 
+// "Loading the form…", "No form uploaded for this LGU": one quiet line above
+// the page, never printed.
+.doc-form-notice {
+  margin: 0;
+  padding: 0.7rem 1.25rem;
+  background: $color-bg-subtle;
+  border-bottom: 1px solid $color-border;
+  color: $color-ink-600;
+  font-size: 0.85rem;
+
+  a {
+    color: $color-brand-600;
+    font-weight: 600;
+  }
+}
+
 .doc-pdf-frame-full {
   display: block;
   width: 100%;

@@ -27,7 +27,7 @@ import { Session, SessionService } from '../../core/session/session.service';
  */
 const member = (over: Record<string, unknown> = {}) => ({
   id: 'USR-1',
-  email: 'ana.reyes@castillasorsogon.gov.ph',
+  email: 'ana.reyes@example.gov.ph',
   fullName: 'Engr. Ana Reyes',
   roles: ['evaluator'],
   status: 'Active',
@@ -63,7 +63,7 @@ const viewer = (over: Partial<Session> = {}): Session => ({
 });
 
 const administrator = (): Session => viewer({
-  accountId: 'ADMIN-2', name: 'Rey', email: 'rey@castillasorsogon.gov.ph', role: 'Administrator',
+  accountId: 'ADMIN-2', name: 'Rey', email: 'rey@example.gov.ph', role: 'Administrator',
   scopes: ['staff:administer', 'citizens:read'], wireRoles: ['administrator'], position: 'Administrator',
 });
 
@@ -309,17 +309,17 @@ describe('Staff directory', () => {
     const c = page(fixture);
     c.openCreate('fire-safety-evaluator');
     c.editName.set('Insp. Jose Cruz');
-    c.editEmail.set('jose.cruz@castillasorsogon.gov.ph');
+    c.editEmail.set('jose.cruz@example.gov.ph');
     const pending = c.createAccount();
 
     const http = TestBed.inject(HttpTestingController);
     await tick();
     const created = http.expectOne((r) => r.url === '/staff/users' && r.method === 'POST');
     expect(created.request.body).toEqual({
-      email: 'jose.cruz@castillasorsogon.gov.ph', fullName: 'Insp. Jose Cruz', roles: ['evaluator'],
+      email: 'jose.cruz@example.gov.ph', fullName: 'Insp. Jose Cruz', roles: ['evaluator'],
     });
     created.flush({
-      ...member({ id: 'USR-2', email: 'jose.cruz@castillasorsogon.gov.ph', fullName: 'Insp. Jose Cruz', status: 'Pending' }),
+      ...member({ id: 'USR-2', email: 'jose.cruz@example.gov.ph', fullName: 'Insp. Jose Cruz', status: 'Pending' }),
       nextStep: 'The officer must set a password through the account-recovery flow before they can sign in.',
     });
     await tick();
@@ -339,7 +339,7 @@ describe('Staff directory', () => {
     level.flush({});
     await tick();
     http.expectOne((r) => r.url === '/staff/users' && r.method === 'GET').flush({
-      data: [member(), member({ id: 'USR-2', email: 'jose.cruz@castillasorsogon.gov.ph', status: 'Pending' })],
+      data: [member(), member({ id: 'USR-2', email: 'jose.cruz@example.gov.ph', status: 'Pending' })],
     });
     await tick();
     flushAccess(http, { 'USR-2': { level: 'view-edit', evaluationStages: ['Fire Safety'] } });
@@ -351,7 +351,7 @@ describe('Staff directory', () => {
   it('an administrator cannot delete, nor edit a super admin', async () => {
     const fixture = await mount(
       (http) => http.expectOne('/staff/users').flush({
-        data: [member({ id: 'USR-1', roles: ['super-admin'] }), member({ id: 'USR-2', email: 'two@castillasorsogon.gov.ph' })],
+        data: [member({ id: 'USR-1', roles: ['super-admin'] }), member({ id: 'USR-2', email: 'two@example.gov.ph' })],
       }),
       {},
       administrator(),
@@ -533,8 +533,8 @@ describe('Staff directory', () => {
   it('refuses to disable the last enabled super admin, before sending anything', async () => {
     const fixture = await mount((http) =>
       http.expectOne('/staff/users').flush({ data: [
-        member({ id: 'USR-1', roles: ['super-admin'], email: 'only@castillasorsogon.gov.ph' }),
-        member({ id: 'USR-2', roles: ['evaluator'], email: 'other@castillasorsogon.gov.ph' }),
+        member({ id: 'USR-1', roles: ['super-admin'], email: 'only@example.gov.ph' }),
+        member({ id: 'USR-2', roles: ['evaluator'], email: 'other@example.gov.ph' }),
       ] }),
     );
     const c = page(fixture);
@@ -549,7 +549,7 @@ describe('Staff directory', () => {
     const fixture = await mount((http) =>
       http.expectOne('/staff/users').flush({ data: [
         member({ id: 'USR-1', roles: ['super-admin'] }),
-        member({ id: 'USR-2', roles: ['super-admin'], email: 'two@castillasorsogon.gov.ph' }),
+        member({ id: 'USR-2', roles: ['super-admin'], email: 'two@example.gov.ph' }),
       ] }),
     );
     const c = page(fixture);
@@ -563,7 +563,7 @@ describe('Staff directory', () => {
     const fixture = await mount((http) =>
       http.expectOne('/staff/users').flush({ data: [
         member({ id: 'USR-1', roles: ['super-admin'] }),
-        member({ id: 'USR-2', roles: ['super-admin'], status: 'Disabled', email: 'two@castillasorsogon.gov.ph' }),
+        member({ id: 'USR-2', roles: ['super-admin'], status: 'Disabled', email: 'two@example.gov.ph' }),
       ] }),
     );
     const c = page(fixture);

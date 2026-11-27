@@ -564,20 +564,20 @@
                 <div class="field">
                   <label for="edit-biz-barangay">Barangay<span class="required">*</span></label>
                   <select id="edit-biz-barangay" class="input" [(ngModel)]="form.barangay">
-                    @for (b of barangayOptions; track b) { <option [value]="b">{{ b }}</option> }
+                    @for (b of barangayOptions(); track b) { <option [value]="b">{{ b }}</option> }
                   </select>
                 </div>
                 <div class="field">
                   <label for="edit-biz-city">City / municipality<span class="required">*</span></label>
                   <select id="edit-biz-city" class="input" [(ngModel)]="form.city">
-                    <option value="Castilla">Castilla</option>
+                    <option [value]="lgu.lguName()">{{ lgu.lguName() || 'Not set up' }}</option>
                   </select>
                 </div>
               </div>
               <div class="field">
                 <label for="edit-biz-province">Province<span class="required">*</span></label>
                 <select id="edit-biz-province" class="input" [(ngModel)]="form.province">
-                  <option value="Sorsogon">Sorsogon</option>
+                  <option [value]="lgu.provinceName()">{{ lgu.provinceName() || 'None' }}</option>
                 </select>
               </div>
 
@@ -611,11 +611,11 @@
               </div>
               <div>
                 <dt>Barangay</dt>
-                <dd>{{ row.city }}, Castilla</dd>
+                <dd>{{ row.city }}{{ lguNameSuffix() }}</dd>
               </div>
               <div>
                 <dt>Province</dt>
-                <dd>Sorsogon, Region V</dd>
+                <dd>{{ provinceRegion() }}</dd>
               </div>
               <div>
               </div>
@@ -905,23 +905,23 @@
         <h2>Address Information</h2>
         <label for="region" class="field-label">Region</label>
         <select id="region" class="select-input" [(ngModel)]="newBusiness.region">
-          <option value="region-5">Region V (Bicol Region)</option>
+          <option [value]="lgu.regionShort()">{{ regionLabel() }}</option>
         </select>
 
         <label for="province" class="field-label">Province</label>
         <select id="province" class="select-input" [(ngModel)]="newBusiness.province">
-          <option value="sorsogon">Sorsogon</option>
+          <option [value]="lgu.provinceName()">{{ lgu.provinceName() || 'None' }}</option>
         </select>
 
         <label for="city-municipality" class="field-label">City/Municipality</label>
         <select id="city-municipality" class="select-input" [(ngModel)]="newBusiness.cityMunicipality">
-          <option value="castilla">Castilla</option>
+          <option [value]="lgu.lguName()">{{ lgu.lguName() || 'Not set up' }}</option>
         </select>
 
         <label for="barangay" class="field-label">Barangay</label>
         <select id="barangay" class="select-input" [(ngModel)]="newBusiness.barangay">
           <option value="">Select Barangay</option>
-          @for (b of barangayOptions; track b) { <option [value]="b">{{ b }}</option> }
+          @for (b of barangayOptions(); track b) { <option [value]="b">{{ b }}</option> }
         </select>
       </div>
     </div>

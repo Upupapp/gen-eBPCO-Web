@@ -3,7 +3,15 @@ import { ApplicationIntake } from './application-intake';
 import {
   ApplicationDetailResult, DocumentProvenance, FileOnBehalfInput, FileOnBehalfResult, StaffApplicationsApi,
 } from '../../core/api/staff-applications.api';
-import { CASTILLA_BARANGAYS } from '../../core/domain/castilla-barangays';
+import { CASTILLA_TEST_BARANGAYS, CASTILLA_TEST_SETTINGS, installCastilla, resetLgu } from '../../core/lgu/lgu-settings.testing';
+
+const TEST_CITY = CASTILLA_TEST_SETTINGS.lgu!.name;
+const TEST_PROVINCE = CASTILLA_TEST_SETTINGS.lgu!.province!.name;
+const TEST_TAIL = `${TEST_CITY}, ${TEST_PROVINCE}`;
+
+beforeEach(() => installCastilla());
+afterEach(() => resetLgu());
+
 
 /**
  * Save as Draft (admin portal half of the draft-saving feature): a walk-in
@@ -20,7 +28,7 @@ function fillApplicant(component: any): void {
   component.applicant.email = 'juan.delacruz@gmail.com';
   component.applicant.mobileNumber = '09171234567';
   component.applicant.addressLine = 'Purok 1, Rizal Street';
-  component.applicant.barangay = component.barangays[0];
+  component.applicant.barangay = component.barangays()[0];
   component.emailVerified.set(true);
 }
 
@@ -28,7 +36,7 @@ function fillBusiness(component: any): void {
   component.applyingAs = 'business';
   component.business.registeredName = 'Dela Cruz Sari-Sari Store';
   component.business.addressLine = '123 Rizal Street';
-  component.business.barangay = component.barangays[0];
+  component.business.barangay = component.barangays()[0];
   component.business.ownerOrRepresentative = 'Juan Dela Cruz';
   component.business.registrationNumber = 'DTI-2026-0001';
   component.business.dateRegistered = new Date().toISOString().slice(0, 10);
@@ -198,10 +206,10 @@ describe('ApplicationIntake — resuming a staff-authored Draft', () => {
         applicantEmail: 'juan.delacruz@gmail.com', applicantEmailVerifiedAt: '2026-09-01T00:00:00.000Z',
         applicantMobile: '09171234567',
         applicantFirstName: 'Juan', applicantMiddleName: 'Reyes', applicantLastName: 'Dela Cruz',
-        applicantAddress: { street: 'Purok 1, Rizal Street', barangay: CASTILLA_BARANGAYS[0], city: null, province: null, postalCode: null },
+        applicantAddress: { street: 'Purok 1, Rizal Street', barangay: CASTILLA_TEST_BARANGAYS[0], city: null, province: null, postalCode: null },
         business: {
           id: 'BIZ-1', name: 'Dela Cruz Sari-Sari Store', category: 'Retail', street: '123 Rizal Street',
-          barangay: CASTILLA_BARANGAYS[0], city: 'Castilla', province: 'Sorsogon',
+          barangay: CASTILLA_TEST_BARANGAYS[0], city: TEST_CITY, province: TEST_PROVINCE,
           registrationNumber: 'DTI-2026-0001', dateRegistered: '2026-01-01', status: 'Active',
         },
         form: {
@@ -269,7 +277,7 @@ describe('ApplicationIntake — resuming a staff-authored Draft', () => {
       business: null,
       summary: {
         ...base.summary, businessName: null,
-        location: `Purok 4, Mabini Street, Barangay ${CASTILLA_BARANGAYS[1]}, Castilla, Sorsogon`,
+        location: `Purok 4, Mabini Street, Barangay ${CASTILLA_TEST_BARANGAYS[1]}, ${TEST_TAIL}`,
       },
       form: {
         scopeOfWork: 'Perimeter fence', applicantType: 'Individual', applyingAs: 'residential',
@@ -285,7 +293,7 @@ describe('ApplicationIntake — resuming a staff-authored Draft', () => {
 
     expect(component.applyingAs).toBe('residential');
     expect(component.property.addressLine).toBe('Purok 4, Mabini Street');
-    expect(component.property.barangay).toBe(CASTILLA_BARANGAYS[1]);
+    expect(component.property.barangay).toBe(CASTILLA_TEST_BARANGAYS[1]);
     expect(Object.keys(component.property)).toEqual(['addressLine', 'barangay']);
 
     await component.saveAsDraft();

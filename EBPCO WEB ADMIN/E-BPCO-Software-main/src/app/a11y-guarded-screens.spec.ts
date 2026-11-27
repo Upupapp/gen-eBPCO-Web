@@ -19,6 +19,7 @@ import { AccessRequests } from './pages/access-requests/access-requests';
 import { UserRoles } from './pages/user-roles/user-roles';
 import { Workflow } from './pages/workflow/workflow';
 import { SystemLogs } from './pages/system-logs/system-logs';
+import { Settings } from './pages/settings/settings';
 
 /**
  * Accessibility of the twelve screens behind authGuard.
@@ -68,6 +69,8 @@ const SCREENS: ReadonlyArray<{ route: string; component: unknown }> = [
   { route: 'user-roles', component: UserRoles },
   { route: 'workflow', component: Workflow },
   { route: 'system-logs', component: SystemLogs },
+  // Mounted here in its loading state; settings.spec.ts runs axe on the loaded form.
+  { route: 'settings', component: Settings },
 ];
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];

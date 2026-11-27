@@ -4,6 +4,13 @@ import {
   missingRequired, normaliseHeader, splitFullName, templateFor, toSheetData, typeKey, visibleEmail,
 } from './record-import';
 import { FILEABLE_PERMIT_TYPES } from './permit.model';
+import { CASTILLA_TEST_SETTINGS, installCastilla, installLgu, resetLgu } from '../lgu/lgu-settings.testing';
+
+const TEST_CITY = CASTILLA_TEST_SETTINGS.lgu!.name;
+
+beforeEach(() => installCastilla());
+afterEach(() => resetLgu());
+
 
 /**
  * Records before eBPCO (migration 069): what the officer's browser makes of a
@@ -47,6 +54,15 @@ describe('the template', () => {
     const businesses = templateFor('businesses');
     expect(businesses.headers).toContain('Registration No. (DTI/SEC/CDA)');
     expect(businesses.headers).toContain('Date Registered (YYYY-MM-DD)');
+  });
+
+  it('shows the example permit number in the LGU’s own format', () => {
+    expect(templateFor('permits').example[1]).toBe('BP-2019-000412');
+    installLgu({
+      ...CASTILLA_TEST_SETTINGS,
+      numberFormats: { ...CASTILLA_TEST_SETTINGS.numberFormats, permit: '{LGU}-{PREFIX}-{YY}-{SEQ:5}' },
+    });
+    expect(templateFor('permits').example[1]).toBe(`${CASTILLA_TEST_SETTINGS.shortCode}-BP-19-00412`);
   });
 
   it('is read back by the guess exactly', () => {
@@ -354,11 +370,11 @@ describe('rows held back', () => {
     const data = sheet(['Permit No.', 'Brgy'], [['BP-1', 'Poblacion'], ['BP-2', 'Nowhere'], ['BP-3', 'Bonga'], ['F-1', 'Bonga']]);
     const records = heldBackRecords(data, [
       { rowNumber: 2, outcome: 'imported', message: null },
-      { rowNumber: 3, outcome: 'error', message: '"Nowhere" is not a barangay of Castilla.' },
+      { rowNumber: 3, outcome: 'error', message: `"Nowhere" is not a barangay of ${TEST_CITY}.` },
       { rowNumber: 4, outcome: 'skipped', message: 'Already imported (IMP-2026-0001, row 4).' },
     ], [{ rowNumber: 5, value: 'FSIC' }]);
     expect(records).toEqual([
-      { 'Row No.': '3', Outcome: 'Problem', Reason: '"Nowhere" is not a barangay of Castilla.', 'Permit No.': 'BP-2', Brgy: 'Nowhere' },
+      { 'Row No.': '3', Outcome: 'Problem', Reason: `"Nowhere" is not a barangay of ${TEST_CITY}.`, 'Permit No.': 'BP-2', Brgy: 'Nowhere' },
       { 'Row No.': '4', Outcome: 'Already on file', Reason: 'Already imported (IMP-2026-0001, row 4).', 'Permit No.': 'BP-3', Brgy: 'Bonga' },
       { 'Row No.': '5', Outcome: 'Left out', Reason: 'Permit type "FSIC" was left out of this import.', 'Permit No.': 'F-1', Brgy: 'Bonga' },
     ]);

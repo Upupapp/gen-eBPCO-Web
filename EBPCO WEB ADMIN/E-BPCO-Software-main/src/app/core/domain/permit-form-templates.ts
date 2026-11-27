@@ -1,66 +1,29 @@
 import { PermitType } from './permit.model';
 
-// Blank official application-form PDFs bundled under public/assets/permits/
-// for presentation/reference only — sample/dummy data, never a real issued
-// permit. Most of these are the ACTUAL Municipality of Castilla / BFP
-// Castilla Fire Station forms (from "LGU Castilla BPCO Forms"): the OBO's
-// own trade-permit forms (Electrical, Mechanical, Plumbing, Sanitary,
-// Electronics, Excavation, Fencing, Civil/Structural), the real Unified
-// Application Form for Building Permit (covers New Construction,
-// Renovation/Alteration, and Addition/Extension alike via its Scope of
-// Work checkboxes — the same physical form serves all three), the real
-// MPDO Locational Clearance/Zoning Compliance form, and the real BFP
-// Castilla Fire Station FSEC and FSIC application forms. Not every one of
-// the PermitType values has a matching source file (Architectural,
-// Interior Design, Sign, Demolition, and Certificate of Occupancy still
-// use earlier non-Castilla-specific reference templates); where truly none
-// exists the value is left undefined rather than guessing at an unrelated
-// document.
-const PERMIT_FORM_FILES: Partial<Record<PermitType, string>> = {
-  // Real Castilla Unified Application Form for Building Permit — one
-  // physical form for one published permit type (three separate names
-  // until migration 047 consolidated them), selected via its own Scope of
-  // Work checkboxes (New Construction / Renovation / Addition / etc.).
-  'Building Permit': 'New-Construction.pdf',
-  'Architectural Permit': 'Architectural-Permit.pdf',
-  'Civil / Structural Permit': 'Civil-Structural-Permit.pdf',
-  'Demolition Permit': 'Demolition-Permit.pdf',
-  'Zoning / Locational Clearance': 'Zoning-Locational-Clearance-Form.pdf',
-  'Electrical Permit': 'Electrical-Permit-Form.pdf',
-  'Electronics Permit': 'Electronics-Permit.pdf',
-  'Mechanical Permit': 'Mechanical-Permit.pdf',
-  'Plumbing Permit': 'Plumbing-Permit.pdf',
-  'Sanitary Permit': 'Sanitary-Plumbing-Permit.pdf',
-  'Interior Design Permit': 'Interior-Design-Permit.pdf',
-  'Fencing Permit': 'Fencing-Permit-Form.pdf',
-  'Sign Permit': 'Sign-Permit-Form.pdf',
-  'Excavation Permit': 'Excavation-Permit-Form.pdf',
-  'FSEC for Building Permit (BFP)': 'FSEC-for-Building-Permit-BFP.pdf',
-  'Certificate of Occupancy': 'Application-for-Certificate-of-Occupancy.pdf',
-  'FSIC for Occupancy Permit (BFP)': 'FSIC-for-Occupancy-Permit-BFP.pdf',
-};
+// The blank application forms are the LGU's own and are uploaded on the
+// Settings page (docs/LGU-SETTINGS.md, "Forms"): one PDF per permit type,
+// keyed by the permit type's name, plus `checklist` for the documentary-
+// requirements checklist. Nothing is bundled with the portal; a permit type
+// whose LGU uploaded no form shows "No form uploaded for this LGU".
+// `LguSettings.formUrl(key)` / `formBlobUrl(key)` turn a key into a file.
 
-/** The public URL of the blank reference form PDF for a permit type, or null when none was provided. */
-export function permitFormUrl(permitType: PermitType): string | null {
-  const file = PERMIT_FORM_FILES[permitType];
-  return file ? `/assets/permits/${encodeURIComponent(file)}` : null;
+/** The settings form key of a permit type's blank application form. */
+export function permitFormKey(permitType: PermitType): string {
+  return permitType;
 }
 
-// The real Municipality of Castilla Office of the Municipal Engineer
-// documentary-requirements checklist — one combined reference sheet
-// covering both the Building Permit family and Certificate of Occupancy,
-// used as a supplementary "what you need" reference alongside (not
-// instead of) each type's own blank application form above.
+/** The settings form key of the documentary-requirements checklist. */
+export const PERMIT_CHECKLIST_KEY = 'checklist';
+
+// The checklist is one combined reference sheet for the Building Permit
+// family and Certificate of Occupancy, offered alongside (not instead of)
+// each type's own form.
 const PERMIT_CHECKLIST_TYPES: ReadonlySet<PermitType> = new Set<PermitType>([
   'Building Permit',
   'Certificate of Occupancy',
 ]);
 
-const PERMIT_CHECKLIST_FILE = 'Building-Permit-and-Occupancy-Checklist.pdf';
-
-/** The public URL of the real Castilla OBO documentary-requirements checklist for a permit type, or null when it doesn't apply. */
-export function permitChecklistUrl(permitType: PermitType): string | null {
-  return PERMIT_CHECKLIST_TYPES.has(permitType)
-    ? `/assets/permits/${encodeURIComponent(PERMIT_CHECKLIST_FILE)}`
-    : null;
+/** Whether the documentary-requirements checklist is offered with this permit type. */
+export function checklistAppliesTo(permitType: PermitType): boolean {
+  return PERMIT_CHECKLIST_TYPES.has(permitType);
 }

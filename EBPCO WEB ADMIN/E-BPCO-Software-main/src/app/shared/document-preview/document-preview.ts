@@ -5,9 +5,10 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { AssessmentStore } from '../../core/domain/assessment-store';
 import { requirementsFor } from '../../core/domain/requirements-catalog';
-import { OFFICES, departmentName } from '../../core/domain/department.model';
+import { departmentName, issuingOffices } from '../../core/domain/department.model';
 import { paymentReferenceText } from '../../core/domain/payment.model';
-import { permitFormUrl, permitChecklistUrl } from '../../core/domain/permit-form-templates';
+import { PERMIT_CHECKLIST_KEY, checklistAppliesTo, permitFormKey } from '../../core/domain/permit-form-templates';
+import { LguSettings } from '../../core/lgu/lgu-settings';
 import {
   ApplicationDetail,
   ApplicationOrderOfPayment,
@@ -129,6 +130,24 @@ export class DocumentPreview {
   private readonly assessmentStore = inject(AssessmentStore);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly applicationsApi = inject(StaffApplicationsApi);
+  private readonly lgu = inject(LguSettings);
+
+  // ---- Letterhead, from the LGU settings ---------------------------------
+
+  /** The LGU's seal as a `blob:` URL; no image when none is set. */
+  protected readonly sealUrl = this.lgu.sealUrl;
+  /** "Province of …", or null (Metro Manila, or before an LGU is set). */
+  protected readonly provinceLine = computed(() => {
+    const province = this.lgu.printedProvince();
+    return province === null ? null : `Province of ${province}`;
+  });
+  /** "Municipality of X" / "City of Y"; the system's name before an LGU is set. */
+  protected readonly lguLine = computed(() => this.lgu.officialName() || this.lgu.systemName());
+  /** "Electronic Building Permit and Certificate of Occupancy (eBPCO)". */
+  protected readonly taglineLine = computed(() => {
+    const tagline = this.lgu.tagline();
+    return tagline === '' ? this.lgu.systemName() : `${tagline} (${this.lgu.systemName()})`;
+  });
 
   readonly applicationId = input.required<string>();
   readonly kind = input.required<SampleDocumentKind>();
@@ -159,6 +178,17 @@ export class DocumentPreview {
   private readonly detail = signal<ApplicationDetail | null>(null);
 
   constructor() {
+    effect(() => {
+      const key = this.kind() === 'permit' && this.hasPermitForm() ? this.permitFormKey() : null;
+      untracked(() => {
+        this.permitFormBlob.set('loading');
+        if (key === null) return;
+        void this.lgu.formBlobUrl(key).then((url) => {
+          // Another application or kind may have been opened meanwhile.
+          if (this.permitFormKey() === key && this.kind() === 'permit') this.permitFormBlob.set(url);
+        });
+      });
+    });
     effect(() => {
       const id = this.applicationId();
       if (this.kind() !== 'official-receipt') return;
@@ -228,21 +258,41 @@ export class DocumentPreview {
     return row ? requirementsFor(row.permitType) : null;
   });
   protected readonly permit = computed(() => this.store.getPermit(this.applicationId()));
-  /** The official permit form PDF for this application's permit type, bundled under public/assets/permits/. Null when no matching file was provided for that permit type. */
-  protected readonly permitFormUrl = computed(() => {
+  /**
+   * The settings key of this permit type's blank form; null without a permit
+   * type — a form chosen from a guess would be the wrong one.
+   */
+  private readonly permitFormKey = computed(() => {
     const row = this.row();
-    // No permit type means no form to point at — a link built from a guess
-    // would download the wrong LGU form.
-    return row?.permitType ? permitFormUrl(row.permitType) : null;
+    return row?.permitType ? permitFormKey(row.permitType) : null;
   });
+  /** Whether the LGU uploaded a blank form for this permit type (Settings > Forms). */
+  protected readonly hasPermitForm = computed(() => {
+    const key = this.permitFormKey();
+    return key !== null && this.lgu.formUrl(key) !== null;
+  });
+  /**
+   * The form's bytes as a `blob:` URL, for the iframe: the API is another
+   * origin and the CSP frames only 'self' and blob:. 'loading' until fetched;
+   * null when it could not be.
+   */
+  private readonly permitFormBlob = signal<string | null | 'loading'>('loading');
+  protected readonly permitFormLoading = computed(() => this.permitFormBlob() === 'loading');
   protected readonly permitFormSafeUrl = computed<SafeResourceUrl | null>(() => {
-    const url = this.permitFormUrl();
-    return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
+    const url = this.permitFormBlob();
+    return url === null || url === 'loading' ? null : this.sanitizer.bypassSecurityTrustResourceUrl(url);
   });
-  /** The real Castilla OBO documentary-requirements checklist for this application's permit type, when it applies (Building Permit family + Certificate of Occupancy). Plain URL, not sanitized as a resource — opened as a normal link, not embedded in an iframe. */
+  /** Where Print / Download and "Open the form" go: the fetched copy, else the API's own address. */
+  protected readonly permitFormOpenUrl = computed(() => {
+    const blob = this.permitFormBlob();
+    if (blob !== null && blob !== 'loading') return blob;
+    const key = this.permitFormKey();
+    return key === null ? null : this.lgu.formUrl(key);
+  });
+  /** The LGU's documentary-requirements checklist, when it applies (Building Permit family + Certificate of Occupancy) and was uploaded. Opened as a normal link, not embedded. */
   protected readonly permitChecklistUrl = computed(() => {
     const row = this.row();
-    return row?.permitType ? permitChecklistUrl(row.permitType) : null;
+    return row?.permitType && checklistAppliesTo(row.permitType) ? this.lgu.formUrl(PERMIT_CHECKLIST_KEY) : null;
   });
   protected readonly release = computed(() => this.store.getRelease(this.applicationId()));
 
@@ -342,7 +392,8 @@ export class DocumentPreview {
     return departmentName(id);
   }
 
-  protected readonly treasurerOffice = OFFICES.treasurer.full;
+  /** The treasurer's office as this LGU names it. */
+  protected readonly treasurerOffice = computed(() => issuingOffices().treasurer.full);
 
   /** "Onsite · OR No. …" in place of the Citizen Portal's stand-in "ONSITE-<ms>" reference. */
   protected referenceText(txn: { referenceNumber: string; officialReceiptNumber?: string | null }): string {
@@ -358,7 +409,7 @@ export class DocumentPreview {
     // page captures that iframe's on-screen box — one page tall, and often
     // blank, since the PDF viewer paints out of process. Open the PDF itself
     // and the browser's own viewer prints/downloads it whole.
-    const pdf = this.kind() === 'permit' ? this.permitFormUrl() : null;
+    const pdf = this.kind() === 'permit' && this.hasPermitForm() ? this.permitFormOpenUrl() : null;
     if (pdf) {
       window.open(pdf, '_blank', 'noopener');
       return;

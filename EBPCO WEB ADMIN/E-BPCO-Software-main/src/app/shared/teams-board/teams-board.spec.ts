@@ -12,8 +12,8 @@ import { ApplicationRecord } from '../../core/domain/application.model';
 import { QueueLoader } from '../../core/domain/queue-loader';
 import { SessionService } from '../../core/session/session.service';
 
-const LEAD = { id: 'lead-1', name: 'EnP. Dennis Gonzaga', email: 'dennis@castilla.test', lead: true, canWork: true, assigned: 1 };
-const MEMBER = { id: 'member-1', name: 'EnP. Carlo Reyes', email: 'carlo@castilla.test', lead: false, canWork: true, assigned: 0 };
+const LEAD = { id: 'lead-1', name: 'EnP. Dennis Gonzaga', email: 'dennis@example.test', lead: true, canWork: true, assigned: 1 };
+const MEMBER = { id: 'member-1', name: 'EnP. Carlo Reyes', email: 'carlo@example.test', lead: false, canWork: true, assigned: 0 };
 
 const TEAMS: TeamOverview[] = [
   { key: 'zoning', name: 'Zoning', position: 'Zoning Officer', ownsStep: true, members: [LEAD, MEMBER], waiting: 1, unassigned: 1 },
@@ -40,7 +40,7 @@ const SCOPES = {
 let profile: Me;
 
 async function signInAs(me: Partial<Me>): Promise<void> {
-  profile = { id: 'viewer', email: 'viewer@castilla.test', kind: 'staff', ...me };
+  profile = { id: 'viewer', email: 'viewer@example.test', kind: 'staff', ...me };
   await TestBed.inject(SessionService).signIn(profile.email, 'x');
 }
 

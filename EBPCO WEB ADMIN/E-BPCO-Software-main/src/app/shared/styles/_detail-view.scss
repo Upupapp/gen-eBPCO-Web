@@ -71,7 +71,7 @@
 .record-banner {
   position: relative;
   height: 110px;
-  // The Castilla Town Hall, standing in for a record's own cover photo —
+  // The LGU's photo (its town or city hall), standing in for a record's own cover photo —
   // no record here (a citizen, a business, an evaluation queue row) has
   // ever had a landscape photo of its own, so this filled a genuinely
   // empty gray box with a generic icon before. Same photo everywhere this
@@ -79,8 +79,8 @@
   // user roles — every `.record-banner` shares this one rule in
   // _detail-view.scss), not a per-page choice.
   // Dimmed like a modal's own backdrop, not washed out light gray — and
-  // positioned to the photo's own top-center, where the "Castilla Town
-  // Hall" sign and seal actually are, rather than the vertical middle
+  // positioned to the photo's own top-center, where a hall's sign and
+  // seal usually are, rather than the vertical middle
   // (a plain `center` cut straight through the columns below the sign).
   // Defined once in _record-banner.scss, which Application Details' own
   // card uses too.

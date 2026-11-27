@@ -51,6 +51,12 @@ const MAP = [
     iface: 'Me', at: (b) => b },
   { fixture: 'me-applicant', file: 'src/app/core/api/identity.api.ts',
     iface: 'Me', at: (b) => b },
+  { fixture: 'lgu-public', file: 'src/app/core/lgu/lgu-settings.model.ts',
+    iface: 'LguSettingsResponse', at: (b) => b },
+  { fixture: 'lgu-public', file: 'src/app/core/lgu/lgu-settings.model.ts',
+    iface: 'LguIdentity', at: (b) => b.lgu },
+  { fixture: 'lgu-public', file: 'src/app/core/lgu/lgu-settings.model.ts',
+    iface: 'LguOffice', at: (b) => b.offices?.obo },
 ];
 
 /** The required field names of an interface, read from its source block. */

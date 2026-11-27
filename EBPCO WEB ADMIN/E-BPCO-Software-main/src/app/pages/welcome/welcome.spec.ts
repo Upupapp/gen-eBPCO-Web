@@ -1,19 +1,34 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Welcome } from './welcome';
+import {
+  CASTILLA_TEST_SETTINGS,
+  MANILA_TEST_SETTINGS,
+  NAGA_TEST_SETTINGS,
+  installCastilla,
+  installLgu,
+  resetLgu,
+} from '../../core/lgu/lgu-settings.testing';
+
+function render(): HTMLElement {
+  const fixture = TestBed.createComponent(Welcome);
+  fixture.detectChanges();
+  return fixture.nativeElement;
+}
 
 describe('Welcome', () => {
   let nativeElement: HTMLElement;
 
   beforeEach(async () => {
+    installCastilla();
     await TestBed.configureTestingModule({
       imports: [Welcome],
       providers: [provideRouter([])],
     }).compileComponents();
-    const fixture = TestBed.createComponent(Welcome);
-    fixture.detectChanges();
-    nativeElement = fixture.nativeElement;
+    nativeElement = render();
   });
+
+  afterEach(() => resetLgu());
 
   it('identifies the system as eBPCO Administration in its one <h1>', () => {
     const h1s = nativeElement.querySelectorAll('h1');
@@ -32,10 +47,10 @@ describe('Welcome', () => {
     expect(links[0].getAttribute('href')).toBe('/login');
   });
 
-  it('names the correct municipality and office, not the design-inspiration placeholder', () => {
+  it('names the configured LGU and office, not the design-inspiration placeholder', () => {
     const text = nativeElement.textContent ?? '';
-    expect(text).toContain('Municipality of Castilla');
-    expect(text).toContain('Province of Sorsogon');
+    expect(text).toContain(CASTILLA_TEST_SETTINGS.lgu!.officialName);
+    expect(text).toContain(`Province of ${CASTILLA_TEST_SETTINGS.lgu!.province!.name}`);
     expect(text).toContain('Electronic Building Permit and Certificate of Occupancy');
     expect(text).not.toContain('Esperanza');
 
@@ -72,6 +87,31 @@ describe('Welcome', () => {
   it('renders a dynamic copyright year, not a hardcoded one', () => {
     const year = new Date().getFullYear();
     expect(nativeElement.querySelector('.welcome-footer')?.textContent).toContain(String(year));
+  });
+
+  it('follows the configured LGU: a city in another province', () => {
+    installLgu(NAGA_TEST_SETTINGS);
+    const text = render().textContent ?? '';
+    expect(text).toContain('City of Naga');
+    expect(text).toContain('Province of Camarines Sur');
+    expect(text).toContain('For authorized city personnel only');
+    expect(text).not.toContain(CASTILLA_TEST_SETTINGS.lgu!.name);
+  });
+
+  it('prints no province line for Metro Manila', () => {
+    installLgu(MANILA_TEST_SETTINGS);
+    const element = render();
+    expect(element.querySelector('.visual-muni')?.textContent).toContain('City of Manila');
+    expect(element.querySelector('.visual-province')).toBeNull();
+    expect(element.querySelector('.welcome-footer')?.textContent).toContain('City of Manila. All rights reserved.');
+  });
+
+  it('names no LGU before one is set up', () => {
+    resetLgu();
+    const element = render();
+    expect(element.querySelector('.visual-muni')?.textContent?.trim()).toBe('eBPCO');
+    expect(element.querySelector('.visual-province')).toBeNull();
+    expect(element.textContent).toContain('For authorized LGU personnel only');
   });
 
   it('uses exactly one <main> landmark', () => {

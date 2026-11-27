@@ -7,7 +7,7 @@ import {
   canTransition,
   coarseStatus,
 } from './status.model';
-import { buildSeed } from './application-seed';
+import { buildSeed, seedPermitNumber } from './application-seed';
 import { Applicant, ContactVerification, VerificationMethod } from './applicant.model';
 import { Business } from './business.model';
 import { GeneratedPermit, PermitReleaseRecord, PermitType, ReleaseMethod } from './permit.model';
@@ -28,6 +28,8 @@ function addMonths(date: Date, months: number): Date {
 }
 import { requirementsFor } from './requirements-catalog';
 import { departmentName } from './department.model';
+import { expandFormat, philippineYear } from '../lgu/number-format';
+import { lguSettingsNow } from '../lgu/lgu-state';
 import { PaymentConfigStore } from './payment-config-store';
 import { AssessmentStore } from './assessment-store';
 import { CollectingAgency } from './payment.model';
@@ -1237,7 +1239,7 @@ export class ApplicationStore {
     if (this.getPermit(applicationId)) return false;
     const req = requirementsFor(row.permitType);
     const now = new Date();
-    const permitNumber = `PERMIT-2026-${String(2000 + this._permits().length + 1).padStart(6, '0')}`;
+    const permitNumber = seedPermitNumber(row.permitType, 2000 + this._permits().length + 1);
     const expiryDateValue = req.validityMonths ? addMonths(now, req.validityMonths) : null;
     const permit: GeneratedPermit = {
       applicationId,
@@ -1276,11 +1278,36 @@ export class ApplicationStore {
     this._notifications.update((rows) => rows.map((n) => ({ ...n, isRead: true })));
   }
 
+  /** The next application number in the LGU's application format, this year: one past the highest issued in it. */
   private nextId(): string {
+    const { numberFormats, shortCode } = lguSettingsNow();
+    const year = philippineYear();
+    const pattern = formatPattern(numberFormats.application, shortCode, year);
     const nums = this._applications()
-      .map((row) => parseInt(row.id.replace('E-BPCO-2026-', ''), 10))
-      .filter((n) => !Number.isNaN(n));
+      .map((row) => pattern.exec(row.id)?.[1])
+      .filter((seq): seq is string => seq !== undefined)
+      .map((seq) => parseInt(seq, 10));
     const next = (nums.length ? Math.max(...nums) : 0) + 1;
-    return `E-BPCO-2026-${String(next).padStart(6, '0')}`;
+    return expandFormat(numberFormats.application, { shortCode, year, seq: next });
   }
+}
+
+/** A number in `format` for `year`, capturing its counter: `E-BPCO-{YYYY}-{SEQ:6}` -> /^E-BPCO-2026-(\d+)$/. */
+function formatPattern(format: string, shortCode: string, year: number): RegExp {
+  const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&');
+  let source = '';
+  let last = 0;
+  for (const token of format.matchAll(/\{([A-Z]+)(?::\d+)?\}/g)) {
+    source += escape(format.slice(last, token.index));
+    last = token.index + token[0].length;
+    switch (token[1]) {
+      case 'SEQ': source += '(\\d+)'; break;
+      case 'YYYY': source += String(year); break;
+      case 'YY': source += String(year % 100).padStart(2, '0'); break;
+      case 'LGU': source += escape(shortCode); break;
+      default: source += '[A-Z]+';
+    }
+  }
+  source += escape(format.slice(last));
+  return new RegExp(`^${source}$`);
 }

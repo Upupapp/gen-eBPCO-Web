@@ -223,7 +223,7 @@
               type="text"
               [(ngModel)]="applicant.landlineNumber"
               name="applicantLandline"
-              [placeholder]="landlineExample"
+              [placeholder]="landlineExample()"
             />
             @if (showStepErrors() && !landlineValidation().valid) {
               <span class="field-error">{{ landlineValidation().error }}</span>
@@ -240,7 +240,7 @@
               name="applicantBarangay"
             >
               <option value="" disabled>Select a barangay</option>
-              @for (b of barangays; track b) {
+              @for (b of barangays(); track b) {
                 <option [value]="b">{{ b }}</option>
               }
             </select>
@@ -265,7 +265,7 @@
             @if (showStepErrors() && !applicant.addressLine.trim()) {
               <span class="field-error">Address is required.</span>
             } @else {
-              <span class="field-hint">Castilla, Sorsogon. Kept on the applicant’s own record.</span>
+              <span class="field-hint">In {{ placeName() }}. Kept on the applicant’s own record.</span>
             }
           </label>
         </div>
@@ -284,7 +284,7 @@
             >
             <!--
               Migration 068: a kind the chosen permit type is not open to (by
-              a Castilla ordinance) cannot be chosen, and says why in place of
+              a local ordinance) cannot be chosen, and says why in place of
               its description.
             -->
             <div class="choice-row">
@@ -361,7 +361,7 @@
               @if (showStepErrors() && !property.addressLine.trim()) {
                 <span class="field-error">Property / project address is required.</span>
               } @else {
-                <span class="field-hint">Where the work is, in Castilla, Sorsogon. Filed as the project location.</span>
+                <span class="field-hint">Where the work is, in {{ placeName() }}. Filed as the project location.</span>
               }
               <button type="button" class="link-btn property-copy" (click)="useApplicantAddress()">
                 Same as the applicant’s address
@@ -373,7 +373,7 @@
               >
               <select required aria-required="true" [(ngModel)]="property.barangay" name="propertyBarangay">
                 <option value="" disabled>Select a barangay</option>
-                @for (b of barangays; track b) {
+                @for (b of barangays(); track b) {
                   <option [value]="b">{{ b }}</option>
                 }
               </select>
@@ -459,7 +459,7 @@
                 name="bizBarangay"
               >
                 <option value="" disabled>Select a barangay</option>
-                @for (b of barangays; track b) {
+                @for (b of barangays(); track b) {
                   <option [value]="b">{{ b }}</option>
                 }
               </select>
@@ -643,7 +643,7 @@
                 [ngModel]="applicationInfo.relatedPermitNumber"
                 (ngModelChange)="onRelatedPermitNumberChange($event)"
                 name="relatedPermitNumber"
-                placeholder="e.g. BP-2025-000123"
+                [placeholder]="'e.g. ' + permitNumberExample()"
               />
               <span class="field-hint">Must be a permit already issued through eBPCO.</span>
             </label>
@@ -658,7 +658,7 @@
                 [ngModel]="applicationInfo.priorPermitClaim"
                 (ngModelChange)="onPriorPermitClaimChange($event)"
                 name="priorPermitClaim"
-                placeholder="e.g. BP-1998-000042, as printed on the permit"
+                [placeholder]="'e.g. ' + oldPermitNumberExample() + ', as printed on the permit'"
               />
               @if (applicationInfo.priorPermitClaim.trim()) {
                 <span class="field-hint">
@@ -947,7 +947,7 @@
               }
               <div>
                 <dt>Address</dt>
-                <dd>{{ applicant.addressLine }}, Barangay {{ applicant.barangay || '—' }}, Castilla, Sorsogon</dd>
+                <dd>{{ applicant.addressLine }}, Barangay {{ applicant.barangay || '—' }}{{ addressTailSuffix() }}</dd>
               </div>
             </dl>
           </section>
@@ -957,7 +957,7 @@
               <dl>
                 <div>
                   <dt>Property</dt>
-                  <dd>{{ property.addressLine }}, Barangay {{ property.barangay || '—' }}, Castilla, Sorsogon</dd>
+                  <dd>{{ property.addressLine }}, Barangay {{ property.barangay || '—' }}{{ addressTailSuffix() }}</dd>
                 </div>
                 <div>
                   <dt>Business</dt>
@@ -985,7 +985,7 @@
                 </div>
                 <div>
                   <dt>Address</dt>
-                  <dd>{{ business.addressLine }}, Barangay {{ business.barangay || '—' }}, Castilla, Sorsogon</dd>
+                  <dd>{{ business.addressLine }}, Barangay {{ business.barangay || '—' }}{{ addressTailSuffix() }}</dd>
                 </div>
                 <div>
                   <dt>Owner/Representative</dt>

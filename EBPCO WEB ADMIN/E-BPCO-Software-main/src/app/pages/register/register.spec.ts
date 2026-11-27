@@ -7,6 +7,7 @@ import { ComponentFixture } from '@angular/core/testing';
 import { Register } from './register';
 import { USER_PORTAL_BASE_URL } from '../../core/config/user-portal.config';
 import { API_BASE_URL } from '../../core/api/api.config';
+import { CASTILLA_TEST_SETTINGS, installCastilla, installLgu, NAGA_TEST_SETTINGS, resetLgu } from '../../core/lgu/lgu-settings.testing';
 
 /**
  * The account-request page.
@@ -45,7 +46,7 @@ function fillValid(fixture: ComponentFixture<Register>): void {
     justification: string; toggle(t: string): void;
   };
   c.fullName = 'Engr. Ana Reyes';
-  c.email = 'ana.reyes@castillasorsogon.gov.ph';
+  c.email = 'ana.reyes@example.gov.ph';
   c.mobileNumber = '09171234567';
   c.position = 'Municipal Engineering Office — Evaluator';
   c.justification = 'Assigned to evaluate structural submissions for the office.';
@@ -104,7 +105,7 @@ describe('Register — requesting an account', () => {
       justification: string; onSubmit(f: unknown): Promise<void>;
     };
     c.fullName = 'Engr. Ana Reyes';
-    c.email = 'ana@castillasorsogon.gov.ph';
+    c.email = 'ana@example.gov.ph';
     c.mobileNumber = '09171234567';
     c.position = 'MEO';
     c.justification = 'Assigned to evaluate structural submissions.';
@@ -202,12 +203,22 @@ describe('Register — requesting an account', () => {
     expect(text).not.toMatch(/\b(?:09\d{9}|\+639\d{9})\b/);
   });
 
+  it('names the configured LGU as the issuer of accounts, and no LGU before one is set up', () => {
+    resetLgu();
+    expect(mount().nativeElement.querySelector('.provisioning.intro')?.textContent).toContain('issued by the LGU.');
+    installCastilla();
+    expect(mount().nativeElement.querySelector('.provisioning.intro')?.textContent).toContain(`issued by the ${CASTILLA_TEST_SETTINGS.lgu?.officialName}.`);
+    installLgu(NAGA_TEST_SETTINGS);
+    expect(mount().nativeElement.querySelector('.provisioning.intro')?.textContent).toContain('issued by the City of Naga.');
+    resetLgu();
+  });
+
   it('links citizens onward only when that portal is configured', () => {
     expect(mount('').nativeElement.querySelector('.citizen-note a')).toBeNull();
     expect(
-      mount('https://apply.castilla.gov.ph')
+      mount('https://apply.example.gov.ph')
         .nativeElement.querySelector('.citizen-note a')
         ?.getAttribute('href'),
-    ).toBe('https://apply.castilla.gov.ph');
+    ).toBe('https://apply.example.gov.ph');
   });
 });

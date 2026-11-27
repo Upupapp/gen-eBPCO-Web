@@ -1,40 +1,33 @@
 import { EvaluationStage } from './status.model';
+import { OfficeKey } from '../lgu/lgu-settings.model';
+import { lguSettingsNow } from '../lgu/lgu-state';
 
-// The consistent office directory every surface that shows "which
-// department owns this" (Application Details, Document Checklist,
-// Evaluation view, Workflow view, Forms library, Information Portal)
-// reads from — so an office name/contact never drifts between screens.
+// The office directory every surface that shows "which department owns this"
+// (Application Details, Document Checklist, Evaluation view, Workflow view,
+// Forms library) reads from, so an office name never drifts between screens.
 //
-// SAMPLE DATA NOTICE: office names follow the standard functional units
-// every Philippine municipality organizes around (BPLO, Office of the
-// Building Official, Municipal Planning & Development, local BFP
-// station, Municipal Health Office, Municipal Treasurer, Office of the
-// Mayor) per DILG's Local Government Code / BPLS structure — but the
-// exact office names, contact numbers, and office hours below are
-// UNVERIFIED placeholders and must be confirmed against the Municipality
-// of Castilla's actual organizational chart before production use. Do
-// not present this list as Castilla's official directory until verified.
+// What each office DOES is national (the National Building Code, RA 9514)
+// and stays here. What it is CALLED, and how to reach it, is the LGU's own
+// and comes from the LGU settings (docs/LGU-SETTINGS.md, "Offices"); before
+// an LGU is set up, neutral names stand in.
+
 /**
  * The issuing offices by name, one source for every screen and document
  * (design review, 4 Nov 2026: one office printed under five or six names).
- * `full` is the backend's own, word for word (ebpco-api issuing-office.ts:
- * BUILDING_OFFICIAL_OFFICE, ZONING_OFFICE), which the public website and the
- * Citizen Portal use too. `short` only in chips and tight table cells.
+ * `short` only in chips and tight table cells.
  */
-export const OFFICES = {
-  buildingOfficial: {
-    full: 'Office of the Building Official (Municipal Engineering Office)',
-    short: 'OBO',
-  },
-  zoning: {
-    full: 'Municipal Planning and Development Office (Zoning Administrator)',
-    short: 'MPDO',
-  },
-  treasurer: {
-    full: "Municipal Treasurer's Office",
-    short: "Treasurer's Office",
-  },
-} as const;
+export function issuingOffices(): {
+  readonly buildingOfficial: { readonly full: string; readonly short: string };
+  readonly zoning: { readonly full: string; readonly short: string };
+  readonly treasurer: { readonly full: string; readonly short: string };
+} {
+  const offices = lguSettingsNow().offices;
+  return {
+    buildingOfficial: { full: offices.obo.name, short: offices.obo.shortName },
+    zoning: { full: offices.zoning.name, short: offices.zoning.shortName },
+    treasurer: { full: offices.treasury.name, short: offices.treasury.shortName },
+  };
+}
 
 export interface Department {
   id: string;
@@ -50,11 +43,11 @@ export interface Department {
   verified: false;
 }
 
-export const DEPARTMENTS: Department[] = [
+/** The national part of each office; `office` is its key in the LGU settings (the BFP station is `fire`). */
+const NATIONAL: readonly (Omit<Department, 'name' | 'shortName' | 'contactEmail' | 'contactPhone' | 'officeHours'> & { readonly office: OfficeKey })[] = [
   {
     id: 'obo',
-    name: OFFICES.buildingOfficial.full,
-    shortName: OFFICES.buildingOfficial.short,
+    office: 'obo',
     responsibility:
       "Evaluates and issues the Building Permit and every ancillary/certificate permit under the National Building Code (PD 1096) — this office is responsible for fourteen of this system's seventeen permit types (all except Zoning/Locational Clearance and the BFP-issued FSEC/FSIC).",
     formsHandled: [
@@ -81,15 +74,11 @@ export const DEPARTMENTS: Department[] = [
       "Professional's PRC ID and PTR",
     ],
     evaluationStages: ['Initial', 'OBO', 'Final Approval'],
-    contactEmail: 'obo@castilla.gov.ph',
-    contactPhone: '(056) 000-0002',
-    officeHours: 'Monday–Friday, 8:00 AM–5:00 PM',
     verified: false,
   },
   {
     id: 'zoning',
-    name: OFFICES.zoning.full,
-    shortName: OFFICES.zoning.short,
+    office: 'zoning',
     responsibility:
       'Reviews land-use classification, zoning compliance, and locational clearance for every permit application.',
     formsHandled: ['Zoning / Locational Clearance'],
@@ -99,15 +88,11 @@ export const DEPARTMENTS: Department[] = [
       'Site Development Plan',
     ],
     evaluationStages: ['Zoning'],
-    contactEmail: 'mpdo@castilla.gov.ph',
-    contactPhone: '(056) 000-0003',
-    officeHours: 'Monday–Friday, 8:00 AM–5:00 PM',
     verified: false,
   },
   {
     id: 'bfp',
-    name: 'Bureau of Fire Protection – Castilla Fire Station',
-    shortName: 'BFP Castilla',
+    office: 'fire',
     responsibility:
       'Conducts fire safety inspection and issues the Fire Safety Inspection Certificate (FSIC) required under RA 9514 (Fire Code of the Philippines).',
     formsHandled: ['FSEC for Building Permit (BFP)', 'FSIC for Occupancy Permit (BFP)'],
@@ -117,15 +102,11 @@ export const DEPARTMENTS: Department[] = [
       'Fire Insurance (if applicable)',
     ],
     evaluationStages: ['Fire Safety'],
-    contactEmail: 'bfp.castilla@bfp.gov.ph',
-    contactPhone: '(056) 000-0004',
-    officeHours: 'Monday–Friday, 8:00 AM–5:00 PM (inspections by schedule)',
     verified: false,
   },
   {
     id: 'health',
-    name: 'Municipal Health Office (Sanitary Permit Unit)',
-    shortName: 'MHO',
+    office: 'health',
     responsibility:
       'Reviews sanitation compliance and issues the Sanitary Permit referenced by the Sanitary / Plumbing Permit type and Certificate of Occupancy inspections.',
     formsHandled: ['Sanitary Permit'],
@@ -134,51 +115,51 @@ export const DEPARTMENTS: Department[] = [
     // requirements-catalog.ts's EVAL_SEQUENCE, which routes every stage
     // through OBO/Zoning/BFP) — kept as a directory entry only.
     evaluationStages: [],
-    contactEmail: 'mho@castilla.gov.ph',
-    contactPhone: '(056) 000-0005',
-    officeHours: 'Monday–Friday, 8:00 AM–5:00 PM',
     verified: false,
   },
   {
     id: 'treasury',
-    name: OFFICES.treasurer.full,
-    shortName: 'MTO',
+    office: 'treasury',
     responsibility:
       'Computes fees and taxes due, and receives payment for every permit/license application.',
     formsHandled: ['Order of Payment / Assessment Form', 'Official Receipt'],
     documentsReviewed: ['Order of Payment', 'Proof of Payment'],
     evaluationStages: [],
-    contactEmail: 'treasury@castilla.gov.ph',
-    contactPhone: '(056) 000-0006',
-    officeHours: 'Monday–Friday, 8:00 AM–5:00 PM',
     verified: false,
   },
   {
     id: 'mayor',
-    name: 'Office of the Municipal Mayor (Releasing Unit)',
-    shortName: 'Mayor’s Office',
+    office: 'mayor',
     responsibility:
       'Approves and signs the final permit/license and releases the completed document to the applicant or authorized representative.',
     formsHandled: ['Mayor’s Permit', 'Release Form'],
     documentsReviewed: ['Approval Notice', 'Release Form'],
     evaluationStages: ['Final Approval'],
-    contactEmail: 'mayors.office@castilla.gov.ph',
-    contactPhone: '(056) 000-0007',
-    officeHours: 'Monday–Friday, 8:00 AM–5:00 PM',
     verified: false,
   },
 ];
 
-const DEPARTMENT_BY_ID = new Map(DEPARTMENTS.map((d) => [d.id, d]));
+/** Every office, named as this LGU names it. Reactive inside `computed` and templates. */
+export function departments(): Department[] {
+  const offices = lguSettingsNow().offices;
+  return NATIONAL.map(({ office, ...national }) => ({
+    ...national,
+    name: offices[office].name,
+    shortName: offices[office].shortName,
+    contactEmail: offices[office].email,
+    contactPhone: offices[office].phone,
+    officeHours: offices[office].hours,
+  }));
+}
 
 export function departmentById(id: string): Department | undefined {
-  return DEPARTMENT_BY_ID.get(id);
+  return departments().find((d) => d.id === id);
 }
 
 export function departmentName(id: string): string {
-  return DEPARTMENT_BY_ID.get(id)?.name ?? id;
+  return departmentById(id)?.name ?? id;
 }
 
 export function departmentsForStage(stage: EvaluationStage): Department[] {
-  return DEPARTMENTS.filter((d) => d.evaluationStages.includes(stage));
+  return departments().filter((d) => d.evaluationStages.includes(stage));
 }

@@ -1,6 +1,7 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { Icon } from '../icon/icon';
+import { LguSettings } from '../../core/lgu/lgu-settings';
 
 export type KpiTone = 'brand' | 'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'violet';
 export type KpiDensity = 'standard' | 'compact';
@@ -60,9 +61,10 @@ let uid = 0;
 // shared .metric-tile, and businesses.scss's colliding local
 // .metric-tile) that existed before. Colors are a closed `tone` enum
 // resolved against shared/styles/_tokens.scss — pages never pass a raw
-// hex value in.
-const TONE_ACCENT: Record<KpiTone, string> = {
-  brand: '#c81e2c',
+// hex value in. `brand` is the LGU's own primary (LguSettings), read as a
+// value because these are SVG presentation attributes, where var() is not
+// accepted.
+const TONE_ACCENT: Record<Exclude<KpiTone, 'brand'>, string> = {
   neutral: '#565c6b',
   info: '#2563eb',
   success: '#16a34a',
@@ -123,7 +125,11 @@ export class KpiCard {
       `tone-${this.tone()} density-${this.density()} size-${this.size()}${this.interactive() ? ' is-interactive' : ''}`,
   );
 
-  protected readonly toneAccent = computed(() => TONE_ACCENT[this.tone()]);
+  private readonly lgu = inject(LguSettings);
+  protected readonly toneAccent = computed(() => {
+    const tone = this.tone();
+    return tone === 'brand' ? this.lgu.colours().primary : TONE_ACCENT[tone];
+  });
 
   // Splits `trend()` by where it should render, so the template doesn't
   // repeat the `trendPlacement() === 'x'` check in two places (once to

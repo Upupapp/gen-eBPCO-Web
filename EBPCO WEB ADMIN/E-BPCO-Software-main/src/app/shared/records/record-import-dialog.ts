@@ -8,6 +8,7 @@ import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { ToastService } from '../toast/toast.service';
 import { downloadCsv } from '../utils/export-csv';
 import { FILEABLE_PERMIT_TYPES } from '../../core/domain/permit.model';
+import { LguSettings } from '../../core/lgu/lgu-settings';
 import {
   BuiltRows, ColumnMapping, DateOrder, FULL_NAME, IMPORT_BATCH_SIZE, ImportKind, LEAVE_OUT, MAX_IMPORT_ROWS,
   OUTCOME_LABEL, RowAnswer, SheetData, buildRows, chunk, columnsRecord, convertDate, dateOrderEvidence,
@@ -44,7 +45,7 @@ const GUIDES: Readonly<Record<ImportKind, ImportGuide>> = {
     exclude: 'Papers still in progress. Finish them on paper, or file them anew in eBPCO.',
     formats: [
       { icon: 'calendar', title: 'Dates', text: 'Write them as YYYY-MM-DD if you can; 03/15/2019 also works: you choose month-first or day-first in step 3.', example: '2019-03-15' },
-      { icon: 'map', title: 'Barangay', text: "One of Castilla's 34 barangays, spelled as in eBPCO. Capitals do not matter.", example: 'San Rafael' },
+      { icon: 'map', title: 'Barangay', text: "One of the LGU's barangays, spelled as in eBPCO. Capitals do not matter.", example: 'San Rafael' },
       { icon: 'file-check', title: 'Permit type', text: "eBPCO's name, or the register's own label: BP, CO and Bldg are matched in step 3.", example: 'Building Permit' },
       { icon: 'user', title: 'A name in one column', text: 'Surname first, then a comma.', example: 'DELA CRUZ, MARIA S.' },
     ],
@@ -91,6 +92,7 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 export class RecordImportDialog {
   private readonly api = inject(StaffRecordsApi);
   private readonly toast = inject(ToastService);
+  private readonly lgu = inject(LguSettings);
 
   readonly kind = input.required<ImportKind>();
   /** Undo and Finish on a past import: the keepers'. The window is only offered to them anyway. */
@@ -111,7 +113,20 @@ export class RecordImportDialog {
 
   protected readonly what = computed(() => (this.kind() === 'permits' ? 'permit register' : 'business registry'));
   protected readonly fields = computed(() => fieldsFor(this.kind()));
-  protected readonly guide = computed(() => GUIDES[this.kind()]);
+  /** The guide for this kind, its Barangay card naming the configured LGU and how many barangays it has. */
+  protected readonly guide = computed<ImportGuide>(() => {
+    const guide = GUIDES[this.kind()];
+    const barangays = `One of ${this.barangayCountText()}, spelled as in eBPCO. Capitals do not matter.`;
+    return { ...guide, formats: guide.formats.map((f) => (f.title === 'Barangay' ? { ...f, text: barangays } : f)) };
+  });
+
+  /** "Naga's 27 barangays"; "the LGU's barangays" until the settings and the list are in. */
+  protected barangayCountText(): string {
+    const name = this.lgu.lguName();
+    const count = this.lgu.barangays().length;
+    if (name === '') return "the LGU's barangays";
+    return count > 0 ? `${name}'s ${count} barangays` : `${name}'s barangays`;
+  }
 
   /**
    * A guide line split around its date pattern, so the pattern shows as code: in plain text "Best as YYYY-MM-DD"
@@ -553,7 +568,7 @@ export class RecordImportDialog {
       'One row per permit, clearance or certificate the Municipality has ISSUED. Papers still in progress are finished on paper, or filed anew in eBPCO.',
       'Required: Permit Type, Permit No., Date Issued, Surname, Given Name, Barangay. Leave other columns blank when the register does not say.',
       'Dates as YYYY-MM-DD (2019-03-15). Dates written 03/15/2019 can also be read; you choose month-first or day-first when importing.',
-      'Barangay: one of Castilla\'s 34 barangays, as spelled in eBPCO (any capitals).',
+      `Barangay: one of ${this.barangayCountText()}, as spelled in eBPCO (any capitals).`,
       'Permit Type: eBPCO\'s name (Building Permit, Certificate of Occupancy, Zoning / Locational Clearance, …); the register\'s own labels (BP, CO, Bldg) are matched when importing.',
       'A name kept in one column ("DELA CRUZ, MARIA S.") can also be read: surname first, then a comma.',
     ]

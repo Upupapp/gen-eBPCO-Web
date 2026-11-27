@@ -28,7 +28,7 @@ import {
   verificationNoteProblem, verifiedLabel,
 } from './citizen-detail-data';
 import { ApplicantPhotoService } from '../../shared/avatar/applicant-photo.service';
-import { CASTILLA_BARANGAYS, CASTILLA_CITY, CASTILLA_PROVINCE } from '../../core/domain/castilla-barangays';
+import { LguSettings } from '../../core/lgu/lgu-settings';
 import { CitizenRecords, StaffRecordsApi } from '../../core/api/staff-records.api';
 import { CitizenEarlierRecords } from '../../shared/records/citizen-earlier-records';
 import { RecordClaimsList } from '../../shared/records/record-claims-list';
@@ -259,9 +259,12 @@ export class Citizens {
     void this.router.navigate(['/applications', applicationId]);
   }
   protected readonly rectifiableFields = RECTIFIABLE_FIELDS;
-  protected readonly barangays = CASTILLA_BARANGAYS;
-  protected readonly castillaCity = CASTILLA_CITY;
-  protected readonly castillaProvince = CASTILLA_PROVINCE;
+  // A citizen's own address is within the LGU this portal serves (the
+  // server enforces the same, from the LGU settings).
+  private readonly lgu = inject(LguSettings);
+  protected readonly barangays = this.lgu.barangays;
+  protected readonly lguCity = this.lgu.lguName;
+  protected readonly lguProvince = this.lgu.provinceName;
 
   // ── List state ──────────────────────────────────────────────────────
   // Never null: an empty array both before the first load resolves and
@@ -693,11 +696,11 @@ export class Citizens {
     // an empty value there means "clear it," not "invalid."
     if (field === 'middleName') return true;
     // Selects, not free text — the backend enforces the same allow-list
-    // (castilla-barangays.ts there), so a value outside it would 400 anyway;
+    // (the LGU settings' barangays there), so a value outside it would 400 anyway;
     // checked here too so the button disables instead of round-tripping.
-    if (field === 'barangay') return this.barangays.includes(value);
-    if (field === 'city') return value === this.castillaCity;
-    if (field === 'province') return value === this.castillaProvince;
+    if (field === 'barangay') return this.barangays().includes(value);
+    if (field === 'city') return value !== '' && value === this.lguCity();
+    if (field === 'province') return value !== '' && value === this.lguProvince();
     return value.length > 0;
   });
 

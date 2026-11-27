@@ -1,191 +1,433 @@
+// The sign-in frame, in the LGU's own colours: every colour below derives
+// from --brand-600 (Settings → primary), --brand-deep and --brand-accent,
+// which the LguSettings store sets on <html>; --lgu-photo is its photo.
+
 :host {
+  --split: 54%;
+  --curve-w: clamp(110px, 12vw, 200px);
+  --band-h: 320px;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+  --hi: color-mix(in oklab, var(--brand-600) 62%, #ff9d6b);
+  --vivid: color-mix(in oklab, var(--brand-600) 85%, #ff0000 15%);
+  --ribbon: color-mix(in oklab, var(--brand-600) 60%, #fff);
+  --ground: #f6f6f8;
+
   display: block;
   min-height: 100dvh;
-  background: #f4f4f6;
-  background-image: radial-gradient(circle, #dcdce1 1px, transparent 1px);
-  background-size: 18px 18px;
+  background: var(--ground);
 }
 
-.auth-shell {
+.shell {
   position: relative;
   min-height: 100dvh;
   display: flex;
   align-items: stretch;
-}
-
-.auth-visual {
-  position: relative;
-  width: 50%;
-  min-width: 340px;
   overflow: hidden;
-  background: #f4f4f6;
+}
 
-  .visual-shape {
+// ---- The LGU's panel --------------------------------------------------------
+
+.visual {
+  position: relative;
+  width: var(--split);
+  min-width: 360px;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff;
+}
+
+.photo {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  background-color: var(--brand-deep);
+  background-image: var(--lgu-photo, none);
+  background-position: center 35%;
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: brightness(1.12) contrast(1.05);
+}
+
+.tint {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: linear-gradient(165deg, var(--hi) 0%, var(--vivid) 45%, var(--brand-deep) 100%);
+
+  &::after {
+    content: '';
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
-    display: block;
-    filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.65));
-  }
-
-  .visual-photo-img {
-    filter: brightness(1.15) contrast(1.05);
-  }
-
-  .visual-tint {
-    opacity: 0.88;
-  }
-
-  .visual-border {
-    fill: none;
-    stroke: #ff5a5a;
-    stroke-width: 1.3;
-  }
-
-  // Filmic grain — a tiny tileable feTurbulence noise texture, blended in
-  // at low opacity so the red wash reads as directed/cinematic rather than
-  // a flat CSS gradient. Static (not animated) so it never distracts.
-  .visual-grain {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: 0.05;
-    mix-blend-mode: overlay;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-
-  .visual-content {
-    position: absolute;
-    top: 50%;
-    left: 36%;
-    // The centering offset lives in CSS so it's never at the mercy of the
-    // parallax binding below — that only ever sets `--parallax`, appended
-    // here rather than replacing `transform` outright (an inline
-    // `[style.transform]` would have clobbered the `translate(-50%,-50%)`
-    // centering entirely, which is exactly what broke this the first time).
-    transform: translate(-50%, -50%) var(--parallax, translate3d(0, 0, 0) rotate(0deg));
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    transition: transform 0.15s ease-out;
-  }
-
-  .visual-seal {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .visual-tagline {
-    margin: 1.5rem 0 0.3rem;
-    max-width: 260px;
-    font-size: 1.05rem;
-    font-weight: 800;
-    line-height: 1.3;
-    color: #fff;
-    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-  }
-
-  .visual-subtagline {
-    margin: 0;
-    font-size: 0.8rem;
-    font-weight: 600;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    color: rgba(255, 224, 150, 0.9);
+    background: radial-gradient(48% 42% at 46% 42%, rgba(255, 220, 170, 0.45), rgba(255, 220, 170, 0) 70%);
+    opacity: 0.6;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .visual-content {
-    transition: none;
-  }
+// With a photo the tint lets it show through; without one the panel is the colour itself.
+:host-context(.lgu-has-photo) .tint {
+  opacity: 0.86;
 }
 
-.auth-panel {
+.wave {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: clamp(90px, 15vh, 150px);
+  display: block;
+}
+
+.wave path,
+.divider path {
+  vector-effect: non-scaling-stroke;
+}
+
+.wave-back {
+  fill: color-mix(in oklab, var(--brand-deep) 70%, var(--brand-600));
+  opacity: 0.55;
+}
+
+.wave-ribbon {
+  fill: none;
+  stroke: var(--ribbon);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.wave-front {
+  fill: var(--brand-deep);
+  opacity: 0.9;
+}
+
+.wave-edge {
+  display: none;
+  fill: var(--ground);
+}
+
+.divider {
+  position: absolute;
+  top: 0;
+  right: -1px;
+  width: var(--curve-w);
+  height: 100%;
+  display: block;
+}
+
+.divider-fill {
+  fill: var(--ground);
+}
+
+.divider-glow {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.75);
+  stroke-width: 14;
+}
+
+.divider-ribbon {
+  fill: none;
+  stroke: var(--vivid);
+  stroke-width: 5;
+}
+
+.divider-ribbon-2 {
+  fill: none;
+  stroke: var(--ribbon);
+  stroke-width: 2;
+  opacity: 0.8;
+}
+
+.content {
+  position: absolute;
+  top: 48%;
+  left: calc(50% - var(--curve-w) * 0.4);
+  width: min(30rem, calc(100% - var(--curve-w) - 3rem));
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.seal-wrap {
+  display: grid;
+  place-items: center;
+}
+
+.brand-big {
+  margin: 1.25rem 0 0.35rem;
+  font-size: clamp(2.6rem, 4vw, 3.4rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #fff;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
+}
+
+.tagline {
+  margin: 0 0 0.6rem;
+  max-width: 20em;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-wrap: balance;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.sub {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--brand-accent);
+}
+
+// ---- The light panel ----------------------------------------------------------
+
+.panel {
   position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 2.5rem 1.5rem;
+  padding: 2.5rem clamp(1.25rem, 4vw, 3.5rem) 5rem;
+  background:
+    radial-gradient(520px 340px at 100% 0%, color-mix(in srgb, var(--brand-600) 7%, transparent), transparent 70%),
+    radial-gradient(560px 360px at 100% 100%, color-mix(in srgb, var(--ribbon) 10%, transparent), transparent 70%),
+    var(--ground);
 }
 
-.auth-footer {
+.foot {
   margin: 1.5rem 0 0;
   font-size: 0.75rem;
-  color: #9a9aa5;
+  color: #6b6b76;
   text-align: center;
 }
 
-// A condensed hero band instead of hiding the visual entirely — mobile
-// still opens on the same red-skyline/seal moment, just shorter, so the
-// brand story isn't lost on the majority of real-world traffic.
-@media (max-width: 900px) {
-  .auth-shell {
-    flex-direction: column;
-    align-items: stretch;
-    min-height: 0;
+.skip {
+  position: absolute;
+  z-index: 10;
+  right: max(1rem, env(safe-area-inset-right, 0px));
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--brand-deep) 45%, transparent);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+
+  &:focus-visible {
+    outline: 2px solid var(--brand-accent);
+    outline-offset: 2px;
+  }
+}
+
+// ---- Welcome intro (:host.intro, 4.7 s; AUTH_INTRO_MS in auth-layout.ts) ------
+//   0–1.0 s   photo zooms 105→100%, seal fades and scales in
+//   1.0–2.5 s system name, then tagline and the LGU's name; the wave flows in
+//   2.5–4.7 s the panel narrows to its split while the curved divider rises;
+//             the card slides in from the right, then its fields one by one
+
+@keyframes zoom {
+  from { transform: scale(1.05); }
+  to { transform: scale(1); }
+}
+@keyframes seal-in {
+  from { opacity: 0; transform: scale(0.82); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+}
+@keyframes glow {
+  0% { opacity: 0; }
+  55% { opacity: 1; }
+}
+@keyframes wave-in {
+  from { transform: translateX(-100%); }
+}
+@keyframes divider-in {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes split {
+  from { width: 100%; }
+  to { width: var(--split); }
+}
+@keyframes band {
+  from { height: 100dvh; }
+  to { height: var(--band-h); }
+}
+@keyframes card-slide {
+  from { opacity: 0; transform: translateX(40px); }
+}
+@keyframes field {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes fade {
+  from { opacity: 0; }
+}
+
+:host(.intro) {
+  .visual {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 5;
+    animation: split 1s var(--ease-io) 2.55s both;
   }
 
-  // Nested under `.auth-visual`, matching the base rules' own specificity
-  // (`.auth-visual .visual-shape` etc.) — flat selectors here would lose
-  // the cascade to those nested base rules regardless of source order.
-  .auth-visual {
+  .panel {
+    margin-left: var(--split);
+  }
+
+  .photo {
+    animation: zoom 4.7s linear both;
+  }
+
+  .tint::after {
+    animation: glow 2.6s ease-out 0.4s both;
+  }
+
+  .seal-wrap {
+    animation: seal-in 0.8s var(--ease) 0.2s both;
+  }
+
+  .brand-big {
+    animation: rise 0.6s var(--ease) 1s both;
+  }
+
+  .tagline {
+    animation: rise 0.6s var(--ease) 1.3s both;
+  }
+
+  .sub {
+    animation: rise 0.6s var(--ease) 1.55s both;
+  }
+
+  .wave {
+    animation: wave-in 1.1s var(--ease) 1.45s both;
+  }
+
+  .divider {
+    animation: divider-in 0.95s var(--ease-io) 2.55s both;
+  }
+
+  .foot {
+    animation: fade 0.6s ease-out 3.9s both;
+  }
+}
+
+// The card is the page's own content, projected in; ::ng-deep stays under
+// :host(.intro), so these reach only the card inside this layout.
+:host(.intro) ::ng-deep .auth-card {
+  animation: card-slide 0.7s var(--ease) 3.2s both;
+
+  > .brand {
+    animation: field 0.45s var(--ease) 3.4s both;
+  }
+
+  > .title {
+    animation: field 0.45s var(--ease) 3.46s both;
+  }
+
+  @for $i from 1 through 12 {
+    form > :nth-child(#{$i}) {
+      animation: field 0.45s var(--ease) #{3.5 + $i * 0.06}s both;
+    }
+  }
+
+  > .switch-auth {
+    animation: field 0.45s var(--ease) 4.05s both;
+  }
+}
+
+// ---- Phone: a colour band with a curved bottom, the card below ---------------
+
+@media (max-width: 900px) {
+  .shell {
+    flex-direction: column;
+  }
+
+  .visual {
     width: 100%;
     min-width: 0;
-    height: 260px;
-    // The blob SVG border is tuned for a tall portrait panel — on a short
-    // wide band it stretches into an odd shape, so mobile gets a plain
-    // rectangular version of the same photo + dusk gradient instead.
-    background-image:
-      linear-gradient(165deg, rgba(255, 107, 74, 0.55), rgba(213, 0, 0, 0.85) 45%, rgba(92, 11, 18, 0.92)),
-      url('/assets/backgrounds/auth-skyline.jpg');
-    background-size: cover;
-    background-position: center 30%;
-
-    .visual-shape {
-      display: none;
-    }
-
-    .visual-content {
-      left: 50%;
-    }
-
-    // The seal's own pixel size comes from an inline `[style.width/height]`
-    // (the `size` input), which a CSS `width`/`height` override can't win
-    // against — scaling the wrapper via `transform` instead sidesteps that.
-    .visual-seal {
-      transform: scale(0.72);
-    }
-
-    .visual-tagline {
-      font-size: 0.92rem;
-      max-width: 220px;
-    }
-
-    .visual-subtagline {
-      font-size: 0.72rem;
-      max-width: 220px;
-    }
+    height: var(--band-h);
+    flex: none;
   }
 
-  .auth-panel {
+  .divider {
+    display: none;
+  }
+
+  .wave {
+    height: 64px;
+  }
+
+  .wave-edge {
+    display: block;
+  }
+
+  .content {
+    top: 45%;
+    left: 50%;
+    width: calc(100% - 2.5rem);
+  }
+
+  .seal-wrap {
+    scale: 0.6;
+    margin: -30px 0;
+  }
+
+  .brand-big {
+    margin: 0.6rem 0 0.25rem;
+    font-size: 2.1rem;
+  }
+
+  .tagline {
+    margin-bottom: 0.4rem;
+    max-width: 19em;
+    font-size: 0.95rem;
+  }
+
+  .sub {
+    font-size: 0.75rem;
+  }
+
+  .panel {
     width: 100%;
-    min-height: 100dvh;
+    padding: 1.25rem max(16px, env(safe-area-inset-right, 0px)) 5rem max(16px, env(safe-area-inset-left, 0px));
+    justify-content: flex-start;
+  }
+
+  :host(.intro) {
+    .visual {
+      right: 0;
+      bottom: auto;
+      width: auto;
+      animation: band 1s var(--ease-io) 2.55s both;
+    }
+
+    .panel {
+      margin-left: 0;
+      margin-top: var(--band-h);
+    }
   }
 }
 
 @media (max-width: 900px) and (max-height: 640px) {
-  .auth-visual {
-    height: 150px;
+  .shell {
+    --band-h: 210px;
+  }
 
-    .visual-tagline,
-    .visual-subtagline {
-      display: none;
-    }
+  .tagline,
+  .sub {
+    display: none;
   }
 }

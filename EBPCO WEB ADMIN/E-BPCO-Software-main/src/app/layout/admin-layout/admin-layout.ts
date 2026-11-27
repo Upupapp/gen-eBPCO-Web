@@ -3,6 +3,8 @@ import { RouterOutlet } from '@angular/router';
 
 import { QueueLoader } from '../../core/domain/queue-loader';
 import { ChangeWatcher } from '../../core/session/change-watcher';
+import { onTick } from '../../core/session/live-refresh';
+import { LguSettings } from '../../core/lgu/lgu-settings';
 import { Sidebar } from '../../shared/sidebar/sidebar';
 
 /**
@@ -47,6 +49,10 @@ export class AdminLayout {
 
     // Every screen refreshes on one pulse (see LiveRefresh), run within a
     // second of a change while the tab is visible (see ChangeWatcher).
+    // The LGU's settings, when an administrator changes them (staff topic `settings`).
+    const lgu = inject(LguSettings);
+    onTick(() => lgu.refresh(), ['settings']);
+
     watcher.start();
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(patience);

@@ -1,20 +1,34 @@
-@if (dimensional()) {
-  <span class="seal-medallion" [style.width.px]="size()" [style.height.px]="size()">
-    <img
-      class="seal"
-      src="/assets/logos/logo.png"
-      alt="Municipality of Castilla, Sorsogon seal"
+<ng-template #mark>
+  @if (sealUrl(); as src) {
+    <img class="seal" [src]="src" [alt]="alt()" [style.width.px]="size()" [style.height.px]="size()" />
+  } @else {
+    <!-- A generic civic emblem (a hall under a star, in a ring): no LGU's real seal. -->
+    <svg
+      class="seal seal-emblem"
+      viewBox="0 0 96 96"
+      role="img"
+      [attr.aria-label]="alt()"
       [style.width.px]="size()"
       [style.height.px]="size()"
-    />
+    >
+      <circle class="emblem-disc" cx="48" cy="48" r="47" />
+      <circle class="emblem-ring" cx="48" cy="48" r="40" />
+      <path class="emblem-mark" d="M48 19l1.9 3.9 4.3.6-3.1 3 .7 4.3-3.8-2-3.8 2 .7-4.3-3.1-3 4.3-.6z" />
+      <path class="emblem-mark" d="M26 46 48 34l22 12v3H26z" />
+      <rect class="emblem-mark" x="30" y="52" width="4" height="15" rx="1" />
+      <rect class="emblem-mark" x="39" y="52" width="4" height="15" rx="1" />
+      <rect class="emblem-mark" x="53" y="52" width="4" height="15" rx="1" />
+      <rect class="emblem-mark" x="62" y="52" width="4" height="15" rx="1" />
+      <rect class="emblem-mark" x="25" y="69" width="46" height="5" rx="1.5" />
+    </svg>
+  }
+</ng-template>
+
+@if (dimensional()) {
+  <span class="seal-medallion" [style.width.px]="size()" [style.height.px]="size()">
+    <ng-container [ngTemplateOutlet]="mark" />
     <span class="seal-sheen" aria-hidden="true"></span>
   </span>
 } @else {
-  <img
-    class="seal"
-    src="/assets/logos/logo.png"
-    alt="Municipality of Castilla, Sorsogon seal"
-    [style.width.px]="size()"
-    [style.height.px]="size()"
-  />
+  <ng-container [ngTemplateOutlet]="mark" />
 }
