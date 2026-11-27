@@ -48,13 +48,13 @@ describe('AuthLayout', () => {
   });
 
   describe('the LGU panel, from Settings', () => {
-    it("names the system and the LGU, with the province, and credits the LGU in the footer", () => {
+    it('names only the system on the panel, and credits the LGU, with the province, in the footer', () => {
       const el = render(false).nativeElement as HTMLElement;
       expect(el.querySelector('.brand-big')?.textContent?.trim()).toBe('eBPCO');
       expect(el.querySelector('.tagline')?.textContent?.trim()).toBe(
         'Electronic Building Permit and Certificate of Occupancy',
       );
-      expect(el.querySelector('.sub')?.textContent?.trim()).toBe('Municipality of San Jose, Batangas');
+      expect(el.querySelector('.visual .content')?.textContent).not.toContain('San Jose');
       expect(el.querySelector('.foot')?.textContent).toContain('Municipality of San Jose, Batangas. All rights reserved.');
       expect(el.querySelector('.visual')?.getAttribute('aria-label')).toBe('eBPCO, Municipality of San Jose, Batangas');
     });
@@ -62,7 +62,7 @@ describe('AuthLayout', () => {
     it('shows another LGU when Settings name another one', () => {
       installLgu(NAGA_TEST_SETTINGS);
       const el = render(false).nativeElement as HTMLElement;
-      expect(el.querySelector('.sub')?.textContent?.trim()).toBe('City of Naga, Camarines Sur');
+      expect(el.querySelector('.foot')?.textContent).toContain('City of Naga, Camarines Sur. All rights reserved.');
       expect(el.textContent).not.toContain('San Jose');
       expect(el.textContent).not.toContain('Batangas');
     });
@@ -70,15 +70,15 @@ describe('AuthLayout', () => {
     it('prints no province for a Metro Manila city', () => {
       installLgu(MANILA_TEST_SETTINGS);
       const el = render(false).nativeElement as HTMLElement;
-      expect(el.querySelector('.sub')?.textContent?.trim()).toBe('City of Manila');
+      expect(el.querySelector('.foot')?.textContent).toContain('City of Manila. All rights reserved.');
       expect(el.textContent).not.toContain('First District');
     });
 
     it('before an LGU is set up, names only the system', () => {
       resetLgu();
       const el = render(false).nativeElement as HTMLElement;
-      expect(el.querySelector('.sub')).toBeNull();
       expect(el.querySelector('.foot')?.textContent).toContain('eBPCO. All rights reserved.');
+      expect(el.querySelector('.visual')?.getAttribute('aria-label')).toBe('eBPCO');
     });
   });
 

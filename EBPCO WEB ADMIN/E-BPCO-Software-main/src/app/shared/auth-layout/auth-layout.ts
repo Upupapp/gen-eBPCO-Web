@@ -11,9 +11,10 @@ export const AUTH_INTRO_MS = 4700;
 
 /**
  * The frame every sign-in screen sits in: the LGU's panel on the left (its
- * photo, tinted in its colours, its seal, the system's name and the LGU's
- * official name — all from Settings) and the light panel with the card on
- * the right. Below 900px the panel is a band across the top.
+ * photo, tinted in its colours, its seal and the system's name — all from
+ * Settings) and the light panel with the card on the right; the LGU's
+ * official name is in the footer. Below 900px the panel is a band across
+ * the top.
  *
  * With `intro`, the first visit in a browser session opens on the welcome
  * intro: the panel fills the screen, the seal and names rise, then it
