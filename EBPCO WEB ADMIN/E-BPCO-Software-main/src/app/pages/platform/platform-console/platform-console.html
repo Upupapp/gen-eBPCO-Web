@@ -1,0 +1,170 @@
+@if (!signedIn()) {
+  <div class="gate">
+    <form class="gate-card" (ngSubmit)="signIn()">
+      <div class="gate-brand">
+        <span class="gate-seal" aria-hidden="true"></span>
+        <span class="gate-name">eBPCO</span>
+      </div>
+      <h1 class="gate-title">Platform console</h1>
+      <p class="gate-sub">The municipalities renting this system, and on what terms.</p>
+
+      @if (error(); as message) {
+        <p class="msg bad" role="alert">{{ message }}</p>
+      }
+
+      <label class="field">
+        <span>Email address</span>
+        <input id="platform-email" name="email" type="email" autocomplete="username"
+               required [ngModel]="email()" (ngModelChange)="email.set($event)">
+      </label>
+
+      <label class="field">
+        <span>Password</span>
+        <input id="platform-password" name="password" type="password"
+               autocomplete="current-password" required
+               [ngModel]="password()" (ngModelChange)="password.set($event)">
+      </label>
+
+      <button class="btn primary wide" type="submit" [disabled]="busy() === 'working'">
+        {{ busy() === 'working' ? 'Signing in…' : 'Sign in' }}
+      </button>
+
+      <p class="gate-foot">
+        This console cannot open a municipality's records. It creates, brands and
+        suspends tenants, and nothing else.
+      </p>
+    </form>
+  </div>
+} @else {
+  <div class="console">
+    <header class="top">
+      <div>
+        <h1>Tenants</h1>
+        <p class="crumb">Platform · signed in as {{ role() }}</p>
+      </div>
+      <div class="top-actions">
+        @if (mayWrite()) {
+          <button class="btn primary" type="button" (click)="showReserve.set(!showReserve())">
+            {{ showReserve() ? 'Cancel' : '+ New tenant' }}
+          </button>
+        }
+        <button class="btn ghost" type="button" (click)="signOut()">Sign out</button>
+      </div>
+    </header>
+
+    @if (notice(); as message) {
+      <p class="msg ok" role="status">{{ message }}</p>
+    }
+    @if (error(); as message) {
+      <p class="msg bad" role="alert">{{ message }}</p>
+    }
+
+    <div class="kpis">
+      <div class="kpi"><span class="k">Tenants</span><span class="v">{{ counts().total }}</span></div>
+      <div class="kpi"><span class="k">Active</span><span class="v brand">{{ counts().active }}</span></div>
+      <div class="kpi"><span class="k">Suspended</span><span class="v">{{ counts().suspended }}</span></div>
+      <div class="kpi"><span class="k">Needs attention</span><span class="v">{{ counts().pending }}</span></div>
+    </div>
+
+    @if (showReserve()) {
+      <form class="card reserve" (ngSubmit)="reserve()">
+        <h2>Reserve a municipality</h2>
+        <p class="hint">
+          This writes the registry row only. The tenant answers nothing until its schema is
+          built — the console will print the command to run.
+        </p>
+        <div class="grid">
+          <label class="field">
+            <span>Municipality</span>
+            <input id="new-name" name="displayName" required placeholder="City of Naga"
+                   [ngModel]="newName()" (ngModelChange)="newName.set($event)">
+          </label>
+          <label class="field">
+            <span>Subdomain</span>
+            <input id="new-slug" name="slug" required placeholder="naga"
+                   [ngModel]="newSlug()" (ngModelChange)="newSlug.set($event)">
+            <small>Permanent — it goes into URLs and issued permits' QR codes.</small>
+          </label>
+          <label class="field">
+            <span>PSGC code</span>
+            <input id="new-psgc" name="psgcCode" required placeholder="051724000" inputmode="numeric"
+                   [ngModel]="newPsgc()" (ngModelChange)="newPsgc.set($event)">
+            <small>Nine digits. Set here, not by the LGU — it is a claim to a jurisdiction.</small>
+          </label>
+          <label class="field">
+            <span>Plan</span>
+            <input id="new-plan" name="plan" [ngModel]="newPlan()"
+                   (ngModelChange)="newPlan.set($event)">
+          </label>
+        </div>
+        <button class="btn primary" type="submit" [disabled]="busy() === 'working'">
+          {{ busy() === 'working' ? 'Reserving…' : 'Reserve' }}
+        </button>
+      </form>
+    }
+
+    <div class="card">
+      <div class="card-h">
+        <span>All tenants</span>
+        <button class="btn ghost small" type="button" (click)="load()"
+                [disabled]="busy() === 'loading'">
+          {{ busy() === 'loading' ? 'Refreshing…' : 'Refresh' }}
+        </button>
+      </div>
+
+      @if (tenants().length === 0) {
+        <p class="empty">
+          {{ busy() === 'loading' ? 'Loading…' : 'No municipality is registered yet.' }}
+        </p>
+      } @else {
+        <div class="tscroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Municipality</th><th>Plan</th><th>Status</th>
+                <th>Term ends</th><th class="right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (tenant of tenants(); track tenant.id) {
+                <tr>
+                  <td>
+                    <b>{{ tenant.displayName }}</b>
+                    <small>{{ tenant.slug }} · PSGC {{ tenant.psgcCode }}</small>
+                  </td>
+                  <td>{{ tenant.plan }}</td>
+                  <td><span class="pill" [class]="statusTone(tenant.status)">{{ tenant.status }}</span></td>
+                  <td class="nums">
+                    @if (tenant.termEnd) {
+                      {{ tenant.termEnd }}
+                      @if (daysLeft(tenant); as days) { <small>in {{ days }}d</small> }
+                    } @else { <span class="none">—</span> }
+                  </td>
+                  <td class="right">
+                    @if (mayWrite()) {
+                      <button class="btn ghost small" type="button" (click)="setTerm(tenant)">Term</button>
+                      @if (tenant.status === 'active') {
+                        <button class="btn danger small" type="button"
+                                (click)="setStatus(tenant, 'suspended')">Suspend</button>
+                      } @else if (tenant.status === 'suspended' || tenant.status === 'expired') {
+                        <button class="btn ghost small" type="button"
+                                (click)="setStatus(tenant, 'active')">Reinstate</button>
+                      }
+                    } @else {
+                      <span class="none">view only</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+
+    <p class="foot">
+      Suspending stops staff sign-in and puts the citizen portal into a read-only notice.
+      Permits already issued stay verifiable, and no data is deleted.
+    </p>
+  </div>
+}

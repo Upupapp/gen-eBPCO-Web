@@ -1,10 +1,41 @@
+import { inject } from '@angular/core';
+import { IS_PLATFORM_CONSOLE } from './core/config/tenant.config';
 import { Routes } from '@angular/router';
 import { authGuard } from './core/session/auth.guard';
 
 export const routes: Routes = [
   // The sign-in link opens on the sign-in page's own welcome intro
   // (shared/auth-layout), which replaced the separate splash → welcome steps.
-  { path: '', pathMatch: 'full', redirectTo: 'login' },
+  // Where '' lands depends on WHICH HOST is being served, because one build
+  // answers both. `console.ebpco.ph` is the provider's console;
+  // `<lgu>.ebpco.ph` is a municipality's admin portal. See
+  // core/config/tenant.config.ts, which reads it from the address bar.
+  {
+    path: '',
+    pathMatch: 'full',
+    redirectTo: () => (inject(IS_PLATFORM_CONSOLE) ? 'platform' : 'login'),
+  },
+
+  /**
+   * The provider's own console.
+   *
+   * Deliberately NOT a child of AdminLayout and not behind `authGuard`: it is
+   * not a municipality's screen, it has no LGU sidebar, and it holds its own
+   * session against a separate token family (see platform-token-store.ts). Its
+   * endpoints are gated server-side on a platform token whose JWT audience
+   * differs from a staff token's, so nothing here depends on this route being
+   * hidden.
+   *
+   * Also why it is `/platform` rather than `/tenants`: `tenants` is already a
+   * redirect alias to `businesses` inside the admin tree, and a second meaning
+   * for one path is how a URL starts resolving differently depending on which
+   * host loaded it.
+   */
+  {
+    path: 'platform',
+    loadComponent: () =>
+      import('./pages/platform/platform-console/platform-console').then((m) => m.PlatformConsole),
+  },
   {
     path: 'welcome',
     loadComponent: () => import('./pages/welcome/welcome').then((m) => m.Welcome),
@@ -142,5 +173,7 @@ export const routes: Routes = [
     ],
   },
 
-  { path: '**', redirectTo: 'login' },
+  // Same reasoning as '' above: an unknown path on the console must not drop
+  // the operator onto a municipality's sign-in screen.
+  { path: '**', redirectTo: () => (inject(IS_PLATFORM_CONSOLE) ? 'platform' : 'login') },
 ];

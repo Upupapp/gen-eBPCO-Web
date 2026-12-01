@@ -1,0 +1,161 @@
+@use '../../../shared/styles/tokens' as *;
+
+/**
+ * The platform console borrows the portal's tokens but not its shell: it has
+ * no sidebar, because it has one screen, and no LGU branding, because it is not
+ * an LGU. The default blue is the system's own colour here, not a tenant's.
+ */
+
+:host {
+  display: block;
+  min-height: 100dvh;
+  background: $color-bg;
+}
+
+/* ── sign-in ─────────────────────────────────────────────────────────── */
+.gate {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1rem;
+}
+
+.gate-card {
+  width: 100%;
+  max-width: 380px;
+  background: $color-surface;
+  border: 1px solid $color-border;
+  border-radius: $radius-xl;
+  padding: 1.75rem;
+  box-shadow: $shadow-card;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.gate-brand { display: flex; align-items: center; gap: 0.6rem; }
+.gate-seal {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: $color-brand-600;
+  border: 2px solid $color-brand-accent;
+}
+.gate-name { font-weight: 800; font-size: 1.05rem; color: $color-ink-900; }
+
+.gate-title { margin: 0.4rem 0 0; font-size: 1.3rem; font-weight: 800; color: $color-ink-900; }
+.gate-sub { margin: 0 0 0.3rem; font-size: 0.86rem; color: $color-ink-500; line-height: 1.5; }
+.gate-foot {
+  margin: 0.35rem 0 0; font-size: 0.76rem; color: $color-ink-500; line-height: 1.5;
+  border-top: 1px solid $color-border; padding-top: 0.8rem;
+}
+
+/* ── console ─────────────────────────────────────────────────────────── */
+.console { max-width: 1080px; margin: 0 auto; padding: 1.75rem 1.25rem 3rem; }
+
+.top {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 1rem; flex-wrap: wrap; margin-bottom: 1.1rem;
+}
+.top h1 { margin: 0; font-size: 1.45rem; font-weight: 800; color: $color-ink-900; }
+.crumb { margin: 0.15rem 0 0; font-size: 0.78rem; color: $color-ink-500; }
+.top-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+.kpis {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; margin-bottom: 1rem;
+}
+.kpi {
+  background: $color-surface; border: 1px solid $color-border;
+  border-radius: $radius-lg; padding: 0.7rem 0.85rem;
+  display: flex; flex-direction: column; gap: 0.1rem;
+}
+.kpi .k {
+  font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: $color-ink-500;
+}
+.kpi .v { font-size: 1.5rem; font-weight: 800; color: $color-ink-900; font-variant-numeric: tabular-nums; }
+.kpi .v.brand { color: $color-brand-600; }
+
+.card {
+  background: $color-surface; border: 1px solid $color-border;
+  border-radius: $radius-xl; overflow: hidden; margin-bottom: 0.9rem;
+}
+.card-h {
+  display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
+  padding: 0.7rem 0.95rem; border-bottom: 1px solid $color-border;
+  font-size: 0.82rem; font-weight: 700; color: $color-ink-700;
+}
+
+.reserve { padding: 1rem; }
+.reserve h2 { margin: 0 0 0.3rem; font-size: 1rem; font-weight: 800; color: $color-ink-900; }
+.reserve .hint { margin: 0 0 0.9rem; font-size: 0.8rem; color: $color-ink-500; line-height: 1.5; }
+.reserve .grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem; margin-bottom: 0.9rem;
+}
+
+.field { display: flex; flex-direction: column; gap: 0.3rem; }
+.field > span {
+  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; color: $color-ink-500;
+}
+.field input {
+  font: inherit; font-size: 0.9rem; color: $color-ink-900;
+  padding: 0.55rem 0.7rem; border: 1px solid $color-border;
+  border-radius: $radius-md; background: $color-surface;
+}
+.field input:focus-visible { outline: 2px solid $color-brand-600; outline-offset: 1px; }
+.field small { font-size: 0.72rem; color: $color-ink-500; line-height: 1.45; }
+
+.tscroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 620px; }
+th {
+  text-align: left; padding: 0.55rem 0.95rem; background: $color-bg;
+  border-bottom: 1px solid $color-border;
+  font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: $color-ink-500; white-space: nowrap;
+}
+td { padding: 0.65rem 0.95rem; border-bottom: 1px solid $color-border; color: $color-ink-700; vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td b { display: block; color: $color-ink-900; font-weight: 700; }
+td small { display: block; font-size: 0.72rem; color: $color-ink-500; }
+.nums { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.right { text-align: right; white-space: nowrap; }
+.none { color: $color-ink-500; }
+
+.pill {
+  display: inline-block; font-size: 0.7rem; font-weight: 700;
+  padding: 0.15rem 0.5rem; border-radius: 999px; text-transform: capitalize;
+}
+.pill.ok   { background: $color-success-bg; color: $color-success-700; }
+.pill.bad  { background: $color-danger-bg;  color: $color-danger-700; }
+.pill.warn { background: $color-warning-bg; color: $color-warning; }
+.pill.idle { background: $color-bg-muted;   color: $color-ink-600; }
+
+.btn {
+  font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+  padding: 0.5rem 0.9rem; border-radius: $radius-md; border: 1px solid transparent;
+}
+.btn:focus-visible { outline: 2px solid $color-brand-600; outline-offset: 2px; }
+.btn[disabled] { opacity: 0.6; cursor: default; }
+.btn.primary { background: $color-brand-600; color: #fff; }
+.btn.ghost { background: transparent; color: $color-ink-700; border-color: $color-border; }
+.btn.danger { background: transparent; color: $color-danger-700; border-color: $color-danger; }
+.btn.small { font-size: 0.74rem; padding: 0.3rem 0.6rem; margin-left: 0.3rem; }
+.btn.wide { width: 100%; padding: 0.65rem; }
+
+.msg {
+  margin: 0 0 0.9rem; padding: 0.7rem 0.85rem; border-radius: $radius-md;
+  font-size: 0.84rem; line-height: 1.5; border: 1px solid;
+}
+.msg.ok  { background: $color-success-bg; border-color: $color-success; color: $color-success-700; }
+.msg.bad { background: $color-danger-bg;  border-color: $color-danger;  color: $color-danger-700; }
+
+.empty { margin: 0; padding: 1.4rem 0.95rem; text-align: center; color: $color-ink-500; font-size: 0.86rem; }
+
+.foot {
+  margin: 0.3rem 0 0; font-size: 0.78rem; color: $color-ink-500; line-height: 1.55;
+}
+
+@media (max-width: 720px) {
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .reserve .grid { grid-template-columns: 1fr; }
+}

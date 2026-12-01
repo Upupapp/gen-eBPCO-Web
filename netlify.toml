@@ -100,6 +100,31 @@
   # deployment's permits against its own API, not this one's.
   EBPCO_USER_PORTAL_BASE_URL = ""
 
+  # ── Which municipality a visitor is looking at ────────────────────────────
+  #
+  # One Netlify deploy serves EVERY municipality: the same `dist/` answers
+  # castilla.ebpco.ph, naga.ebpco.ph and everything after them, so the tenant
+  # cannot be a build-time value. `public/config.js` works it out in the browser
+  # from `location.hostname`, and this is the root domain it measures against.
+  #
+  # It exists so the derivation cannot guess. "The first label of the hostname"
+  # would be wrong on a Netlify preview URL, on an IP and on localhost; with a
+  # root domain configured, a hostname either sits directly beneath it or names
+  # no municipality at all.
+  #
+  # EMPTY (the default) means single-tenant: no header is sent and the API
+  # behaves exactly as it did before tenancy. Set it only once wildcard DNS and
+  # a wildcard certificate for *.<domain> actually exist — the API also needs
+  # the same value in TENANT_PORTAL_DOMAINS, or the browser blocks every
+  # request from a tenant subdomain with a CORS error.
+  EBPCO_TENANT_ROOT_DOMAIN = ""
+
+  # The one subdomain that is NOT a municipality: the provider's own console,
+  # where tenants are created, branded and suspended. Same bundle, different
+  # navigation tree. Deliberately not a section inside an LGU's sidebar — if it
+  # were, every municipality's staff would see that the others exist.
+  EBPCO_CONSOLE_LABEL = "console"
+
 # ── There is a real API now, reached CROSS-ORIGIN, not through this file ──
 #
 # This site never proxies `/auth/*`, `/me`, `/staff/*` and so on to the API —
