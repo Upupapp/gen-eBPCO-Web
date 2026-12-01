@@ -33,7 +33,8 @@
     "clear text on every `ng serve` login; that port is being closed. `secure`",
     "is true on purpose: a certificate problem must fail loudly here, not be",
     "waved through. Swap to the generic API's real hostname once it has",
-    "one (gen-eBPCOBackend, apps/ebpco-api/deploy/)."
+    "one (gen-eBPCOBackend, apps/ebpco-api/deploy/).",
+    "/platform and /municipalities were missing until the provider's console existed. Without them `ng serve` answers the console's own API calls with its index.html, and the sign-in fails with a JSON parse error rather than anything that points at the proxy."
   ],
   "/auth": {
     "target": "https://gen-ebpco.139-162-51-165.sslip.io",
@@ -56,6 +57,16 @@
     "changeOrigin": true
   },
   "/lgu": {
+    "target": "https://gen-ebpco.139-162-51-165.sslip.io",
+    "secure": true,
+    "changeOrigin": true
+  },
+  "/platform": {
+    "target": "https://gen-ebpco.139-162-51-165.sslip.io",
+    "secure": true,
+    "changeOrigin": true
+  },
+  "/municipalities": {
     "target": "https://gen-ebpco.139-162-51-165.sslip.io",
     "secure": true,
     "changeOrigin": true

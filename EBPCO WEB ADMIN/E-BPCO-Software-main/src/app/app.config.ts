@@ -6,6 +6,7 @@ import { routes } from './app.routes';
 import { authInterceptor } from './core/api/auth.interceptor';
 import { NavigationHistory } from './core/session/navigation-history';
 import { LguSettings } from './core/lgu/lgu-settings';
+import { IS_PLATFORM_CONSOLE } from './core/config/tenant.config';
 
 /**
  * The portal's first HTTP client.
@@ -32,6 +33,13 @@ export const appConfig: ApplicationConfig = {
     // so the sign-in page is branded; never more than LguSettings.START_BUDGET_MS
     // (a slow or absent API leaves the neutral defaults, and a late answer
     // still applies when it lands).
-    provideAppInitializer(() => inject(LguSettings).load()),
+    provideAppInitializer(() => {
+      // Not on the provider's console. It belongs to no municipality, so
+      // `GET /lgu` there has no tenant to ask about and the API answers 400 --
+      // an error in the browser console on every load, and a request that could
+      // never have succeeded. The console paints the system's own colours.
+      if (inject(IS_PLATFORM_CONSOLE)) return;
+      return inject(LguSettings).load();
+    }),
   ],
 };
