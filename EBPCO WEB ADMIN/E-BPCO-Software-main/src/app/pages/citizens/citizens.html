@@ -37,8 +37,7 @@
     @for (stat of kpiTiles(); track stat.label) {
       <app-kpi-card
         [label]="stat.label" [value]="stat.value" [icon]="stat.icon"
-        [tone]="stat.tone" [illustration]="stat.illustration"
-        [progress]="stat.pct" [support]="stat.support"
+        [tone]="stat.tone" [illustration]="stat.illustration" [support]="stat.support"
       />
     }
   </section>

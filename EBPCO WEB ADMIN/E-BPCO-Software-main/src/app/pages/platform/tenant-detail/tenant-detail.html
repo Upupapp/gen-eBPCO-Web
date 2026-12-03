@@ -1,0 +1,170 @@
+<a class="btn-back" routerLink="/platform">
+  <app-icon name="arrow-left" [size]="15" />
+  Tenants
+</a>
+
+@if (tenant(); as t) {
+  <header class="tenant-head">
+    <span class="avatar large" aria-hidden="true">{{ initials(t.displayName) }}</span>
+    <div class="tenant-title">
+      <h1>{{ t.displayName }}</h1>
+      <p class="tenant-meta">
+        <span class="mono">{{ t.slug }}.ebpco.ph</span>
+        <span aria-hidden="true">·</span>
+        <span>PSGC <span class="mono">{{ t.psgcCode }}</span></span>
+        <span class="pill" [class]="statusTone(t.status)">{{ t.status }}</span>
+      </p>
+    </div>
+    @if (store.mayWrite()) {
+      <div class="tenant-actions">
+        <button type="button" class="btn-outline" (click)="openTerm()">
+          <app-icon name="calendar" [size]="15" />
+          Set term
+        </button>
+        @if (t.status === 'active') {
+          <button type="button" class="btn-outline danger" (click)="dialog.set('suspend')">
+            <app-icon name="slash" [size]="15" />
+            Suspend
+          </button>
+        } @else if (t.status === 'suspended' || t.status === 'expired') {
+          <button type="button" class="btn-primary" (click)="dialog.set('reinstate')">
+            <app-icon name="check" [size]="15" />
+            Reinstate
+          </button>
+        }
+      </div>
+    }
+  </header>
+
+  @if (store.notice(); as message) {
+    <p class="msg ok" role="status">{{ message }}</p>
+  }
+  @if (store.error(); as message) {
+    <p class="msg bad" role="alert">{{ message }}</p>
+  }
+
+  @if (t.status === 'provisioning' || t.status === 'failed') {
+    <section class="panel panel-pad build" [class.failed]="t.status === 'failed'">
+      <h2 class="panel-title">
+        {{ t.status === 'failed' ? 'The schema build failed' : 'Waiting for its schema to be built' }}
+      </h2>
+      <p class="panel-sub">
+        @if (t.status === 'failed') {
+          The tenant is reserved but its schema did not finish building. Fix the cause in the
+          script's output, then run it again on the server:
+        } @else {
+          The tenant is reserved but answers nothing yet. An operator builds its schema by
+          running this on the server:
+        }
+      </p>
+      <div class="command">
+        <code class="mono">{{ command() }}</code>
+        <button type="button" class="btn-outline small" (click)="copyCommand()">
+          <app-icon name="copy" [size]="14" />
+          {{ copied() ? 'Copied' : 'Copy' }}
+        </button>
+      </div>
+    </section>
+  }
+
+  <div class="detail-grid">
+    <section class="panel panel-pad">
+      <h2 class="panel-title">Details</h2>
+      <dl class="facts">
+        <div><dt>Municipality</dt><dd>{{ t.displayName }}</dd></div>
+        <div><dt>Subdomain</dt><dd class="mono">{{ t.slug }}.ebpco.ph</dd></div>
+        <div><dt>PSGC code</dt><dd class="mono">{{ t.psgcCode }}</dd></div>
+        <div><dt>Status</dt><dd><span class="pill" [class]="statusTone(t.status)">{{ t.status }}</span></dd></div>
+      </dl>
+    </section>
+
+    <section class="panel panel-pad">
+      <h2 class="panel-title">Term and plan</h2>
+      <dl class="facts">
+        <div><dt>Plan</dt><dd class="cap">{{ t.plan }}</dd></div>
+        <div><dt>Term starts</dt><dd class="nums">{{ t.termStart ?? '—' }}</dd></div>
+        <div>
+          <dt>Term ends</dt>
+          <dd class="nums">
+            @if (t.termEnd) {
+              {{ t.termEnd }}
+              @if (days() !== null) {
+                <span class="soft">· in {{ days() }} days</span>
+              } @else {
+                <span class="soft">· ended</span>
+              }
+            } @else {
+              No end date
+            }
+          </dd>
+        </div>
+      </dl>
+    </section>
+  </div>
+
+  <p class="foot">
+    This console cannot open {{ t.displayName }}'s records. If they want support to look at
+    something, they grant access from their own Settings page, for a limited time, and it is
+    recorded in their own audit log.
+  </p>
+
+  @if (dialog() === 'suspend') {
+    <app-confirm-dialog
+      [title]="'Suspend ' + t.displayName + '?'"
+      message="Staff will not be able to sign in, and the citizen portal will show a read-only notice. Permits already issued stay verifiable, and nothing is deleted."
+      confirmLabel="Suspend"
+      tone="danger"
+      reasonLabel="Reason for the record"
+      reasonPlaceholder="e.g. Term ended — renewal pending"
+      (confirmed)="changeStatus('suspended', $event)"
+      (cancelled)="dialog.set(null)"
+    />
+  }
+  @if (dialog() === 'reinstate') {
+    <app-confirm-dialog
+      [title]="'Reinstate ' + t.displayName + '?'"
+      message="Staff can sign in again and the citizen portal returns to normal."
+      confirmLabel="Reinstate"
+      reasonLabel="Reason for the record"
+      reasonPlaceholder="e.g. Renewal paid"
+      (confirmed)="changeStatus('active', $event)"
+      (cancelled)="dialog.set(null)"
+    />
+  }
+  @if (dialog() === 'term') {
+    <div class="modal-backdrop" (click)="dialog.set(null)">
+      <form class="modal-box" role="dialog" aria-modal="true" aria-labelledby="term-title"
+            (click)="$event.stopPropagation()" (ngSubmit)="saveTerm()">
+        <button type="button" class="modal-close" aria-label="Close" (click)="dialog.set(null)">&#10005;</button>
+        <div class="modal-head">
+          <h2 id="term-title">Set term</h2>
+          <p>When {{ t.displayName }}'s rental ends. The plan stays {{ t.plan }}.</p>
+        </div>
+        <label class="field">
+          <span>Term ends</span>
+          <input type="date" name="termEnd" [disabled]="noEnd()"
+                 [ngModel]="termEnd()" (ngModelChange)="termEnd.set($event); termError.set(null)">
+        </label>
+        <label class="check">
+          <input type="checkbox" name="noEnd" [ngModel]="noEnd()" (ngModelChange)="noEnd.set($event); termError.set(null)">
+          No end date
+        </label>
+        @if (termError(); as problem) {
+          <p class="field-error" role="alert">{{ problem }}</p>
+        }
+        <div class="modal-actions">
+          <button type="button" class="modal-btn neutral" (click)="dialog.set(null)">Cancel</button>
+          <button type="submit" class="modal-btn confirm">Save term</button>
+        </div>
+      </form>
+    </div>
+  }
+} @else if (store.loaded()) {
+  <section class="panel panel-pad missing">
+    <h1 class="panel-title">No tenant has the subdomain "{{ slug() }}"</h1>
+    <p class="panel-sub">It may have been closed, or the address was mistyped.</p>
+    <a class="btn-outline" routerLink="/platform">Back to Tenants</a>
+  </section>
+} @else {
+  <p class="loading" role="status">Loading the tenant…</p>
+}

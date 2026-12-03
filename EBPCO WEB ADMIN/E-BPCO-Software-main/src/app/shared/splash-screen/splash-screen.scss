@@ -1,0 +1,178 @@
+// The LGU's own colours, the same derivation as the sign-in panel
+// (shared/auth-layout): everything comes from --brand-600 and --brand-deep,
+// which LguSettings sets on <html>.
+
+:host {
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --hi: color-mix(in oklab, var(--brand-600, #1f4e8c) 45%, #b8b0c8);
+  --mid: color-mix(in oklab, var(--brand-600, #1f4e8c) 70%, #5a5490);
+}
+
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
+  padding: 2rem;
+  color: #fff;
+  text-align: center;
+  background: linear-gradient(
+    170deg,
+    var(--hi) 0%,
+    var(--mid) 35%,
+    color-mix(in oklab, var(--brand-deep, #0f2747) 70%, var(--mid)) 70%,
+    var(--brand-deep, #0f2747) 100%
+  );
+  transition: opacity 0.3s ease;
+
+  &.leaving {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.glow {
+  position: absolute;
+  inset: -10%;
+  background: radial-gradient(40% 32% at 50% 42%, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 70%);
+  pointer-events: none;
+}
+
+.seal {
+  position: relative;
+  width: 168px;
+  height: 168px;
+  border-radius: 50%;
+  border: 3px solid color-mix(in oklab, var(--brand-accent, #ffe096) 85%, #c9a64a);
+  background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06));
+  display: grid;
+  place-items: center;
+}
+
+.name {
+  position: relative;
+  margin: 0.4rem 0 0;
+  font-size: clamp(2.5rem, 6vw, 3.75rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  text-shadow: 0 4px 22px rgba(0, 0, 0, 0.28);
+}
+
+.tagline {
+  position: relative;
+  margin: 0;
+  max-width: 26rem;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.bar {
+  position: relative;
+  width: 220px;
+  height: 4px;
+  margin-top: 1.1rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+
+  i {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--brand-accent, #ffe096);
+  }
+}
+
+.note {
+  position: relative;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.skip {
+  position: absolute;
+  right: 1.375rem;
+  bottom: 1.375rem;
+  height: 38px;
+  padding: 0 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brand-accent, #ffe096);
+    outline-offset: 2px;
+  }
+}
+
+// The moving parts, only for people who have not asked for less motion.
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px) scale(0.96);
+    }
+  }
+  @keyframes fill {
+    from {
+      width: 0;
+    }
+  }
+  @keyframes ring {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgba(255, 224, 150, 0.4);
+    }
+    50% {
+      box-shadow: 0 0 0 20px rgba(255, 224, 150, 0);
+    }
+  }
+  @keyframes drift {
+    50% {
+      transform: translate(2%, -2%);
+    }
+  }
+
+  .glow {
+    animation: drift 8s ease-in-out infinite;
+  }
+  .seal {
+    animation:
+      rise 0.8s var(--ease) both,
+      ring 1.8s ease-in-out 0.8s infinite;
+  }
+  .name {
+    animation: rise 0.8s var(--ease) 0.25s both;
+  }
+  .tagline {
+    animation: rise 0.8s var(--ease) 0.45s both;
+  }
+  .bar {
+    animation: rise 0.8s var(--ease) 0.6s both;
+  }
+  // Fills over SPLASH_MS (2.8 s) less its delay, so it is full as the screen fades.
+  .bar i {
+    animation: fill 2.4s ease-in-out 0.4s both;
+  }
+  .note {
+    animation: rise 0.8s var(--ease) 0.7s both;
+  }
+}

@@ -1,0 +1,172 @@
+<a class="btn-back" routerLink="/platform">
+  <app-icon name="arrow-left" [size]="15" />
+  Tenants
+</a>
+
+<header class="page-head">
+  <div>
+    <h1>New tenant</h1>
+    <p class="sub">
+      Reserve a municipality on the registry. Reserving writes its record only; the tenant
+      answers nothing until its schema is built.
+    </p>
+  </div>
+</header>
+
+@if (!store.mayWrite()) {
+  <p class="msg bad" role="alert">Only the platform owner can reserve a tenant. You are signed in as support.</p>
+} @else {
+  <ol class="stepper" aria-label="Steps">
+    @for (label of steps; track label; let i = $index) {
+      <li [class.done]="i < step()" [class.current]="i === step()">
+        <button type="button" [disabled]="i >= step()" (click)="goTo(i)"
+                [attr.aria-current]="i === step() ? 'step' : null">
+          <span class="num" aria-hidden="true">
+            @if (i < step()) {
+              <app-icon name="check" [size]="14" />
+            } @else {
+              {{ i + 1 }}
+            }
+          </span>
+          <span class="label">{{ label }}</span>
+        </button>
+      </li>
+    }
+    <li [class.current]="step() === 3" [class.done]="false">
+      <span class="num" aria-hidden="true">{{ steps.length + 1 }}</span>
+      <span class="label">Build</span>
+    </li>
+  </ol>
+
+  @if (store.error(); as message) {
+    <p class="msg bad" role="alert">{{ message }}</p>
+  }
+
+  <div class="flow">
+    <section class="panel panel-pad step-panel">
+      @switch (step()) {
+        @case (0) {
+          <h2 class="panel-title">Which municipality?</h2>
+          <p class="panel-sub">Its official name and PSGC code, as the national register has them.</p>
+          <div class="fields">
+            <label class="field">
+              <span>Municipality</span>
+              <input name="displayName" placeholder="City of Naga" autocomplete="off"
+                     [ngModel]="name()" (ngModelChange)="setName($event)">
+              @if (tried() && nameProblem(); as problem) {
+                <small class="error" role="alert">{{ problem }}</small>
+              }
+            </label>
+            <label class="field">
+              <span>PSGC code</span>
+              <input name="psgcCode" placeholder="051724000" inputmode="numeric" autocomplete="off"
+                     [ngModel]="psgc()" (ngModelChange)="psgc.set($event)">
+              @if (tried() && psgcProblem(); as problem) {
+                <small class="error" role="alert">{{ problem }}</small>
+              } @else {
+                <small>Nine digits. Set here, not by the LGU — it is a claim to a jurisdiction.</small>
+              }
+            </label>
+          </div>
+        }
+        @case (1) {
+          <h2 class="panel-title">Its address and plan</h2>
+          <p class="panel-sub">Where staff and citizens will find it, and what it rents.</p>
+          <div class="fields">
+            <label class="field">
+              <span>Subdomain</span>
+              <div class="slug-input">
+                <input name="slug" placeholder="naga" autocomplete="off" spellcheck="false"
+                       [ngModel]="slug()" (ngModelChange)="setSlug($event)">
+                <span class="suffix">.ebpco.ph</span>
+              </div>
+              @if (tried() && slugProblem(); as problem) {
+                <small class="error" role="alert">{{ problem }}</small>
+              } @else {
+                <small>Permanent — it goes into URLs and issued permits' QR codes.</small>
+              }
+            </label>
+            <label class="field">
+              <span>Plan</span>
+              <input name="plan" autocomplete="off" [ngModel]="plan()" (ngModelChange)="plan.set($event)">
+              @if (tried() && planProblem(); as problem) {
+                <small class="error" role="alert">{{ problem }}</small>
+              } @else {
+                <small>As agreed with the municipality. The term is set after reserving.</small>
+              }
+            </label>
+          </div>
+        }
+        @case (2) {
+          <h2 class="panel-title">Check and reserve</h2>
+          <p class="panel-sub">The subdomain cannot be changed later.</p>
+          <dl class="facts">
+            <div><dt>Municipality</dt><dd>{{ name().trim() }}</dd></div>
+            <div><dt>PSGC code</dt><dd class="mono">{{ psgc().trim() }}</dd></div>
+            <div><dt>Address</dt><dd class="mono">{{ slug().trim() }}.ebpco.ph</dd></div>
+            <div><dt>Plan</dt><dd class="cap">{{ plan().trim() }}</dd></div>
+          </dl>
+        }
+        @case (3) {
+          @if (reserved(); as t) {
+            <div class="done-head">
+              <span class="done-icon" aria-hidden="true"><app-icon name="check" [size]="20" /></span>
+              <div>
+                <h2 class="panel-title">{{ t.displayName }} is reserved</h2>
+                <p class="panel-sub">
+                  It will not serve anyone until its schema is built. Run this on the server:
+                </p>
+              </div>
+            </div>
+            <div class="command">
+              <code class="mono">{{ command() }}</code>
+              <button type="button" class="btn-outline small" (click)="copyCommand()">
+                <app-icon name="copy" [size]="14" />
+                {{ copied() ? 'Copied' : 'Copy' }}
+              </button>
+            </div>
+            <p class="panel-sub">
+              Its status shows "provisioning" until then. Set its term from its page.
+            </p>
+          }
+        }
+      }
+
+      <div class="step-actions">
+        @if (step() === 3) {
+          <a class="btn-outline" routerLink="/platform">Back to Tenants</a>
+          @if (reserved(); as t) {
+            <a class="btn-primary" [routerLink]="['/platform/tenants', t.slug]">Open {{ t.displayName }}</a>
+          }
+        } @else {
+          @if (step() > 0) {
+            <button type="button" class="btn-outline" (click)="back()">Back</button>
+          } @else {
+            <a class="btn-outline" routerLink="/platform">Cancel</a>
+          }
+          @if (step() < 2) {
+            <button type="button" class="btn-primary" (click)="next()">Continue</button>
+          } @else {
+            <button type="button" class="btn-primary" (click)="reserve()" [disabled]="store.busy() === 'working'">
+              {{ store.busy() === 'working' ? 'Reserving…' : 'Reserve tenant' }}
+            </button>
+          }
+        }
+      </div>
+    </section>
+
+    <aside class="panel panel-pad summary" aria-label="Tenant summary">
+      <h2 class="panel-title">Tenant summary</h2>
+      <dl class="facts compact">
+        <div><dt>Municipality</dt><dd>{{ name().trim() || '—' }}</dd></div>
+        <div><dt>PSGC code</dt><dd class="mono">{{ psgc().trim() || '—' }}</dd></div>
+        <div><dt>Address</dt><dd class="mono">{{ slug().trim() ? slug().trim() + '.ebpco.ph' : '—' }}</dd></div>
+        <div><dt>Plan</dt><dd class="cap">{{ plan().trim() || '—' }}</dd></div>
+      </dl>
+      <p class="aside-note">
+        After reserving, an operator builds the tenant's schema on the server. Until then it
+        shows as "provisioning" and serves no one.
+      </p>
+    </aside>
+  </div>
+}

@@ -35,6 +35,27 @@ export const routes: Routes = [
     path: 'platform',
     loadComponent: () =>
       import('./pages/platform/platform-console/platform-console').then((m) => m.PlatformConsole),
+    // Signed in, the console is the portal's shell with Tenants in its sidebar
+    // (owner, Dec 2026); these are the screens inside it.
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./pages/platform/tenants/tenants').then((m) => m.PlatformTenants),
+      },
+      {
+        path: 'tenants/new',
+        loadComponent: () =>
+          import('./pages/platform/tenant-new/tenant-new').then((m) => m.PlatformTenantNew),
+      },
+      {
+        path: 'tenants/:slug',
+        loadComponent: () =>
+          import('./pages/platform/tenant-detail/tenant-detail').then(
+            (m) => m.PlatformTenantDetail,
+          ),
+      },
+    ],
   },
   {
     path: 'welcome',

@@ -1,0 +1,230 @@
+@use '../../../shared/styles/data-table';
+@use '../../../shared/styles/tokens' as *;
+@use '../platform';
+
+:host {
+  display: block;
+}
+
+.btn-back {
+  margin-bottom: 1rem;
+  text-decoration: none;
+}
+
+// ---- Steps: numbered, because they are a sequence ---------------------------
+.stepper {
+  list-style: none;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.875rem;
+    color: $color-ink-400;
+  }
+
+  button {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    cursor: default;
+
+    &:not(:disabled) {
+      cursor: pointer;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $color-brand-600;
+      outline-offset: 3px;
+      border-radius: 6px;
+    }
+  }
+
+  .num {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    border: 1.5px solid $color-border-strong;
+    background: $color-surface;
+    color: $color-ink-400;
+  }
+
+  .current {
+    color: $color-ink-900;
+    font-weight: 700;
+
+    .num {
+      border-color: $color-brand-600;
+      background: $color-brand-600;
+      color: #fff;
+    }
+  }
+
+  .done {
+    color: $color-ink-600;
+
+    .num {
+      border-color: $color-success;
+      background: $color-success-bg;
+      color: $color-success-700;
+    }
+  }
+}
+
+// ---- The step beside a live summary: two columns, full width -----------------
+.flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .flow {
+    grid-template-columns: 1fr;
+  }
+}
+
+.fields {
+  margin-top: 1.1rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.25rem;
+}
+
+@media (max-width: 720px) {
+  .fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+.slug-input {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid $color-border-strong;
+  border-radius: $radius-md;
+  background: $color-surface;
+  overflow: hidden;
+
+  &:focus-within {
+    outline: 2px solid $color-brand-600;
+    outline-offset: 1px;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: none !important;
+    outline: none !important;
+    border-radius: 0 !important;
+  }
+
+  .suffix {
+    display: grid;
+    place-items: center;
+    padding: 0 0.75rem;
+    font-size: 0.875rem;
+    color: $color-ink-500;
+    background: $color-bg-subtle;
+    border-left: 1px solid $color-border;
+  }
+}
+
+.step-actions {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid $color-border;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.facts {
+  margin: 1rem 0 0;
+  display: flex;
+  flex-direction: column;
+
+  > div {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: 1rem;
+    padding: 0.7rem 0;
+    border-top: 1px solid $color-border;
+  }
+
+  dt {
+    font-size: 0.8125rem;
+    color: $color-ink-500;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: $color-ink-900;
+    overflow-wrap: anywhere;
+  }
+
+  &.compact > div {
+    grid-template-columns: 7rem minmax(0, 1fr);
+    padding: 0.55rem 0;
+  }
+}
+
+.cap {
+  text-transform: capitalize;
+}
+
+.aside-note {
+  margin: 1rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: $color-ink-500;
+}
+
+.done-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.done-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: $color-success-bg;
+  color: $color-success-700;
+}
+
+.command {
+  margin: 1rem 0 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.6rem 0.6rem 0.85rem;
+  border-radius: $radius-md;
+  background: $color-bg-subtle;
+  border: 1px solid $color-border-strong;
+
+  code {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    white-space: nowrap;
+    color: $color-ink-900;
+  }
+}

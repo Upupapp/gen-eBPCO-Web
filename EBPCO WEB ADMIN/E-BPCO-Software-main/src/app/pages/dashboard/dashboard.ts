@@ -259,7 +259,7 @@ export class Dashboard {
     {
       icon: 'clock',
       tone: 'warning',
-      illustration: 'pending',
+      illustration: 'evaluations',
       // Not "Under Review": that word is the board's column and the Applications tile, which count every open
       // application (payment and approval too), so the two read 17 and 16 side by side (live check, 4 Nov 2026).
       label: 'In evaluation',

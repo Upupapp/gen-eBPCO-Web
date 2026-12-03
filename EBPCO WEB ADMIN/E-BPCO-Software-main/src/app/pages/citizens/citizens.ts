@@ -300,17 +300,17 @@ export class Citizens {
       },
       {
         label: 'Disabled', value: m.disabled.toLocaleString(), icon: 'slash',
-        tone: 'danger', illustration: 'warning', pct: pctOfTotal(m.disabled),
+        tone: 'danger', illustration: 'disabled', pct: pctOfTotal(m.disabled),
         support: `${pctOfTotal(m.disabled)}% of total citizens`,
       },
       {
         label: 'Verified email', value: m.emailVerified.toLocaleString(), icon: 'check',
-        tone: 'info', illustration: 'success', pct: pctOfTotal(m.emailVerified),
+        tone: 'info', illustration: 'verified', pct: pctOfTotal(m.emailVerified),
         support: `${pctOfTotal(m.emailVerified)}% of total citizens`,
       },
       {
         label: 'New this month', value: m.newLast30Days.toLocaleString(), icon: 'user-check',
-        tone: 'violet', illustration: 'pending', pct: pctOfTotal(m.newLast30Days),
+        tone: 'violet', illustration: 'new', pct: pctOfTotal(m.newLast30Days),
         support: `${pctOfTotal(m.newLast30Days)}% of total citizens`,
       },
     ];
