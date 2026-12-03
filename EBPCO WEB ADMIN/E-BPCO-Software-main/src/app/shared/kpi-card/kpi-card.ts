@@ -2,21 +2,23 @@ import { Component, computed, inject, input, output } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { Icon } from '../icon/icon';
 import { LguSettings } from '../../core/lgu/lgu-settings';
+import { KpiArt, KpiDrawing, KpiPalette, mix } from './kpi-art';
 
 export type KpiTone = 'brand' | 'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'violet';
 export type KpiDensity = 'standard' | 'compact';
 export type KpiSize = 'standard' | 'large';
-export type KpiInsight = 'progress' | 'sparkline' | 'bars' | 'record' | 'avatars' | 'none';
-/** Where the trend chip renders — `'footer'` (default) pairs it with the footer's other content, matching the original insight-footer design; `'main'` puts it directly under the value, for a card whose primary story *is* the trend. */
+/**
+ * Where the trend renders. Kept for the call sites that set it: the tonal card
+ * has one line under the value, and a trend always goes there whichever is set.
+ */
 export type KpiTrendPlacement = 'main' | 'footer';
 
-// A closed library of reusable "dimensional" illustration concepts, grouped
-// by domain/semantic meaning rather than one bespoke asset per card — e.g.
-// every pending-state metric across Applications/Payments/Permit
-// Release/System Logs reuses 'pending', tinted by that card's own `tone`.
-// Rendered today as layered, glass-gradient SVG (glow + shadow + acrylic
-// highlight); `artwork` below is the drop-in slot for real rendered WebP/PNG
-// assets later without touching any call site.
+// A closed library of illustration concepts, grouped by meaning rather than
+// one bespoke asset per card — e.g. every pending-state metric across
+// Applications/Payments/Permit Release/System Logs reuses 'pending', tinted
+// by that card's own `tone`. Several concepts share one drawing (see
+// DRAWING below); the later, more specific ones (rejected, disabled, …) were
+// added with the tonal cards so a card can say what it counts.
 export type KpiIllustration =
   | 'totals'
   | 'users'
@@ -31,51 +33,83 @@ export type KpiIllustration =
   | 'logs'
   | 'success'
   | 'critical'
-  | 'warning';
+  | 'warning'
+  | 'rejected'
+  | 'disabled'
+  | 'verified'
+  | 'new'
+  | 'prep'
+  | 'delivery'
+  | 'time'
+  | 'sessions';
+
+const DRAWING: Record<KpiIllustration, KpiDrawing> = {
+  totals: 'totals',
+  applications: 'totals',
+  users: 'users',
+  active: 'approved',
+  success: 'approved',
+  pending: 'pending',
+  roles: 'roles',
+  businesses: 'business',
+  evaluations: 'eval',
+  payments: 'payments',
+  permit: 'permit',
+  logs: 'logs',
+  critical: 'critical',
+  warning: 'warning',
+  rejected: 'rejected',
+  disabled: 'disabled',
+  verified: 'verified',
+  new: 'new',
+  prep: 'prep',
+  delivery: 'delivery',
+  time: 'time',
+  sessions: 'sessions',
+};
 
 export interface KpiTrend {
   label: string;
   direction: 'up' | 'down';
   /** Meaning is independent of direction — a rising "Overdue" count is negative, a rising "Approved" count is positive. */
   sentiment: 'positive' | 'negative';
-  /** The comparison period shown next to the chip, e.g. "vs previous 30 days". Only set this when a real prior-period comparison backs it. */
+  /** The comparison period shown next to the change, e.g. "vs last month". Only set this when a real prior-period comparison backs it. */
   comparison?: string;
-}
-
-/** A single most-relevant record surfaced in the footer — e.g. the oldest overdue item. Never invented; only pass this when a real record backs it. */
-export interface KpiRecord {
-  label: string;
-  meta: string;
-}
-
-export interface KpiAvatar {
-  initials: string;
 }
 
 let uid = 0;
 
-// The one canonical KPI/stat/metric surface for the whole app — every
-// dashboard stat card, ring-stat row, and detail-view metric tile
-// consolidates into this single component instead of the four
-// independent implementations (StatCard, raw .ring-card markup, the
-// shared .metric-tile, and businesses.scss's colliding local
-// .metric-tile) that existed before. Colors are a closed `tone` enum
-// resolved against shared/styles/_tokens.scss — pages never pass a raw
-// hex value in. `brand` is the LGU's own primary (LguSettings), read as a
-// value because these are SVG presentation attributes, where var() is not
-// accepted.
-const TONE_ACCENT: Record<Exclude<KpiTone, 'brand'>, string> = {
-  neutral: '#565c6b',
-  info: '#2563eb',
-  success: '#16a34a',
-  warning: '#f59e0b',
-  danger: '#dc2626',
-  violet: '#7c3aed',
+// Colours are a closed `tone` enum — pages never pass a raw hex value in.
+// `brand` is the LGU's own primary (LguSettings), so its shades are mixed
+// here rather than listed.
+const PALETTE: Record<Exclude<KpiTone, 'brand'>, KpiPalette> = {
+  neutral: { ink: '#4b5563', mid: '#6b7080', line: '#c4c8d0', soft: '#e5e7eb' },
+  info: { ink: '#1d4ed8', mid: '#2563eb', line: '#93c5fd', soft: '#dbeafe' },
+  success: { ink: '#15803d', mid: '#16a34a', line: '#86d9a3', soft: '#d3f5df' },
+  warning: { ink: '#b45309', mid: '#d97706', line: '#f5c266', soft: '#fde9b8' },
+  danger: { ink: '#b91c1c', mid: '#dc2626', line: '#fca5a5', soft: '#fee2e2' },
+  violet: { ink: '#6d28d9', mid: '#7c3aed', line: '#c4b5fd', soft: '#ede9fe' },
 };
 
+/**
+ * The one canonical KPI/stat/metric surface for the whole app.
+ *
+ * ── The tonal card (owner, 4 Dec 2026) ────────────────────────────────────
+ *
+ * A calm white card that fades into a faint tint of its colour: a coloured dot
+ * and the label, the figure, and at most one short line under it — the change
+ * against the last period, or a short computed footnote such as "68% of all
+ * applications". The illustration sits low in the corner, recoloured into one
+ * shade of the card's colour so it reads as background (see KpiArt).
+ *
+ * There is deliberately no footer any more: the progress bars, sparklines and
+ * explanatory notes under the figure were removed at the owner's request
+ * ("remove also the bottom texts"). A `description` is still read out to
+ * assistive technology; it is just not printed.
+ */
 @Component({
   selector: 'app-kpi-card',
-  imports: [Icon, NgTemplateOutlet],
+  imports: [Icon, NgTemplateOutlet, KpiArt],
   templateUrl: './kpi-card.html',
   styleUrl: './kpi-card.scss',
 })
@@ -84,31 +118,24 @@ export class KpiCard {
   readonly value = input.required<string>();
   /** A unit/suffix rendered smaller and muted next to the value (e.g. "days", "GB"). Omit for currency, where the symbol is conventionally part of the value itself. */
   readonly unit = input<string>('');
-  /** A short one-line explainer of what this metric IS, rendered under the value in the main area (e.g. "Review and process building permit applications."). Distinct from `support`, which is a computed footnote about the current number and lives in the footer. */
+  /** What this metric IS. Not printed on the card; read out to assistive technology. */
   readonly description = input<string>('');
-  /** A footer footnote about the current number — e.g. "68% of all applications". Never invented; omit rather than fabricate. */
+  /**
+   * A short computed footnote about the current number — e.g. "68% of all
+   * applications". Never invented; omit rather than fabricate. Only a footnote
+   * that carries a figure is printed; a plain explanatory note ("All activity
+   * logged today") is read out to assistive technology but not printed, since
+   * the owner asked for the notes under the figures to go.
+   */
   readonly support = input<string>('');
   readonly icon = input<string>('');
   readonly tone = input<KpiTone>('neutral');
-  /** Selects a reusable illustration concept from the shared library. Omit to render no illustration (rare — only for compact tiles). */
+  /** Selects an illustration from the shared library. Omit to render none. */
   readonly illustration = input<KpiIllustration | ''>('');
-  /** Path to a real rendered WebP/PNG 3D asset. When set, this replaces the SVG illustration entirely — the concept library stays as the fallback/default rendering path. */
-  readonly artwork = input<string>('');
-  /** A live count rendered as a small badge over the artwork/illustration's corner — never bake a number into the asset itself. */
-  readonly artworkBadge = input<string>('');
   readonly trend = input<KpiTrend | null>(null);
-  readonly trendPlacement = input<KpiTrendPlacement>('footer');
-  /** 0–100. Renders as a slim labeled progress bar in the footer — never a decorative ring — so it reads as one system with the other insight variants instead of a separate donut-card style. */
-  readonly progress = input<number | null>(null);
-  /** Raw historical values, oldest first — only pass this when the numbers are real (e.g. an existing chart's own series). Never fabricate a trend just to fill the footer; omit this input instead. */
-  readonly sparkline = input<number[] | null>(null);
-  /** A short real value series (e.g. per-status counts) rendered as a compact vertical bar cluster. */
-  readonly bars = input<number[] | null>(null);
-  /** The single most relevant real record for this metric — e.g. the oldest overdue item. */
-  readonly record = input<KpiRecord | null>(null);
-  readonly avatars = input<KpiAvatar[] | null>(null);
+  readonly trendPlacement = input<KpiTrendPlacement>('main');
   readonly density = input<KpiDensity>('standard');
-  /** Scales up the illustration/value/type for a page where these cards are the primary navigation surface rather than a dense KPI row (e.g. Evaluations) — that grid opts into wrapping instead of the shared single-row contract, so there's room for it. */
+  /** A bigger card for a page where these cards are the primary navigation surface rather than a dense KPI row. */
   readonly size = input<KpiSize>('standard');
   /** Only set this when the card genuinely navigates or performs an action — it renders a real button with a nav arrow, hover, and focus affordances. Static cards stay visually inert and show no arrow. */
   readonly interactive = input(false);
@@ -118,99 +145,48 @@ export class KpiCard {
   readonly activated = output<void>();
 
   protected readonly labelId = `kpi-label-${uid++}`;
-  protected readonly illustrationId = `kpi-illust-${uid++}`;
 
   protected readonly hostClass = computed(
     () =>
-      `tone-${this.tone()} density-${this.density()} size-${this.size()}${this.interactive() ? ' is-interactive' : ''}`,
+      `kpi-card tone-${this.tone()} density-${this.density()} size-${this.size()}${this.interactive() ? ' is-interactive' : ''}`,
   );
 
   private readonly lgu = inject(LguSettings);
-  protected readonly toneAccent = computed(() => {
+
+  protected readonly palette = computed<KpiPalette>(() => {
     const tone = this.tone();
-    return tone === 'brand' ? this.lgu.colours().primary : TONE_ACCENT[tone];
+    if (tone !== 'brand') return PALETTE[tone];
+    const primary = this.lgu.colours().primary;
+    return {
+      ink: mix(primary, '#000000', 0.15),
+      mid: primary,
+      line: mix(primary, '#ffffff', 0.55),
+      soft: mix(primary, '#ffffff', 0.85),
+    };
   });
 
-  // Splits `trend()` by where it should render, so the template doesn't
-  // repeat the `trendPlacement() === 'x'` check in two places (once to
-  // decide whether to show it at all, once to decide which content wins
-  // the footer's trend-vs-support slot).
-  protected readonly mainTrend = computed(() =>
-    this.trendPlacement() === 'main' ? this.trend() : null,
-  );
-  protected readonly footerTrend = computed(() =>
-    this.trendPlacement() === 'footer' ? this.trend() : null,
-  );
+  /** The card's tint and dot colour, as CSS custom properties for kpi-card.scss. */
+  protected readonly toneStyle = computed(() => ({
+    '--kpi-soft': this.palette().soft,
+    '--kpi-mid': this.palette().mid,
+  }));
 
-  // A small, deterministic per-card offset for the illustration's particle
-  // and glow placement, derived from the icon name (not Math.random()) so
-  // the same metric always renders identically and a row of cards doesn't
-  // look perfectly stamped-out, without reshuffling on re-render.
-  protected readonly illustrationSeed = computed(() => {
-    const name = this.icon() || this.label();
-    let hash = 0;
-    for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) | 0;
-    return Math.abs(hash) % 100;
+  /** `support`, if it is a computed figure worth printing (see `support`). */
+  protected readonly printedSupport = computed(() => (/\d/.test(this.support()) ? this.support() : ''));
+
+  /**
+   * What a non-interactive card says only to assistive technology: its
+   * description, and a plain note when that note is the card's one line
+   * (with a trend, the trend is the line and the note is dropped, as on screen).
+   */
+  protected readonly spokenNote = computed(() => {
+    const note = this.trend() || this.printedSupport() ? '' : this.support();
+    return [this.description(), note].filter(Boolean).join('. ');
   });
 
-  // Which visual insight the footer renders — the first one, in this
-  // priority order, whose data was actually provided. This is separate
-  // from the trend chip / support caption row above it (see kpi-card.html)
-  // so a card can show "12.5% · Vs Previous 30 days" *and* a sparkline
-  // together, matching how the real Businesses Analytics data already
-  // pairs a trend with commentary.
-  protected readonly insight = computed<KpiInsight>(() => {
-    if (this.progress() !== null) return 'progress';
-    if (this.sparklinePoints()) return 'sparkline';
-    if (this.bars()?.length) return 'bars';
-    if (this.record()) return 'record';
-    if (this.avatars()?.length) return 'avatars';
-    return 'none';
-  });
-
-  protected readonly progressPct = computed(() => {
-    const pct = this.progress();
-    if (pct === null || pct === undefined) return 0;
-    return Math.min(Math.max(pct, 0), 100);
-  });
-
-  protected readonly sparklinePoints = computed(() => {
-    const values = this.sparkline();
-    if (!values || values.length < 2) return null;
-    const w = 100;
-    const h = 26;
-    const min = Math.min(...values);
-    const max = Math.max(...values);
-    const range = max - min || 1;
-    const step = w / (values.length - 1);
-    return values
-      .map((v, i) => `${(i * step).toFixed(1)},${(h - ((v - min) / range) * h).toFixed(1)}`)
-      .join(' ');
-  });
-
-  protected readonly sparklineSummary = computed(() => {
-    const values = this.sparkline();
-    if (!values || values.length < 2) return '';
-    return `Trend across ${values.length} periods, from ${values[0]} to ${values[values.length - 1]}`;
-  });
-
-  protected readonly barHeights = computed(() => {
-    const values = this.bars();
-    if (!values || values.length === 0) return [];
-    const max = Math.max(...values) || 1;
-    return values.map((v) => Math.round((v / max) * 100));
-  });
-
-  protected readonly barsSummary = computed(() => {
-    const values = this.bars();
-    if (!values || values.length === 0) return '';
-    return `${values.length} categories: ${values.join(', ')}`;
-  });
-
-  protected readonly avatarsSummary = computed(() => {
-    const list = this.avatars();
-    if (!list || list.length === 0) return '';
-    return `${list.length} people: ${list.map((a) => a.initials).join(', ')}`;
+  protected readonly drawing = computed<KpiDrawing | null>(() => {
+    const concept = this.illustration();
+    return concept ? DRAWING[concept] : null;
   });
 
   protected readonly accessibleLabel = computed(() => {
@@ -219,15 +195,11 @@ export class KpiCard {
     const value = this.unit() ? `${this.value()} ${this.unit()}` : this.value();
     const parts = [this.label(), value];
     if (this.description()) parts.push(this.description());
-    const main = this.mainTrend();
-    if (main) parts.push(main.comparison ? `${main.label} ${main.comparison}` : main.label);
-    if (this.support()) parts.push(this.support());
+    const t = this.trend();
+    if (t) parts.push(t.comparison ? `${t.label} ${t.comparison}` : t.label);
+    else if (this.support()) parts.push(this.support());
     return parts.join(', ');
   });
-
-  protected roundPct(value: number): number {
-    return Math.round(value);
-  }
 
   protected onActivate(): void {
     this.activated.emit();

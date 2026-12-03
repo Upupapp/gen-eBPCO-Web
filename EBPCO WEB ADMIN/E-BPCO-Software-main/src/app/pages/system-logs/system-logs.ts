@@ -630,7 +630,7 @@ export class SystemLogs {
         {
           icon: 'user',
           tone: 'neutral',
-          illustration: 'users',
+          illustration: 'sessions',
           label: 'Active sessions',
           value: String(access.filter((r) => r.status === 'Active').length),
           footnote: 'Across All Tenants',
@@ -672,7 +672,7 @@ export class SystemLogs {
         {
           icon: 'user',
           tone: 'neutral',
-          illustration: 'users',
+          illustration: 'sessions',
           label: 'Active sessions',
           value: String(access.filter((r) => r.status === 'Active').length),
           footnote: 'Across All Tenants',

@@ -1,0 +1,217 @@
+// Shared by the console's tenant screens (list, detail, reserve). Buttons,
+// tables and dialogs come from the portal's own partials, so these screens
+// look like every other page in it.
+@use '../../shared/styles/tokens' as *;
+
+// ---- Page header: title on the left, actions on the right --------------------
+.page-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 1rem 1.5rem;
+  margin-bottom: 1.25rem;
+
+  h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: $color-ink-900;
+  }
+
+  .sub {
+    margin: 0.4rem 0 0;
+    max-width: 46rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: $color-ink-500;
+  }
+
+  .actions {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 720px) {
+  .page-head {
+    grid-template-columns: 1fr;
+
+    .actions {
+      justify-content: flex-start;
+    }
+  }
+}
+
+// ---- Messages ---------------------------------------------------------------
+.msg {
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: $radius-md;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  border: 1px solid;
+
+  &.ok {
+    background: $color-success-bg-soft;
+    border-color: color-mix(in srgb, $color-success 45%, transparent);
+    color: $color-success-700;
+  }
+
+  &.bad {
+    background: $color-danger-bg-soft;
+    border-color: color-mix(in srgb, $color-danger 45%, transparent);
+    color: $color-danger-700;
+  }
+}
+
+// ---- Panels -----------------------------------------------------------------
+.panel {
+  background: $color-surface;
+  border: 1px solid $color-border;
+  border-radius: $radius-xl;
+  box-shadow: $shadow-card;
+}
+
+.panel-pad {
+  padding: 1.25rem 1.4rem;
+}
+
+.panel-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: $color-ink-900;
+}
+
+.panel-sub {
+  margin: 0.3rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: $color-ink-500;
+}
+
+// ---- Status pill ------------------------------------------------------------
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: capitalize;
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &.ok { background: $color-success-bg; color: $color-success-700; }
+  &.bad { background: $color-danger-bg; color: $color-danger-700; }
+  &.warn { background: $color-warning-bg; color: $color-warning; }
+  &.idle { background: $color-bg-muted; color: $color-ink-600; }
+}
+
+// ---- A municipality: initials avatar + name + subdomain ----------------------
+.muni {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #fff;
+  background: $color-brand-600;
+
+  &.large {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    font-size: 1.15rem;
+  }
+}
+
+.muni-name {
+  display: block;
+  font-weight: 700;
+  color: $color-ink-900;
+}
+
+.muni-sub {
+  display: block;
+  font-size: 0.75rem;
+  color: $color-ink-500;
+}
+
+// ---- Fields -----------------------------------------------------------------
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+
+  > span {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: $color-ink-700;
+  }
+
+  input,
+  select,
+  textarea {
+    font: inherit;
+    font-size: 0.9rem;
+    color: $color-ink-900;
+    min-height: 40px;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid $color-border-strong;
+    border-radius: $radius-md;
+    background: $color-surface;
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid $color-brand-600;
+    outline-offset: 1px;
+  }
+
+  small {
+    font-size: 0.75rem;
+    line-height: 1.45;
+    color: $color-ink-500;
+  }
+
+  .error {
+    color: $color-danger-700;
+  }
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+}
+
+.none {
+  color: $color-ink-400;
+}
+
+.nums {
+  font-variant-numeric: tabular-nums;
+}

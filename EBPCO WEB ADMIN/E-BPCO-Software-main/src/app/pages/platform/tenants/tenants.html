@@ -1,0 +1,150 @@
+<header class="page-head">
+  <div>
+    <h1>Tenants</h1>
+    <p class="sub">
+      The municipalities renting this system, and on what terms. From here you can reserve,
+      suspend and set the term of a tenant; you cannot open a municipality's records.
+    </p>
+  </div>
+  <div class="actions">
+    <button type="button" class="btn-outline" (click)="store.load()" [disabled]="store.busy() === 'loading'">
+      <app-icon name="refresh" [size]="15" />
+      {{ store.busy() === 'loading' ? 'Refreshing…' : 'Refresh' }}
+    </button>
+    @if (store.mayWrite()) {
+      <a class="btn-primary" routerLink="/platform/tenants/new">
+        <app-icon name="plus" [size]="15" />
+        New tenant
+      </a>
+    }
+  </div>
+</header>
+
+@if (store.notice(); as message) {
+  <p class="msg ok" role="status">{{ message }}</p>
+}
+@if (store.error(); as message) {
+  <p class="msg bad" role="alert">{{ message }}</p>
+}
+
+<section class="kpi-grid" aria-label="Tenant totals">
+  <app-kpi-card label="Tenants" [value]="'' + store.counts().total" tone="violet" illustration="businesses"
+                support="Every municipality on the registry" />
+  <app-kpi-card label="Active" [value]="'' + store.counts().active" tone="success" illustration="active" />
+  <app-kpi-card label="Suspended" [value]="'' + store.counts().suspended" tone="danger" illustration="disabled" />
+  <app-kpi-card label="Needs attention" [value]="'' + store.counts().pending" tone="warning" illustration="warning"
+                description="Waiting for the provisioning script, or a build that failed" />
+</section>
+
+<section class="panel table-panel">
+  <div class="toolbar">
+    <label class="search">
+      <app-icon name="search" [size]="16" />
+      <input type="search" placeholder="Search by municipality, subdomain or PSGC code"
+             aria-label="Search tenants by municipality, subdomain or PSGC code"
+             [ngModel]="search()" (ngModelChange)="search.set($event)">
+    </label>
+    <select class="filter-select" aria-label="Filter by status"
+            [ngModel]="status()" (ngModelChange)="status.set($event)">
+      @for (s of statuses; track s.value) {
+        <option [value]="s.value">{{ s.label }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Municipality</th>
+          <th>Subdomain</th>
+          <th>PSGC code</th>
+          <th>Plan</th>
+          <th>Term ends</th>
+          <th>Status</th>
+          <th class="right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (tenant of rows(); track tenant.id) {
+          <tr class="row-clickable" (click)="open(tenant)">
+            <td>
+              <div class="muni">
+                <span class="avatar" aria-hidden="true">{{ initials(tenant.displayName) }}</span>
+                <a class="muni-name" [routerLink]="['/platform/tenants', tenant.slug]" (click)="$event.stopPropagation()">
+                  {{ tenant.displayName }}
+                </a>
+              </div>
+            </td>
+            <td class="mono">{{ tenant.slug }}.ebpco.ph</td>
+            <td class="mono nums">{{ tenant.psgcCode }}</td>
+            <td><span class="plan">{{ tenant.plan }}</span></td>
+            <td class="nums">
+              @if (tenant.termEnd) {
+                {{ tenant.termEnd }}
+                @if (daysLeft(tenant); as days) {
+                  <span class="muni-sub">in {{ days }} days</span>
+                }
+              } @else {
+                <span class="none">—</span>
+              }
+            </td>
+            <td><span class="pill" [class]="statusTone(tenant.status)">{{ tenant.status }}</span></td>
+            <td class="right" (click)="$event.stopPropagation()">
+              <div class="row-actions">
+                <a class="icon-btn" [routerLink]="['/platform/tenants', tenant.slug]"
+                   [attr.aria-label]="'Open ' + tenant.displayName" title="Open">
+                  <app-icon name="eye" [size]="16" />
+                </a>
+                @if (store.mayWrite()) {
+                  @if (tenant.status === 'active') {
+                    <button type="button" class="btn-outline small danger"
+                            (click)="changing.set({ tenant, to: 'suspended' })">Suspend</button>
+                  } @else if (tenant.status === 'suspended' || tenant.status === 'expired') {
+                    <button type="button" class="btn-outline small"
+                            (click)="changing.set({ tenant, to: 'active' })">Reinstate</button>
+                  }
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr class="table-empty-row">
+            <td colspan="7">
+              @if (store.busy() === 'loading' && !store.loaded()) {
+                Loading the registry…
+              } @else if (store.tenants().length === 0) {
+                No municipality is registered yet.
+              } @else {
+                No tenant matches this search.
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<p class="foot">
+  Suspending stops staff sign-in and puts the citizen portal into a read-only notice. Permits
+  already issued stay verifiable, and no data is deleted.
+  @if (!store.mayWrite()) {
+    You are signed in as support, so this list is view only.
+  }
+</p>
+
+@if (changing(); as change) {
+  <app-confirm-dialog
+    [title]="(change.to === 'suspended' ? 'Suspend ' : 'Reinstate ') + change.tenant.displayName + '?'"
+    [message]="change.to === 'suspended'
+      ? 'Staff will not be able to sign in, and the citizen portal will show a read-only notice. Nothing is deleted.'
+      : 'Staff can sign in again and the citizen portal returns to normal.'"
+    [confirmLabel]="change.to === 'suspended' ? 'Suspend' : 'Reinstate'"
+    [tone]="change.to === 'suspended' ? 'danger' : 'default'"
+    reasonLabel="Reason for the record"
+    reasonPlaceholder="e.g. Term ended — renewal pending"
+    (confirmed)="confirmChange($event)"
+    (cancelled)="changing.set(null)"
+  />
+}

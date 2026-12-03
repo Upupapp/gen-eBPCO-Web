@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { KpiCard } from './kpi-card';
+import { mix, rgb01 } from './kpi-art';
 
 describe('KpiCard', () => {
   beforeEach(async () => {
@@ -17,30 +18,40 @@ describe('KpiCard', () => {
     return fixture;
   }
 
+  const el = (fixture: { nativeElement: HTMLElement }, selector: string) =>
+    fixture.nativeElement.querySelector(selector) as HTMLElement | null;
+
   it('renders label and value with a programmatic relationship between them', () => {
     const fixture = render();
-    const label = fixture.nativeElement.querySelector('.kpi-label') as HTMLElement;
-    const value = fixture.nativeElement.querySelector('.kpi-value') as HTMLElement;
+    const label = el(fixture, '.kpi-label')!;
+    const value = el(fixture, '.kpi-value')!;
     expect(label.textContent?.trim()).toBe('Total Applications');
     expect(value.textContent?.trim()).toBe('1,204');
     expect(label.id).toBeTruthy();
     expect(value.getAttribute('aria-describedby')).toBe(label.id);
   });
 
+  it('marks the label with a coloured dot that is hidden from assistive technology', () => {
+    const fixture = render({ tone: 'success' });
+    const dot = el(fixture, '.kpi-label .kpi-dot')!;
+    expect(dot).toBeTruthy();
+    expect(dot.getAttribute('aria-hidden')).toBe('true');
+  });
+
   it('renders as a static, non-focusable div by default', () => {
     const fixture = render();
-    expect(fixture.nativeElement.querySelector('button.kpi-card')).toBeNull();
-    const card = fixture.nativeElement.querySelector('div.kpi-card') as HTMLElement;
+    expect(el(fixture, 'button.kpi-card')).toBeNull();
+    const card = el(fixture, 'div.kpi-card')!;
     expect(card).toBeTruthy();
     expect(card.hasAttribute('tabindex')).toBe(false);
   });
 
   it('renders as a real button with an accessible name when interactive, and shows the nav arrow', () => {
     const fixture = render({ interactive: true, description: '46 in this stage' });
-    const button = fixture.nativeElement.querySelector('button.kpi-card') as HTMLButtonElement;
+    const button = el(fixture, 'button.kpi-card') as HTMLButtonElement;
     expect(button).toBeTruthy();
     expect(button.getAttribute('aria-label')).toBe('Total Applications, 1,204, 46 in this stage');
-    expect(fixture.nativeElement.querySelector('.kpi-nav-arrow')).toBeTruthy();
+    expect(el(fixture, '.kpi-nav-arrow')).toBeTruthy();
 
     let emitted = 0;
     fixture.componentInstance.activated.subscribe(() => emitted++);
@@ -49,249 +60,131 @@ describe('KpiCard', () => {
   });
 
   it('never shows the nav arrow on a static, non-navigating card', () => {
-    const fixture = render();
-    expect(fixture.nativeElement.querySelector('.kpi-nav-arrow')).toBeNull();
+    expect(el(render(), '.kpi-nav-arrow')).toBeNull();
   });
 
   it('lets an explicit ariaLabel override the computed accessible name', () => {
     const fixture = render({ interactive: true, ariaLabel: 'Open Zoning Evaluation' });
-    const button = fixture.nativeElement.querySelector('button.kpi-card') as HTMLButtonElement;
-    expect(button.getAttribute('aria-label')).toBe('Open Zoning Evaluation');
+    expect(el(fixture, 'button.kpi-card')!.getAttribute('aria-label')).toBe('Open Zoning Evaluation');
   });
 
-  it('renders the dimensional illustration from the shared concept library, with no separate icon badge on the standard card', () => {
-    const fixture = render({ icon: 'logs', tone: 'info', illustration: 'logs' });
-    expect(fixture.nativeElement.querySelector('.kpi-illustration-svg')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('.kpi-main .kpi-icon')).toBeNull();
+  it('draws the tonal illustration, hidden from assistive technology, with one colour filter', () => {
+    const fixture = render({ tone: 'info', illustration: 'logs' });
+    const art = el(fixture, 'app-kpi-art')!;
+    expect(art).toBeTruthy();
+    expect(art.getAttribute('aria-hidden')).toBe('true');
+    const matrix = art.querySelector('feColorMatrix')!;
+    // Recoloured to the info tone's ink, #1d4ed8.
+    expect(matrix.getAttribute('values')).toContain('0.114');
+    const group = art.querySelector('svg > g')!;
+    const filter = art.querySelector('filter')!;
+    expect(group.getAttribute('filter')).toBe(`url(#${filter.id})`);
   });
 
-  it('renders the icon badge on the compact density, where there is no illustration to carry it', () => {
-    const fixture = render({ icon: 'logs', density: 'compact' });
-    expect(fixture.nativeElement.querySelector('.kpi-icon app-icon')).toBeTruthy();
+  it('gives every card its own filter id, so two cards never share one', () => {
+    const a = el(render({ illustration: 'logs' }), 'filter')!;
+    const b = el(render({ illustration: 'logs' }), 'filter')!;
+    expect(a.id).not.toBe(b.id);
   });
 
-  it('renders no illustration when neither illustration nor artwork is given', () => {
-    const fixture = render({ icon: 'logs' });
-    expect(fixture.nativeElement.querySelector('.kpi-illustration')).toBeNull();
-  });
-
-  it('renders a real artwork image instead of the SVG concept when artwork is set, with empty decorative alt text', () => {
-    const fixture = render({ illustration: 'users', artwork: '/assets/kpi/users.webp' });
-    const img = fixture.nativeElement.querySelector('.kpi-illustration-img') as HTMLImageElement;
-    expect(img).toBeTruthy();
-    expect(img.getAttribute('src')).toBe('/assets/kpi/users.webp');
-    expect(img.getAttribute('alt')).toBe('');
-    expect(fixture.nativeElement.querySelector('.kpi-illustration-svg')).toBeNull();
-  });
-
-  it('renders a live count badge over the artwork instead of baking a number into the asset', () => {
-    const fixture = render({ illustration: 'users', artworkBadge: '12' });
-    expect(
-      fixture.nativeElement.querySelector('.kpi-illustration-badge')?.textContent?.trim(),
-    ).toBe('12');
-  });
-
-  it('hides the illustration from assistive technology', () => {
-    const fixture = render({ icon: 'logs', illustration: 'logs' });
-    expect(
-      fixture.nativeElement.querySelector('.kpi-illustration')?.getAttribute('aria-hidden'),
-    ).toBe('true');
-  });
-
-  it('hides the compact density icon badge from assistive technology', () => {
-    const fixture = render({ icon: 'logs', density: 'compact' });
-    expect(fixture.nativeElement.querySelector('.kpi-icon')?.getAttribute('aria-hidden')).toBe(
-      'true',
-    );
-  });
-
-  it('renders progress as a labeled bar, never a decorative ring, using the real percentage', () => {
-    const fixture = render({ tone: 'success', progress: 62 });
-    expect(fixture.nativeElement.querySelector('.kpi-ring')).toBeNull();
-    const track = fixture.nativeElement.querySelector('.kpi-bar-track') as HTMLElement;
-    expect(track).toBeTruthy();
-    expect(track.getAttribute('aria-label')).toBe('Total Applications progress: 62 percent');
-    const fill = track.querySelector('.kpi-bar-fill') as HTMLElement;
-    expect(fill.style.width).toBe('62%');
-  });
-
-  it('clamps out-of-range progress values instead of producing a broken bar', () => {
-    const fixture = render({ progress: 140 });
-    expect(fixture.componentInstance['progressPct']()).toBe(100);
-    const negative = render({ progress: -20 });
-    expect(negative.componentInstance['progressPct']()).toBe(0);
+  it('renders no illustration when none is given', () => {
+    expect(el(render({ icon: 'logs' }), 'app-kpi-art')).toBeNull();
   });
 
   it('applies positive/negative trend classes independently of arrow direction', () => {
     const fixture = render({ trend: { label: '12.5%', direction: 'up', sentiment: 'negative' } });
-    const trend = fixture.nativeElement.querySelector('.kpi-trend') as HTMLElement;
+    const trend = el(fixture, '.kpi-trend')!;
     expect(trend.classList.contains('negative')).toBe(true);
     expect(trend.classList.contains('positive')).toBe(false);
     expect(trend.textContent?.trim()).toContain('12.5%');
   });
 
-  it('renders description in the main area, separate from the footer', () => {
-    const fixture = render({ description: 'All Time' });
-    const mainDescription = fixture.nativeElement.querySelector('.kpi-main .kpi-description');
-    expect(mainDescription?.textContent?.trim()).toBe('All Time');
-    expect(fixture.nativeElement.querySelector('.kpi-footer')).toBeNull();
-  });
-
-  it('renders support as a footer footnote, separate from the main-area description', () => {
-    const fixture = render({ support: '68% of all applications' });
-    expect(fixture.nativeElement.querySelector('.kpi-main .kpi-caption')).toBeNull();
-    const caption = fixture.nativeElement.querySelector('.kpi-footer .kpi-caption');
-    expect(caption?.textContent?.trim()).toBe('68% of all applications');
-  });
-
-  it('pairs a trend chip with its comparison period in the same footer row, from the trend object itself', () => {
+  it('puts a trend and its comparison on the one line under the value', () => {
     const fixture = render({
-      trend: {
-        label: '12.5%',
-        direction: 'up',
-        sentiment: 'positive',
-        comparison: 'vs previous 30 days',
-      },
+      trend: { label: '+10', direction: 'up', sentiment: 'positive', comparison: 'vs last month' },
     });
-    const row = fixture.nativeElement.querySelector('.kpi-footnote-row');
-    expect(row.querySelector('.kpi-trend')).toBeTruthy();
-    expect(row.querySelector('.kpi-caption').textContent.trim()).toBe('vs previous 30 days');
-    expect(fixture.nativeElement.textContent.match(/vs previous 30 days/g)?.length).toBe(1);
+    const line = el(fixture, '.kpi-line')!;
+    expect(line.querySelector('.kpi-trend')).toBeTruthy();
+    expect(line.textContent?.replace(/\s+/g, ' ').trim()).toBe('↗ +10 vs last month');
   });
 
-  it('does not show a stray support caption alongside a trend that has no comparison text', () => {
+  it('shows support on that line when there is no trend', () => {
+    const fixture = render({ support: '68% of all applications' });
+    expect(el(fixture, '.kpi-line')?.textContent?.trim()).toBe('68% of all applications');
+  });
+
+  it('does not print an explanatory note with no figure in it, but still reads it out', () => {
+    const fixture = render({ support: 'All activity logged today' });
+    expect(el(fixture, '.kpi-line')).toBeNull();
+    expect(el(fixture, '.kpi-sr-only')?.textContent?.trim()).toBe('All activity logged today');
+  });
+
+  it('prefers the trend over support, so the card never grows a second line', () => {
     const fixture = render({
-      trend: { label: '12.5%', direction: 'up', sentiment: 'positive' },
+      trend: { label: '+18%', direction: 'up', sentiment: 'positive' },
       support: 'should not render',
     });
+    expect(fixture.nativeElement.querySelectorAll('.kpi-line').length).toBe(1);
     expect(fixture.nativeElement.textContent).not.toContain('should not render');
   });
 
-  it('renders the trend chip in the main area instead of the footer when trendPlacement is "main", leaving the footer free for support', () => {
-    const fixture = render({
-      trend: { label: '+18%', direction: 'up', sentiment: 'positive', comparison: 'vs last month' },
-      trendPlacement: 'main',
-      support: '31 this month',
-    });
-    const mainTrend = fixture.nativeElement.querySelector('.kpi-main .kpi-trend');
-    expect(mainTrend?.textContent?.trim()).toContain('+18%');
-    expect(fixture.nativeElement.querySelector('.kpi-main .kpi-caption')?.textContent?.trim()).toBe(
-      'vs last month',
-    );
-    // The footer keeps its own, separate content — support isn't swallowed
-    // by the trend now living in the main area.
-    expect(fixture.nativeElement.querySelector('.kpi-footer .kpi-trend')).toBeNull();
-    expect(
-      fixture.nativeElement.querySelector('.kpi-footer .kpi-caption')?.textContent?.trim(),
-    ).toBe('31 this month');
+  it('renders no line at all when there is neither trend nor support', () => {
+    expect(el(render(), '.kpi-line')).toBeNull();
   });
 
-  it('keeps the trend chip in the footer by default (trendPlacement omitted)', () => {
-    const fixture = render({
-      trend: { label: '+18%', direction: 'up', sentiment: 'positive' },
-    });
-    expect(fixture.nativeElement.querySelector('.kpi-main .kpi-trend')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.kpi-footer .kpi-trend')).toBeTruthy();
+  it('does not print the description, but keeps it for assistive technology', () => {
+    const fixture = render({ description: 'All Time' });
+    const hidden = el(fixture, '.kpi-sr-only')!;
+    expect(hidden.textContent?.trim()).toBe('All Time');
+    expect(el(fixture, '.kpi-line')).toBeNull();
   });
 
-  it('applies the compact density class and skips the illustration/footer entirely', () => {
+  it('applies the compact density class and skips the illustration entirely', () => {
     const fixture = render({
       density: 'compact',
       icon: 'logs',
       illustration: 'logs',
       description: 'All Time',
-      trend: { label: '5%', direction: 'up', sentiment: 'positive' },
     });
-    expect(fixture.nativeElement.querySelector('.kpi-card')?.className).toContain(
-      'density-compact',
-    );
-    expect(fixture.nativeElement.querySelector('.kpi-illustration')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.kpi-footer')).toBeNull();
-    // Compact still shows its caption, just inline rather than in a footer.
-    expect(fixture.nativeElement.querySelector('.kpi-caption')?.textContent?.trim()).toBe(
-      'All Time',
-    );
+    expect(el(fixture, '.kpi-card')?.className).toContain('density-compact');
+    expect(el(fixture, 'app-kpi-art')).toBeNull();
+    expect(el(fixture, '.kpi-icon app-icon')).toBeTruthy();
+    expect(el(fixture, '.kpi-icon')?.getAttribute('aria-hidden')).toBe('true');
+    expect(el(fixture, '.kpi-caption')?.textContent?.trim()).toBe('All Time');
   });
 
   it('renders a unit as a secondary suffix next to the value, and folds it into the accessible name', () => {
     const fixture = render({ value: '3.6', unit: 'days', interactive: true });
-    const value = fixture.nativeElement.querySelector('.kpi-value') as HTMLElement;
-    const unitEl = value.querySelector('.kpi-unit') as HTMLElement;
-    expect(unitEl.textContent?.trim()).toBe('days');
+    const value = el(fixture, '.kpi-value')!;
+    expect(value.querySelector('.kpi-unit')?.textContent?.trim()).toBe('days');
     expect(value.textContent?.replace(/\s+/g, ' ').trim()).toBe('3.6 days');
-    const button = fixture.nativeElement.querySelector('button.kpi-card') as HTMLButtonElement;
-    expect(button.getAttribute('aria-label')).toBe('Total Applications, 3.6 days');
+    expect(el(fixture, 'button.kpi-card')!.getAttribute('aria-label')).toBe(
+      'Total Applications, 3.6 days',
+    );
   });
 
   it('omits the unit span entirely when no unit is given', () => {
-    const fixture = render();
-    expect(fixture.nativeElement.querySelector('.kpi-unit')).toBeNull();
+    expect(el(render(), '.kpi-unit')).toBeNull();
   });
 
-  it('renders no footer at all when there is no trend, support, or any insight data', () => {
-    const fixture = render();
-    expect(fixture.nativeElement.querySelector('.kpi-footer')).toBeNull();
+  it('sets the card tint and dot colour from its tone', () => {
+    const card = el(render({ tone: 'danger' }), '.kpi-card')!;
+    expect(card.style.getPropertyValue('--kpi-soft')).toBe('#fee2e2');
+    expect(card.style.getPropertyValue('--kpi-mid')).toBe('#dc2626');
+  });
+});
+
+describe('kpi-art colour helpers', () => {
+  it('reads a hex colour into 0–1 channels', () => {
+    expect(rgb01('#ff0000')).toEqual([1, 0, 0]);
   });
 
-  it('renders a sparkline from real values with a readable text alternative', () => {
-    const fixture = render({ tone: 'info', sparkline: [10, 14, 9, 20] });
-    const svg = fixture.nativeElement.querySelector('.kpi-sparkline') as SVGElement;
-    expect(svg).toBeTruthy();
-    expect(svg.getAttribute('aria-label')).toBe('Trend across 4 periods, from 10 to 20');
-    const polyline = svg.querySelector('polyline') as SVGPolylineElement;
-    expect(polyline.getAttribute('stroke')).toBe('#2563eb');
+  it('falls back to navy for anything that is not a hex colour', () => {
+    expect(rgb01('red').map((v) => Math.round(v * 255))).toEqual([15, 39, 71]);
   });
 
-  it('does not render a sparkline for fewer than two points', () => {
-    const fixture = render({ sparkline: [42] });
-    expect(fixture.nativeElement.querySelector('.kpi-sparkline')).toBeNull();
-  });
-
-  it('renders a real bar series with a readable text alternative', () => {
-    const fixture = render({ bars: [4, 9, 2] });
-    const bars = fixture.nativeElement.querySelectorAll('.kpi-bar');
-    expect(bars.length).toBe(3);
-    expect(fixture.nativeElement.querySelector('.kpi-bars').getAttribute('aria-label')).toBe(
-      '3 categories: 4, 9, 2',
-    );
-  });
-
-  it('renders a single real record in the footer', () => {
-    const fixture = render({ record: { label: 'Villanueva Hardware', meta: '36 days overdue' } });
-    expect(fixture.nativeElement.querySelector('.kpi-record-label')?.textContent?.trim()).toBe(
-      'Villanueva Hardware',
-    );
-    expect(fixture.nativeElement.querySelector('.kpi-record-meta')?.textContent?.trim()).toBe(
-      '36 days overdue',
-    );
-  });
-
-  it('renders an avatar stack with a readable text alternative', () => {
-    const fixture = render({ avatars: [{ initials: 'GF' }, { initials: 'RV' }] });
-    const avatars = fixture.nativeElement.querySelectorAll('.kpi-avatar');
-    expect(avatars.length).toBe(2);
-    expect(fixture.nativeElement.querySelector('.kpi-avatars').getAttribute('aria-label')).toBe(
-      '2 people: GF, RV',
-    );
-  });
-
-  it('only shows one insight at a time, prioritizing progress over other variants', () => {
-    const fixture = render({ progress: 40, sparkline: [1, 2, 3], bars: [1, 2] });
-    expect(fixture.nativeElement.querySelector('.kpi-bar-track')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('.kpi-sparkline')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.kpi-bars')).toBeNull();
-  });
-
-  it('applies the compact density min-height, distinct from the standard card', () => {
-    const standard = render();
-    const compact = render({ density: 'compact' });
-    const standardMinHeight = getComputedStyle(
-      standard.nativeElement.querySelector('.kpi-card'),
-    ).minHeight;
-    const compactMinHeight = getComputedStyle(
-      compact.nativeElement.querySelector('.kpi-card'),
-    ).minHeight;
-    expect(compact.nativeElement.querySelector('.kpi-card').className).toContain('density-compact');
-    expect(standardMinHeight).not.toBe(compactMinHeight);
+  it('mixes toward another colour', () => {
+    expect(mix('#000000', '#ffffff', 0.5)).toBe('#808080');
+    expect(mix('#1f4e8c', '#ffffff', 0)).toBe('#1f4e8c');
   });
 });
