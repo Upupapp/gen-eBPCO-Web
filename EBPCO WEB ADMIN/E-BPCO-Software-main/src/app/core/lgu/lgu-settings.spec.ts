@@ -54,7 +54,7 @@ describe('LguSettings store', () => {
     expect(store.officialName()).toBe('');
     expect(store.lguName()).toBe('');
     expect(store.kindWord()).toBe('');
-    expect(store.colours().primary).toBe('#1f4e8c');
+    expect(store.colours().primary).toBe('#2a62b4');
     expect(store.sealUrl()).toBeNull();
     expect(store.office('obo').name).toBe(DEFAULT_LGU_SETTINGS.offices.obo.name);
   });
@@ -89,7 +89,7 @@ describe('LguSettings store', () => {
       await loading;
       expect(store.configured()).toBe(false);
       expect(store.systemName()).toBe('eBPCO');
-      expect(root.style.getPropertyValue('--lgu-primary')).toBe('#1f4e8c');
+      expect(root.style.getPropertyValue('--lgu-primary')).toBe('#2a62b4');
       expect(document.title).toBe('eBPCO Admin Portal');
     } finally {
       vi.useRealTimers();
@@ -167,7 +167,7 @@ describe('LGU settings model', () => {
 
   it('measures contrast as WCAG does', () => {
     expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 5);
-    expect(contrastRatio('#1f4e8c', '#ffffff')).toBeGreaterThan(4.5);
+    expect(contrastRatio('#2a62b4', '#ffffff')).toBeGreaterThan(4.5);
     expect(contrastRatio('#ff6b6b', '#ffffff')).toBeLessThan(4.5);
   });
 });

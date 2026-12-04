@@ -4,8 +4,8 @@
 
 :host {
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
-  --hi: color-mix(in oklab, var(--brand-600, #1f4e8c) 45%, #b8b0c8);
-  --mid: color-mix(in oklab, var(--brand-600, #1f4e8c) 70%, #5a5490);
+  --hi: color-mix(in oklab, var(--brand-600, #2a62b4) 70%, #6fb0ff);
+  --mid: var(--brand-600, #2a62b4);
 }
 
 .splash {

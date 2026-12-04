@@ -6,22 +6,10 @@
   border-radius: 50%;
 }
 
-// The stand-in emblem: the brand colour, white marks.
+// The stand-in logo is round like a seal, so it keeps the round frame (and the
+// medallion's round rim); it is drawn edge to edge, so contain shows it whole.
 .seal-emblem {
-  .emblem-disc {
-    fill: $color-brand-600;
-  }
-
-  .emblem-ring {
-    fill: none;
-    stroke: #fff;
-    stroke-opacity: 0.55;
-    stroke-width: 1.5;
-  }
-
-  .emblem-mark {
-    fill: #fff;
-  }
+  object-fit: contain;
 }
 
 // ---- Dimensional medallion ---------------------------------------------------

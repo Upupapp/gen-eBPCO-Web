@@ -116,7 +116,7 @@ export interface LguBarangay {
 }
 
 /** The default palette: today's red, so an unconfigured portal looks as it always has. */
-export const DEFAULT_COLOURS: LguColours = { primary: '#1f4e8c', deep: '#0f2747', accent: '#ffe096' };
+export const DEFAULT_COLOURS: LguColours = { primary: '#2a62b4', deep: '#0f2747', accent: '#ffe096' };
 
 export const DEFAULT_NUMBER_FORMATS: LguNumberFormats = {
   permit: '{PREFIX}-{YYYY}-{SEQ:6}',

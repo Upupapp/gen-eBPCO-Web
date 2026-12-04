@@ -8,8 +8,10 @@
   --band-h: 320px;
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
   --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
-  --hi: color-mix(in oklab, var(--brand-600) 62%, #ff9d6b);
-  --vivid: color-mix(in oklab, var(--brand-600) 85%, #ff0000 15%);
+  // A lighter sky tint of the brand blue at the top, the brand blue itself in
+  // the middle, the deep end at the bottom: the same blues as the eBPCO logo.
+  --hi: color-mix(in oklab, var(--brand-600) 70%, #6fb0ff);
+  --vivid: var(--brand-600);
   --ribbon: color-mix(in oklab, var(--brand-600) 60%, #fff);
   --ground: #f6f6f8;
 
