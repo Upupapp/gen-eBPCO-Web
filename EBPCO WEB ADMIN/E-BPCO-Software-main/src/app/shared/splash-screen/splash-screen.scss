@@ -36,6 +36,44 @@
   }
 }
 
+@keyframes splash-burst-turn {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+// The logo's sun rays and seal rings, turning slowly behind the seal, and a town skyline.
+.burst {
+  position: absolute;
+  top: calc(50% - 110px);
+  left: 50%;
+  width: 1500px;
+  height: 1500px;
+  transform: translate(-50%, -50%);
+  animation: splash-burst-turn 160s linear infinite;
+  pointer-events: none;
+}
+
+.skyline {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+  object-position: center bottom;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .burst {
+    animation: none;
+  }
+}
+
 .glow {
   position: absolute;
   inset: -10%;
