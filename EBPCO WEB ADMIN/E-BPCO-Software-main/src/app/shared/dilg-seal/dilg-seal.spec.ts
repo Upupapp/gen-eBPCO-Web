@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { DilgSeal } from './dilg-seal';
+import { DilgSeal, SMALL_LOGO_MAX } from './dilg-seal';
 import { LguSettings } from '../../core/lgu/lgu-settings';
 import { SAMPLE_TEST_SETTINGS, installSampleLgu, resetLgu } from '../../core/lgu/lgu-settings.testing';
 
@@ -13,18 +13,29 @@ describe('DilgSeal (the LGU seal)', () => {
     return fixture.nativeElement;
   }
 
-  it('draws the generic emblem, named for the product, before an LGU is set up', () => {
-    const element = render();
-    expect(element.querySelector('img')).toBeNull();
-    const emblem = element.querySelector('svg.seal-emblem');
-    expect(emblem?.getAttribute('role')).toBe('img');
-    expect(emblem?.getAttribute('aria-label')).toBe('eBPCO emblem');
+  function renderAt(size: number): HTMLElement {
+    const fixture = TestBed.createComponent(DilgSeal);
+    fixture.componentRef.setInput('size', size);
+    fixture.detectChanges();
+    return fixture.nativeElement;
+  }
+
+  it('shows the eBPCO logo, named for the product, before an LGU is set up', () => {
+    const logo = render().querySelector('img.seal-emblem') as HTMLImageElement | null;
+    expect(logo?.getAttribute('src')).toBe('/brand/ebpco-seal.svg');
+    expect(logo?.alt).toBe('eBPCO logo');
   });
 
-  it('names the LGU on the emblem when it has no seal uploaded', () => {
+  it('keeps the logo, not an LGU name, when the LGU has no seal uploaded', () => {
     installSampleLgu();
-    expect(render().querySelector('svg.seal-emblem')?.getAttribute('aria-label'))
-      .toBe(`${SAMPLE_TEST_SETTINGS.lgu!.officialName} seal`);
+    const logo = render().querySelector('img.seal-emblem') as HTMLImageElement | null;
+    expect(logo?.getAttribute('src')).toBe('/brand/ebpco-seal.svg');
+    expect(logo?.alt).toBe('eBPCO logo');
+  });
+
+  it('uses the simplified logo at sidebar and form sizes', () => {
+    expect(renderAt(SMALL_LOGO_MAX).querySelector('img.seal-emblem')?.getAttribute('src')).toBe('/brand/ebpco-seal-small.svg');
+    expect(renderAt(SMALL_LOGO_MAX + 1).querySelector('img.seal-emblem')?.getAttribute('src')).toBe('/brand/ebpco-seal.svg');
   });
 
   it('shows the uploaded seal from its blob: URL', () => {
@@ -35,6 +46,6 @@ describe('DilgSeal (the LGU seal)', () => {
     const img = render().querySelector('img.seal') as HTMLImageElement | null;
     expect(img?.getAttribute('src')).toBe('blob:seal');
     expect(img?.alt).toBe(`${SAMPLE_TEST_SETTINGS.lgu!.officialName} seal`);
-    expect(render().querySelector('svg')).toBeNull();
+    expect(render().querySelector('img.seal-emblem')).toBeNull();
   });
 });

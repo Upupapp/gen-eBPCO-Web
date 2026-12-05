@@ -1,0 +1,18 @@
+@if (state() !== 'gone') {
+  <div class="splash" [class.leaving]="state() === 'leaving'" role="status" [attr.aria-label]="'Loading ' + systemName()">
+    <div class="glow" aria-hidden="true"></div>
+    <!-- The logo's sun rays and seal rings, turning slowly behind the seal, and a town skyline. -->
+    <img class="burst" src="/brand/hero-burst.svg" alt="" aria-hidden="true" />
+    <img class="skyline" src="/brand/hero-skyline.svg" alt="" aria-hidden="true" />
+    <div class="seal">
+      <app-dilg-seal [size]="138" [dimensional]="true" />
+    </div>
+    <p class="name">{{ systemName() }}</p>
+    @if (tagline()) {
+      <p class="tagline">{{ tagline() }}</p>
+    }
+    <div class="bar" aria-hidden="true"><i></i></div>
+    <p class="note">Loading the admin portal…</p>
+    <button type="button" class="skip" (click)="end()">Skip intro</button>
+  </div>
+}

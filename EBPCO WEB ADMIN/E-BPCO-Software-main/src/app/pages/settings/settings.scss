@@ -5,8 +5,10 @@
 
 :host { display: block; }
 
+// No max-width: capped, the page sat against the left edge with an empty band
+// on the right on any wide screen, unlike every other page (owner, Dec 2026).
 .settings-page {
-  max-width: 1080px;
+  min-width: 0;
 }
 
 .card {

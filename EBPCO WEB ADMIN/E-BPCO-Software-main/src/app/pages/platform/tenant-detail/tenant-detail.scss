@@ -1,0 +1,172 @@
+@use '../../../shared/styles/data-table';
+@use '../../../shared/styles/modal';
+@use '../../../shared/styles/tokens' as *;
+@use '../platform';
+
+:host {
+  display: block;
+}
+
+.btn-back {
+  margin-bottom: 1rem;
+  text-decoration: none;
+}
+
+// Avatar | name and meta | actions — one row, every part on the same centre
+// line, the actions pinned right however long the name is.
+.tenant-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem 1.25rem;
+  margin-bottom: 1.25rem;
+
+  h1 {
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: $color-ink-900;
+    overflow-wrap: anywhere;
+  }
+}
+
+.tenant-meta {
+  margin: 0.35rem 0 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: $color-ink-500;
+}
+
+.tenant-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+@media (max-width: 760px) {
+  .tenant-head {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .tenant-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+.build {
+  margin-bottom: 1rem;
+  border-color: color-mix(in srgb, $color-warning 35%, $color-border);
+  background: $color-warning-bg-soft;
+
+  &.failed {
+    border-color: color-mix(in srgb, $color-danger 35%, $color-border);
+    background: $color-danger-bg-soft;
+  }
+}
+
+.command {
+  margin-top: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.6rem 0.6rem 0.85rem;
+  border-radius: $radius-md;
+  background: $color-surface;
+  border: 1px solid $color-border-strong;
+
+  code {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    white-space: nowrap;
+    color: $color-ink-900;
+  }
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 900px) {
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.facts {
+  margin: 0.9rem 0 0;
+  display: flex;
+  flex-direction: column;
+
+  > div {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: 1rem;
+    padding: 0.7rem 0;
+    border-top: 1px solid $color-border;
+  }
+
+  dt {
+    font-size: 0.8125rem;
+    color: $color-ink-500;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: $color-ink-900;
+  }
+}
+
+.cap {
+  text-transform: capitalize;
+}
+
+.soft {
+  font-weight: 400;
+  color: $color-ink-500;
+}
+
+.foot {
+  margin: 0;
+  max-width: 52rem;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: $color-ink-500;
+}
+
+.check {
+  margin-top: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: $color-ink-700;
+}
+
+.field-error {
+  margin: 0.6rem 0 0;
+  font-size: 0.8125rem;
+  color: $color-danger-700;
+}
+
+.missing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.loading {
+  color: $color-ink-500;
+}

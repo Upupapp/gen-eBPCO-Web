@@ -8,8 +8,10 @@
   --band-h: 320px;
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
   --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
-  --hi: color-mix(in oklab, var(--brand-600) 62%, #ff9d6b);
-  --vivid: color-mix(in oklab, var(--brand-600) 85%, #ff0000 15%);
+  // A lighter sky tint of the brand blue at the top, the brand blue itself in
+  // the middle, the deep end at the bottom: the same blues as the eBPCO logo.
+  --hi: color-mix(in oklab, var(--brand-600) 70%, #6fb0ff);
+  --vivid: var(--brand-600);
   --ribbon: color-mix(in oklab, var(--brand-600) 60%, #fff);
   --ground: #f6f6f8;
 
@@ -135,6 +137,31 @@
   stroke: var(--ribbon);
   stroke-width: 2;
   opacity: 0.8;
+}
+
+// Rays and rings centred on the seal (the seal sits ~70px above the middle
+// of .content), and a skyline above the wave; both under the content.
+.burst {
+  position: absolute;
+  top: calc(48% - 70px);
+  left: calc(50% - var(--curve-w) * 0.4);
+  z-index: -1;
+  width: 1300px;
+  height: 1300px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.skyline {
+  position: absolute;
+  left: 0;
+  bottom: 40px;
+  z-index: -1;
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+  object-position: center bottom;
+  pointer-events: none;
 }
 
 .content {

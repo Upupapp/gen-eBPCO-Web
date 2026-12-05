@@ -2,66 +2,54 @@
 
 :host {
   display: block;
-  // No explicit height here — an explicit value (even `100%`) disables
-  // flexbox's `align-items: stretch` cross-size resolution on this item,
-  // since stretch only applies when the item's own height is `auto`. That
-  // used to be masked by a large fixed `min-height` on `.kpi-card` making
-  // every card the same height regardless, but now that height is
-  // content-driven, leaving this `auto` is what lets `.kpi-grid` actually
-  // equalize every card in a row to its tallest sibling.
-  //
-  // Width itself is owned by the parent `.kpi-grid` flex item rule (grow/
-  // shrink/floor/ceiling) so every row stays on one line and shrinks
-  // together — `min-width: 0` overrides flexbox's content-based default,
-  // which would otherwise refuse to shrink the card below its text's
-  // intrinsic width. `container-type` scopes the fluid `cqi`-based sizing
-  // below to *this card's own* resolved width, so as the row shrinks to
-  // fit, every internal proportion (icon, value, illustration, padding)
-  // scales down together instead of overflowing or looking cramped.
+  // No explicit height: `align-items: stretch` on `.kpi-grid` equalises a row
+  // to its tallest card only while this stays `auto`. Width is owned by the
+  // grid's flex rule; `min-width: 0` lets the card shrink below its text's
+  // intrinsic width, and `container-type` scopes the fluid `cqi` sizing below
+  // to this card's own width.
   min-width: 0;
   container-type: inline-size;
 }
 
-// A tall portrait shell — utility row, dimensional illustration, and
-// label/value in the main ~65% area; a divided, tinted insight footer
-// fills the remaining ~35%. `overflow: hidden` keeps the illustration and
-// the footer's tint contained within the rounded corners.
+// ---- The tonal card ---------------------------------------------------------
+// White fading into a faint tint of the card's colour, a soft halo in the
+// bottom-right corner, and the recoloured illustration sitting in that halo.
+// `--kpi-soft` / `--kpi-mid` come from the component (see `toneStyle`).
 .kpi-card {
+  --kpi-soft: #e5e7eb;
+  --kpi-mid: #6b7080;
+
+  position: relative;
+  isolation: isolate;
   width: 100%;
   height: 100%;
-  // A floor only, not a target — actual height comes from content (label,
-  // value, optional description, footer), and every card in a row is then
-  // equalized to the row's tallest card via the grid's `align-items:
-  // stretch`. A fixed target height here is exactly what used to force
-  // empty space below short content; this just stops a near-empty card
-  // (no description, no footer) from collapsing too small.
-  min-height: 8rem;
+  min-height: 9.125rem; // 146px
   display: flex;
   flex-direction: column;
+  gap: 0.5rem;
   overflow: hidden;
+  padding: clamp(0.9rem, 7cqi, 1.125rem) clamp(0.95rem, 7.5cqi, 1.25rem);
   text-align: left;
-  background: $color-surface;
-  border: 1px solid $color-border;
-  border-radius: 1.05rem; // 16–18px band
-  box-shadow:
-    0 1px 2px rgba(20, 20, 40, 0.04),
-    0 10px 24px rgba(20, 20, 40, 0.05);
+  background: linear-gradient(160deg, $color-surface 35%, var(--kpi-soft) 130%);
+  border: 1px solid #e6e9ef;
+  border-radius: 0.875rem;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
   font: inherit;
   color: inherit;
   cursor: default;
-}
 
-// As the card's own width shrinks (a narrow one-row layout), the floor
-// steps down alongside the fluid width scaling below — content padding
-// and type shrink too, so the floor should shrink with them.
-@container (max-width: 210px) {
-  .kpi-card {
-    min-height: 7rem;
-  }
-}
-@container (max-width: 175px) {
-  .kpi-card {
-    min-height: 6.25rem;
+  // The halo the illustration sits in.
+  &::before {
+    content: '';
+    position: absolute;
+    right: -50px;
+    bottom: -60px;
+    width: 210px;
+    height: 210px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--kpi-soft) 0%, transparent 70%);
+    z-index: -1;
+    pointer-events: none;
   }
 }
 
@@ -69,16 +57,11 @@
   cursor: pointer;
 
   @media (prefers-reduced-motion: no-preference) {
-    transition:
-      border-color $ease-fast,
-      box-shadow $ease-fast;
+    transition: box-shadow $ease-fast;
   }
 
   &:hover {
-    border-color: $color-border-strong;
-    box-shadow:
-      0 1px 2px rgba(20, 20, 40, 0.04),
-      0 14px 30px rgba(20, 20, 40, 0.09);
+    box-shadow: 0 10px 22px rgba(20, 20, 40, 0.08);
   }
 
   &:focus-visible {
@@ -87,484 +70,188 @@
   }
 }
 
-// ---- Main area (~65%) -----------------------------------------------------
+// Low in the corner and partly cut off by the card's edge, behind the text.
+.kpi-art {
+  position: absolute;
+  right: -14px;
+  bottom: -16px;
+  width: clamp(96px, 50cqi, 120px);
+  aspect-ratio: 1;
+  opacity: 0.75;
+  pointer-events: none;
+  z-index: -1;
 
-.kpi-main {
-  position: relative;
-  flex: 1 1 65%;
-  min-height: 0;
-  padding: clamp(0.75rem, 5.5cqi, 1.15rem) clamp(0.75rem, 5.5cqi, 1.2rem)
-    clamp(0.55rem, 3.5cqi, 0.9rem);
-  display: flex;
-  flex-direction: column;
+  ::ng-deep .kpi-art-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
 }
 
-// Only ever holds the nav arrow now (see kpi-card.html) — rendered
-// exclusively for interactive cards, so most cards skip this row
-// entirely and the label/value below sit right at the top of the card.
-.kpi-top {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 0.4rem;
-}
-
-// A small soft-tinted rounded square — never a solid saturated fill. Only
-// the compact density (detail-view metric strips) renders this now; the
-// standard portrait card dropped its icon badge in favor of the icon
-// already carried by the dimensional illustration.
-.kpi-icon {
-  flex-shrink: 0;
-  width: clamp(28px, 15cqi, 38px);
-  height: clamp(28px, 15cqi, 38px);
-  border-radius: $radius-md;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-// Purely decorative — the whole card is already the real interactive
-// element when `interactive` is set, so this is an affordance icon, not a
-// second nested control.
 .kpi-nav-arrow {
-  flex-shrink: 0;
-  width: clamp(20px, 10cqi, 26px);
-  height: clamp(20px, 10cqi, 26px);
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   border: 1px solid $color-border-strong;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: $color-ink-400;
-}
-
-// The dimensional illustration — a reusable concept from the shared SVG
-// library (glass-gradient geometry + glow + grounding shadow + a glossy
-// highlight streak, see kpi-card.html), or a real rendered `artwork` image
-// when one is supplied. Sits center-right of the main area, may clip
-// slightly at the card edge, and must never cover the label/value/
-// description — enforced by `.kpi-text`'s max-width below.
-.kpi-illustration {
-  position: absolute;
-  top: -0.15rem;
-  right: -0.7rem;
-  width: clamp(48px, 36cqi, 108px);
-  aspect-ratio: 1;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.kpi-illustration-svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.kpi-illustration-img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-// A live-data count badge over the artwork/illustration's corner — never
-// baked into the generated asset itself.
-.kpi-illustration-badge {
-  position: absolute;
-  top: 0.1rem;
-  right: 0.1rem;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 0.35rem;
-  border-radius: $radius-pill;
-  background: $color-surface;
-  box-shadow: 0 3px 8px rgba(20, 20, 40, 0.16);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.68rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  color: $color-ink-900;
-}
-
-.kpi-text {
-  position: relative;
-  z-index: 1;
-  max-width: 66%; // never lets the illustration overlap the value
+  background: rgba(255, 255, 255, 0.8);
+  color: $color-ink-500;
+  display: grid;
+  place-items: center;
 }
 
 .kpi-label {
-  margin: 0 0 0.3rem;
-  // Reserves 2 lines' worth of height whether the label wraps or not, so
-  // the value below it lands at the same vertical position across every
-  // card in a row — without this, a 2-line label ("Payments Awaiting
-  // Verification") pushes its value down relative to a 1-line sibling.
-  min-height: 2.6em;
-  font-size: clamp(0.66rem, 4.4cqi, 0.825rem); // ~13px at full width
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: clamp(0.75rem, 5.4cqi, 0.8125rem);
   font-weight: 600;
-  color: $color-ink-700;
   line-height: 1.3;
+  color: $color-ink-600;
+  min-height: 2.125rem; // two lines, so a row's figures line up
+  max-width: 82%;
+}
+
+.kpi-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-top: 0.32em;
+  border-radius: 50%;
+  background: var(--kpi-mid);
 }
 
 .kpi-value {
   margin: 0;
-  font-size: clamp(1.35rem, 11cqi, 2.08rem); // ~33px at full width, 32–36px band
-  font-weight: 800;
-  line-height: 1.1;
-  color: $color-ink-900;
+  font-size: clamp(1.75rem, 16cqi, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: $color-brand-deep;
   font-variant-numeric: tabular-nums;
-  word-break: break-word;
 }
 
 .kpi-unit {
-  margin-left: 0.2em;
-  font-size: 0.4em;
+  margin-left: 0.2rem;
+  font-size: 0.45em;
   font-weight: 600;
   color: $color-ink-400;
+  letter-spacing: 0;
 }
 
-// A short one-line explainer of the metric itself, distinct from the
-// footer's computed footnote — see `description` vs `support` on the
-// component.
-.kpi-description {
-  margin: 0.3rem 0 0;
-  font-size: clamp(0.64rem, 3.8cqi, 0.75rem); // ~12px at full width
-  font-weight: 500;
-  line-height: 1.35;
-  color: $color-ink-400;
-}
-
-// The trend chip when `trendPlacement` is `'main'` — a bolder, more
-// prominent pill than its footer counterpart, since here it's the card's
-// primary supporting story rather than a quiet footnote.
-.kpi-main-trend {
-  margin-top: 0.5rem;
-
-  .kpi-trend {
-    padding: 0.25rem 0.55rem;
-    font-size: clamp(0.68rem, 3.8cqi, 0.78rem);
-  }
-
-  .kpi-caption {
-    font-weight: 500;
-  }
-}
-
-// ---- Footer --------------------------------------------------------------
-
-.kpi-footer {
-  flex: 0 0 auto;
-  // No percentage min-height here — that was sized for the old fixed-
-  // height card and, against the current content-driven height, stretched
-  // this box taller than its own content without adding padding to match,
-  // reading as "text crammed toward the bottom." Symmetric top/bottom
-  // padding is what actually keeps the caption clear of the card's edge.
-  border-top: 1px solid $color-border;
-  padding: clamp(0.7rem, 4.5cqi, 0.9rem) clamp(0.75rem, 5.5cqi, 1.2rem);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 0.55rem;
-}
-
-.kpi-footnote-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-
-.kpi-caption {
+// The one line under the figure: a change, or a short computed footnote.
+.kpi-line {
   margin: 0;
-  font-size: clamp(0.64rem, 3.6cqi, 0.76rem);
-  font-weight: 600;
+  font-size: 0.75rem;
+  line-height: 1.4;
   color: $color-ink-400;
+  max-width: 66%;
 }
 
-// A compact tinted chip — same tint/accent pairing the icon badge and
-// .status-pill elsewhere already use, so "this is good" reads the same
-// way everywhere in the app.
+.kpi-line:has(.kpi-trend) {
+  max-width: none;
+  white-space: nowrap;
+}
+
 .kpi-trend {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  padding: 0.15rem 0.45rem;
-  border-radius: $radius-pill;
-  font-size: clamp(0.64rem, 3.6cqi, 0.75rem);
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.4;
 
   &.positive {
-    background: $color-success-bg;
-    color: $color-success;
+    color: $color-success-700;
   }
+
   &.negative {
-    background: $color-danger-bg;
-    color: $color-danger;
+    color: $color-danger-700;
   }
 }
 
-.kpi-bar-track {
-  width: 100%;
-  height: 6px;
-  border-radius: $radius-pill;
-  background: rgba(20, 20, 40, 0.06);
+.kpi-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
   overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
-.kpi-bar-fill {
-  display: block;
-  height: 100%;
-  min-width: 2px;
-  border-radius: $radius-pill;
-  background: currentColor;
-}
+// ---- Large size -------------------------------------------------------------
+// For a page where these cards are the primary navigation surface rather than
+// a dense KPI row. Same card, more room and a bigger illustration.
+.kpi-card.size-large {
+  min-height: 12rem;
 
-.kpi-sparkline {
-  display: block;
-  width: 100%;
-  height: 26px;
-  overflow: visible;
-}
+  .kpi-art {
+    width: clamp(110px, 52cqi, 160px);
+  }
 
-.kpi-bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.3rem;
-  height: 26px;
-}
-
-.kpi-bar {
-  flex: 1;
-  min-height: 3px;
-  border-radius: $radius-sm;
-  background: currentColor;
-  opacity: 0.85;
-}
-
-.kpi-record {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-
-.kpi-record-label {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: $color-ink-700;
-}
-
-.kpi-record-meta {
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: $color-ink-400;
-}
-
-.kpi-avatars {
-  display: flex;
-}
-
-.kpi-avatar {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: $color-bg-muted;
-  color: $color-ink-600;
-  font-size: 0.66rem;
-  font-weight: 700;
-  border: 2px solid $color-surface;
-  margin-left: -0.5rem;
-
-  &:first-child {
-    margin-left: 0;
-  }
-}
-
-// ---- Tone → icon badge, illustration accent, and footer tint. Mirrors
-// the exact bg/color pairs .status-pill already uses (_data-table.scss)
-// for approved/pending/rejected/info — one color language for "this means
-// success" everywhere in the app, not a second palette invented for KPI
-// cards. (SVG illustration/sparkline/bar colors are resolved separately
-// in TS via TONE_ACCENT, which must stay in sync with these tokens since
-// SVG needs literal color values, not CSS custom properties.)
-.tone-brand {
-  .kpi-icon {
-    background: $color-brand-100;
-    color: $color-brand-600;
-  }
-  .kpi-footer {
-    background: $color-brand-50;
-  }
-  .kpi-bar-fill,
-  .kpi-bars {
-    color: $color-brand-600;
-  }
-}
-.tone-neutral {
-  .kpi-icon {
-    background: $color-bg-muted;
-    color: $color-ink-600;
-  }
-  .kpi-footer {
-    background: $color-bg-subtle;
-  }
-  .kpi-bar-fill,
-  .kpi-bars {
-    color: $color-ink-500;
-  }
-}
-.tone-info {
-  .kpi-icon {
-    background: $color-info-bg;
-    color: $color-info;
-  }
-  .kpi-footer {
-    background: $color-info-bg-soft;
-  }
-  .kpi-bar-fill,
-  .kpi-bars {
-    color: $color-info;
-  }
-}
-.tone-success {
-  .kpi-icon {
-    background: $color-success-bg;
-    color: $color-success;
-  }
-  .kpi-footer {
-    background: $color-success-bg-soft;
-  }
-  .kpi-bar-fill,
-  .kpi-bars {
-    color: $color-success;
-  }
-}
-.tone-warning {
-  .kpi-icon {
-    background: $color-warning-bg;
-    color: $color-warning;
-  }
-  .kpi-footer {
-    background: $color-warning-bg-soft;
-  }
-  .kpi-bar-fill,
-  .kpi-bars {
-    color: $color-warning;
-  }
-}
-.tone-danger {
-  .kpi-icon {
-    background: $color-danger-bg;
-    color: $color-danger;
-  }
-  .kpi-footer {
-    background: $color-danger-bg-soft;
-  }
-  .kpi-bar-fill,
-  .kpi-bars {
-    color: $color-danger;
-  }
-}
-.tone-violet {
-  .kpi-icon {
-    background: $color-violet-bg;
-    color: $color-violet;
-  }
-  .kpi-footer {
-    background: $color-violet-bg-soft;
-  }
-  .kpi-bar-fill,
-  .kpi-bars {
-    color: $color-violet;
+  .kpi-value {
+    font-size: clamp(2rem, 14cqi, 2.75rem);
   }
 }
 
 // ---- Compact density -------------------------------------------------------
-// For detail-view metric strips — a small, simple tile (icon, label,
-// value, optional caption), not a shrunk version of the portrait card. No
-// illustration or footer is rendered for this density (see kpi-card.html).
-.density-compact {
-  min-height: 6.75rem; // ~108px
-  flex-direction: column;
-  padding: 0.9rem 1rem;
+// For detail-view metric strips — a small, plain tile (icon, label, value,
+// optional caption), not a shrunk version of the tonal card.
+.kpi-card.density-compact {
+  min-height: 6.75rem;
   gap: 0.3rem;
+  padding: 0.9rem 1rem;
+  background: $color-surface;
+  border-color: $color-border;
   box-shadow: $shadow-card;
 
+  &::before {
+    content: none;
+  }
+
+  .kpi-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .kpi-text {
+    min-width: 0;
+  }
+
   .kpi-label {
+    display: block;
+    min-height: 0;
+    max-width: none;
     font-size: 0.75rem;
+    font-weight: 500;
     margin-bottom: 0.3rem;
     color: $color-ink-500;
   }
 
   .kpi-value {
     font-size: 1.4rem;
+    color: $color-ink-900;
   }
 
   .kpi-icon {
+    flex-shrink: 0;
     width: 26px;
     height: 26px;
-  }
-
-  // Unlike the standard card's `.kpi-top` (which only ever holds the nav
-  // arrow now, right-aligned), the compact tile's top row still holds
-  // *two* siblings — the label/value block and the icon badge — so it
-  // needs `space-between` to spread them across the row instead of
-  // bunching both toward the end.
-  .kpi-top {
-    align-items: flex-start;
-    justify-content: space-between;
+    border-radius: $radius-md;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--kpi-soft);
+    color: var(--kpi-mid);
   }
 
   .kpi-caption {
+    margin: 0;
     font-size: 0.72rem;
-  }
-}
-
-// ---- Large size -------------------------------------------------------------
-// For a page where these cards ARE the primary navigation surface, not a
-// dense KPI row — currently only the Evaluations list, which pairs this
-// with `.kpi-grid--wrap` (wrapping to multiple rows is fine there) rather
-// than the shared single-row-that-shrinks-to-fit contract. Raises the
-// floor and ceiling of the same fluid `cqi`-based scaling the standard
-// card already uses, so it still degrades gracefully if the card is ever
-// narrower than expected, instead of introducing a second, rigid sizing
-// system.
-.kpi-card.size-large {
-  min-height: 16rem; // ~256px — clearly bigger than the ~160–175px used
-  // elsewhere without leaving a large empty gap below short content (these
-  // cards have no footer — just label/value/description).
-}
-
-.size-large {
-  .kpi-illustration {
-    width: clamp(80px, 52cqi, 190px);
-    top: 0.1rem;
-    right: -0.5rem;
-  }
-
-  .kpi-label {
-    font-size: clamp(0.76rem, 4.6cqi, 0.92rem);
-  }
-
-  .kpi-value {
-    font-size: clamp(1.7rem, 12cqi, 2.4rem);
-  }
-
-  .kpi-description {
-    font-size: clamp(0.72rem, 4cqi, 0.85rem);
-  }
-
-  .kpi-main {
-    padding: clamp(1rem, 6cqi, 1.4rem) clamp(1rem, 6cqi, 1.4rem) clamp(0.75rem, 4cqi, 1.05rem);
-  }
-
-  .kpi-nav-arrow {
-    width: clamp(24px, 11cqi, 30px);
-    height: clamp(24px, 11cqi, 30px);
+    line-height: 1.4;
+    color: $color-ink-400;
   }
 }
