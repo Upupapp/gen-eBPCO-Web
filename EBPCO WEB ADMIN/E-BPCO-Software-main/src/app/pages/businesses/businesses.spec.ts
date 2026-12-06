@@ -103,9 +103,12 @@ describe('Businesses — business rows and linked permits are genuinely store-so
       id: 'NO-SUCH-BUSINESS-ID',
       code: 'Ghost Business',
       category: 'Other',
-      city: 'Barangay Sabang',
-      contactName: 'Not provided',
-      contactPhone: 'Not provided',
+      registrationNumber: 'DTI-0000-1111',
+      city: 'Brgy. Sabang',
+      street: null,
+      contactName: '—',
+      contactSortName: '—',
+      contactPhone: '—',
       dateCreated: 'Just now',
       userCount: 1,
       status: 'Active',
@@ -178,8 +181,47 @@ describe('Businesses — real business directory (P-4b, GET /staff/businesses)',
     // the category field is no longer narrowed to the seed vocabulary.
     expect(rows[0].category).toBe('Construction');
     expect(rows[0].contactName).toBe('Ana Reyes');
-    expect(rows[0].contactPhone).toBe('09171234567');
+    // EV-18: shown "0917 123 4567"; EV-19: "Brgy. X" in lists.
+    expect(rows[0].contactPhone).toBe('0917 123 4567');
+    expect(rows[0].city).toBe('Brgy. Sabang');
+    // An older server sends no nameSort: the export falls back to the display name.
+    expect(rows[0].contactSortName).toBe('Ana Reyes');
     expect(rows[0].status).toBe('Active');
+  });
+
+  it('shows the owner\'s display name and exports the server\'s sorted name (API 5)', async () => {
+    const { component } = await mountReal((http) =>
+      http.expectOne('/staff/businesses').flush({
+        data: [realBusiness({
+          street: null,
+          owner: {
+            applicantId: 'APL-1', accountId: 'ACC-1', name: 'Juan S. Dela Cruz Jr.', nameSort: 'Dela Cruz, Juan S. Jr.',
+            email: 'juan@example.com', mobileNumber: null, hasPhoto: false,
+          },
+        })],
+      }),
+    );
+    const [row] = component.businessRows();
+    expect(row.contactName).toBe('Juan S. Dela Cruz Jr.');
+    expect(row.contactSortName).toBe('Dela Cruz, Juan S. Jr.');
+    // EV-17: no "Not provided"; ED-13: a null street is "—" too.
+    expect(row.contactPhone).toBe('—');
+    expect(row.street).toBeNull();
+    const csv = component.businessCsvRow(row);
+    expect(csv.Contact).toBe('Dela Cruz, Juan S. Jr.');
+    expect(csv['Registration no.']).toBe('REG-0001');
+    expect(csv.Street).toBe('—');
+  });
+
+  it('offers the eight real categories in the filter, plus any other a row still holds (ED-18)', async () => {
+    const { component } = await mountReal((http) =>
+      http.expectOne('/staff/businesses').flush({ data: [realBusiness(), realBusiness({ id: 'BIZ-9', category: 'Wholesale' })] }),
+    );
+    expect(component.categoryOptions()).toEqual([
+      'Retail', 'Food Service', 'Services', 'Manufacturing', 'Construction', 'Transport', 'Agriculture', 'Other', 'Wholesale',
+    ]);
+    // The Create and Edit forms offer only the eight.
+    expect(component.REAL_CATEGORY_OPTIONS).not.toContain('Wholesale');
   });
 
   // Records before eBPCO (migration 069): a business from the registry kept
@@ -246,8 +288,180 @@ describe('Businesses — real business directory (P-4b, GET /staff/businesses)',
     const detail = component.businessDetail();
     expect(detail.permits.length).toBe(1);
     expect(detail.permits[0].applicationId).toBe('E-BPCO-2026-000001');
-    // coarseStatus('Released') === 'Approved' — same coarse projection the
-    // seed path already uses, not a fabricated status of its own.
-    expect(detail.permits[0].status).toBe('Approved');
+    // EV-02: the real status ("Released"), as the Applications screen shows
+    // it, no longer the coarse "Approved"; it still counts as approved.
+    expect(detail.permits[0].status).toBe('Released');
+    expect(detail.metrics.approvedPermits).toBe(1);
+    // 00:00 UTC on Jan 6 is 8:00 AM on Jan 6 in Manila.
+    expect(detail.permits[0].dateSubmitted).toBe('Jan 6, 2026');
+    // The chip's label and colour come from the status map.
+    component.selectDetailTab('applications');
+    fixture.detectChanges();
+    const chip = (fixture.nativeElement as HTMLElement).querySelector('.detail-table .status-pill');
+    expect(chip?.textContent?.trim()).toBe('Released');
+    expect(chip?.classList.contains('tone-green')).toBe(true);
+    expect(chip?.classList.contains('status-pill')).toBe(true);
+  });
+
+  // ── Businesses > Create (ED-02, ED-37, API 6 and 10) ──────────────────────
+
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  /** Answers the reads a save makes afterwards (detail, then list), one after another. */
+  async function drain(http: HttpTestingController, business = realBusiness()): Promise<void> {
+    for (let round = 0; round < 3; round += 1) {
+      await tick();
+      http.match((r) => r.method === 'GET').forEach((r) => r.flush(
+        r.request.url.endsWith('/staff/businesses') ? { data: [business] } : { ...business, applications: [] },
+      ));
+    }
+  }
+
+  function fillCreateForm(component: any, over: Record<string, string> = {}): void {
+    component.openCreate();
+    Object.assign(component.newBusiness, {
+      businessName: '  Dela  Cruz   Sari-Sari Store ',
+      type: 'Retail',
+      street: ' Purok 2,   Rizal St ',
+      registrationNumber: ' dti-1234 5678 ',
+      dateRegistered: '2026-11-04',
+      ownerFirstName: 'Juan',
+      ownerMiddleName: 'Santos',
+      ownerLastName: 'Dela Cruz',
+      ownerSuffix: 'Jr.',
+      contactEmail: 'Juan@Example.com',
+      contactPhone: '+63 917 123 4567',
+      barangay: 'Sabang',
+      ...over,
+    });
+  }
+
+  const created = (over: Record<string, unknown> = {}) => ({
+    businessId: 'BIZ-NEW', applicantId: 'APL-NEW', ownerNextStep: null, ...over,
+  });
+
+  it('sends the owner\'s four name parts, never a name split at the first space, and the number as typed', async () => {
+    const { component } = await mountReal((http) => http.expectOne('/staff/businesses').flush({ data: [] }));
+    const http = TestBed.inject(HttpTestingController);
+    fillCreateForm(component);
+    const saving = component.createBusiness();
+    await tick();
+    const req = http.expectOne((r) => r.method === 'POST' && r.url === '/staff/businesses');
+    expect(req.request.body.owner).toEqual({
+      firstName: 'Juan',
+      middleName: 'Santos',
+      lastName: 'Dela Cruz',
+      suffix: 'Jr.',
+      email: 'juan@example.com',
+      mobileNumber: '09171234567',
+    });
+    expect(req.request.body.business).toEqual({
+      name: 'Dela Cruz Sari-Sari Store',
+      category: 'Retail',
+      street: 'Purok 2, Rizal St',
+      barangay: 'Sabang',
+      city: TEST_CITY,
+      province: TEST_PROVINCE,
+      // API 16: the server trims and compares by key; nothing upper-cased here.
+      registrationNumber: ' dti-1234 5678 ',
+      dateRegistered: '2026-11-04',
+    });
+    req.flush(created());
+    await drain(http);
+    await saving;
+    expect(component.view()).toBe('list');
+  });
+
+  it('leaves out the middle name and suffix when none, and sends no placeholder phone', async () => {
+    const { component } = await mountReal((http) => http.expectOne('/staff/businesses').flush({ data: [] }));
+    const http = TestBed.inject(HttpTestingController);
+    fillCreateForm(component, { ownerMiddleName: '  ', ownerSuffix: '', contactPhone: '' });
+    const saving = component.createBusiness();
+    await tick();
+    const req = http.expectOne((r) => r.method === 'POST' && r.url === '/staff/businesses');
+    expect('middleName' in req.request.body.owner).toBe(false);
+    expect('suffix' in req.request.body.owner).toBe(false);
+    expect(req.request.body.owner.mobileNumber).toBeUndefined();
+    req.flush(created());
+    await drain(http);
+    await saving;
+  });
+
+  it('refuses a blank registration number here, never sending "PENDING" (ED-37)', async () => {
+    const { component } = await mountReal((http) => http.expectOne('/staff/businesses').flush({ data: [] }));
+    const http = TestBed.inject(HttpTestingController);
+    fillCreateForm(component, { registrationNumber: '   ' });
+    await component.createBusiness();
+    http.expectNone((r) => r.method === 'POST' && r.url === '/staff/businesses');
+    expect(component.registrationNumberError()).toContain('registration number');
+    expect(component.view()).toBe('create');
+  });
+
+  it('shows a number already on record (409) beside the box and keeps the form open (API 10)', async () => {
+    const { fixture, component } = await mountReal((http) => http.expectOne('/staff/businesses').flush({ data: [] }));
+    const http = TestBed.inject(HttpTestingController);
+    fillCreateForm(component);
+    const saving = component.createBusiness();
+    await tick();
+    const detail = 'This registration number is already on record for another business.';
+    http.expectOne((r) => r.method === 'POST' && r.url === '/staff/businesses').flush(
+      { type: 'https://errors.ebpco/conflict', title: 'The resource is not in a state that permits this', status: 409, detail },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await saving;
+    expect(component.view()).toBe('create');
+    expect(component.registrationNumberError()).toBe(detail);
+    expect(component.newBusiness.ownerLastName).toBe('Dela Cruz');
+    fixture.detectChanges();
+    const shown = (fixture.nativeElement as HTMLElement).querySelector('#business-reg-number-error');
+    expect(shown?.textContent).toContain(detail);
+  });
+
+  it('shows the server\'s same-name warning and a name check after the save, without blocking it', async () => {
+    const { fixture, component } = await mountReal((http) => http.expectOne('/staff/businesses').flush({ data: [] }));
+    const http = TestBed.inject(HttpTestingController);
+    fillCreateForm(component);
+    const saving = component.createBusiness();
+    await tick();
+    const message = 'This owner already has a business named "Dela Cruz Sari-Sari Store". Check that it is not the same business.';
+    http.expectOne((r) => r.method === 'POST' && r.url === '/staff/businesses').flush(created({
+      ownerNameUnsure: true,
+      warnings: [{ code: 'same-name', message, businessId: 'BIZ-OLD' }],
+    }));
+    await drain(http);
+    await saving;
+    expect(component.view()).toBe('list');
+    const notices = component.saveNotices();
+    expect(notices.length).toBe(2);
+    expect(notices[0]).toEqual({ text: message, businessId: 'BIZ-OLD' });
+    expect(notices[1].text).toContain('Check the owner\'s name');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.save-notices')?.textContent).toContain(message);
+  });
+
+  // ── Edit Business (ED-08, ED-13) ──────────────────────────────────────────
+
+  it('saves the trimmed, space-collapsed name and street, with the LGU's city and province fixed', async () => {
+    const { fixture, component } = await mountReal((http) =>
+      http.expectOne('/staff/businesses').flush({ data: [realBusiness()] }),
+    );
+    const http = TestBed.inject(HttpTestingController);
+    component.openDetail(component.businessRows()[0]);
+    fixture.detectChanges();
+    http.expectOne('/staff/businesses/BIZ-1').flush({ ...realBusiness(), applications: [] });
+    await tick();
+    component.startEditBusiness();
+    component.editForm.set({ name: '  Reyes   Hardware ', category: 'Retail', street: ' 12   Rizal St ', barangay: 'Sabang' });
+    const saving = component.saveEditBusiness();
+    await tick();
+    const req = http.expectOne((r) => r.method === 'PATCH' && r.url === '/staff/businesses/BIZ-1');
+    expect(req.request.body).toEqual({
+      name: 'Reyes Hardware', category: 'Retail', street: '12 Rizal St', barangay: 'Sabang',
+      city: TEST_CITY, province: TEST_PROVINCE,
+    });
+    req.flush(realBusiness({ name: 'Reyes Hardware', category: 'Retail', street: '12 Rizal St' }));
+    await drain(http);
+    await saving;
+    expect(component.editingBusiness()).toBe(false);
   });
 });

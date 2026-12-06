@@ -1,5 +1,5 @@
 import { ApplicationRecord, withProjectedFields } from '../../core/domain/application.model';
-import { buildBusinessDetail } from './business-detail-data';
+import { buildBusinessDetail, buildRealBusinessDetail } from './business-detail-data';
 
 function makeRow(
   overrides: Partial<{
@@ -62,7 +62,8 @@ describe('buildBusinessDetail — linked permits come only from the passed-in re
     expect(permit.applicationId).toBe('E-BPCO-2026-000042');
     expect(permit.permitNumber).toBe('PN-2026-000042');
     expect(permit.type).toBe(app.permitType);
-    expect(permit.status).toBe(app.status);
+    // EV-02: the real lifecycle status, not the coarse grouping.
+    expect(permit.status).toBe('Completed');
   });
 
   it('keeps permitNumber null when no permit has actually been generated yet — never fabricated', () => {
@@ -76,14 +77,15 @@ describe('buildBusinessDetail — linked permits come only from the passed-in re
       makeApp({ id: 'A-1', lifecycleStatus: 'Completed' as const }),
       makeApp({ id: 'A-2', lifecycleStatus: 'Under Evaluation' as const }),
       makeApp({ id: 'A-3', lifecycleStatus: 'Approved' as const }),
+      makeApp({ id: 'A-4', lifecycleStatus: 'Cancelled' as const }),
     ];
     const detail = buildBusinessDetail(
       makeRow(),
       apps.map((application) => ({ application, permitNumber: null })),
     );
-    expect(detail.metrics.totalApplications).toBe(3);
+    expect(detail.metrics.totalApplications).toBe(4);
     expect(detail.metrics.approvedPermits).toBe(2);
-    expect(detail.permits.map((p) => p.applicationId).sort()).toEqual(['A-1', 'A-2', 'A-3']);
+    expect(detail.permits.map((p) => p.applicationId).sort()).toEqual(['A-1', 'A-2', 'A-3', 'A-4']);
   });
 
   it('is deterministic — calling it twice with the same input produces the same permit list', () => {
@@ -130,5 +132,57 @@ describe('buildBusinessDetail — nothing invented beside the real join', () => 
     const a = buildBusinessDetail(makeRow(), []);
     const b = buildBusinessDetail(makeRow(), []);
     expect(a).toEqual(b);
+  });
+});
+
+/**
+ * EV-02 (6 Dec 2026): the real detail showed grouped statuses — a withdrawn
+ * (Cancelled) application read "Rejected", a Draft "Under Review", Released
+ * "Approved" — while the Applications screen showed the real one. And the
+ * submitted day was `toLocaleDateString()` with no locale.
+ */
+describe('buildRealBusinessDetail — the real status and the Manila day', () => {
+  const app = (lifecycleStatus: string, submittedAt: string | null = '2026-11-03T17:40:00.000Z') => ({
+    referenceNumber: `E-BPCO-2026-${lifecycleStatus.length.toString().padStart(6, '0')}`,
+    permitType: 'Fencing Permit',
+    lifecycleStatus,
+    submittedAt,
+  });
+
+  it("keeps each application's own lifecycle status", () => {
+    const detail = buildRealBusinessDetail(
+      { code: 'Reyes Hardware', contactName: 'Ana Reyes', dateCreated: '2026-01-05' },
+      [app('Cancelled'), app('Draft', null), app('Released'), app('Something New')],
+    );
+    expect(detail.permits.map((p) => p.status)).toEqual(['Cancelled', 'Draft', 'Released', 'Something New']);
+  });
+
+  it('counts every approved-or-later status, by name, and nothing else', () => {
+    const statuses = ['Approved', 'Permit Generated', 'Ready for Release', 'Out for Delivery', 'Released', 'Completed',
+      'Draft', 'Assessed', 'Rejected', 'Cancelled', 'Expired', 'For Approval'];
+    const detail = buildRealBusinessDetail(
+      { code: 'Reyes Hardware', contactName: 'Ana Reyes', dateCreated: '2026-01-05' },
+      statuses.map((s, i) => ({ ...app(s), referenceNumber: `E-BPCO-2026-${String(i).padStart(6, '0')}` })),
+    );
+    expect(detail.metrics.totalApplications).toBe(12);
+    expect(detail.metrics.approvedPermits).toBe(6);
+  });
+
+  it('shows the submitted day in Manila, house format, and says so when not yet submitted', () => {
+    // 17:40 UTC on Nov 3 is 1:40 AM on Nov 4 in Manila.
+    const detail = buildRealBusinessDetail(
+      { code: 'Reyes Hardware', contactName: 'Ana Reyes', dateCreated: '2026-01-05' },
+      [app('Submitted'), app('Draft', null)],
+    );
+    expect(detail.permits[0].dateSubmitted).toBe('Nov 4, 2026');
+    expect(detail.permits[1].dateSubmitted).toBe('Not yet submitted');
+  });
+
+  it('shows the registration day as a date, not raw ISO', () => {
+    const detail = buildRealBusinessDetail(
+      { code: 'Reyes Hardware', contactName: 'Ana Reyes', dateCreated: '2026-01-05' },
+      [],
+    );
+    expect(detail.activity[0].timeAgo).toBe('Jan 5, 2026');
   });
 });

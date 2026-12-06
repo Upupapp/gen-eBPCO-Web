@@ -1,6 +1,12 @@
-// Mirrors BusinessModel/BusinessCategory/BusinessStatus in
+// The local (seed/demo) business shape, after BusinessModel in
 // ebpco-mobile/lib/core/models/business_model.dart.
-export type BusinessCategory = 'Retail' | 'Food Service' | 'Services' | 'Manufacturing' | 'Wholesale' | 'Other';
+//
+// The category is the server's own text: one of the eight in
+// business-categories.ts (REAL_CATEGORY_OPTIONS) for every business the API
+// holds. The six-value list copied from the mobile app's old mock model, with
+// "Wholesale" (which the API refuses) and without Construction, Transport and
+// Agriculture, is gone (ED-18, 6 Dec 2026): one category list in this portal.
+export type BusinessCategory = string;
 export type BusinessStatus = 'Active' | 'Inactive';
 
 // Mobile's BusinessRepository.fetchAll() returns a List<BusinessModel> per

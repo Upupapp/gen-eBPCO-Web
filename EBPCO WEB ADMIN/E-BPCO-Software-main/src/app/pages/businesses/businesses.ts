@@ -15,14 +15,13 @@ import { downloadCsv } from '../../shared/utils/export-csv';
 import { buildBusinessDetail, buildRealBusinessDetail } from './business-detail-data';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { Business } from '../../core/domain/business.model';
-import { applicantFullName } from '../../core/domain/applicant.model';
 import { ToastService } from '../../shared/toast/toast.service';
 import { validateEmail, validateMobileNumber } from '../../shared/utils/validators';
 import { CapitalizeNameDirective } from '../../shared/utils/capitalize-name.directive';
 import { LguSettings } from '../../core/lgu/lgu-settings';
 import { REAL_CATEGORY_OPTIONS } from '../../core/domain/business-categories';
 import {
-  StaffBusinessesApi, StaffBusinessDetail, StaffBusinessImported, StaffBusinessRow,
+  BusinessSaveWarning, StaffBusinessesApi, StaffBusinessDetail, StaffBusinessImported, StaffBusinessRow,
 } from '../../core/api/staff-businesses.api';
 import { ImportedBadge } from '../../shared/records/imported-badge';
 import { HolderLinkPanel } from '../../shared/records/holder-link-panel';
@@ -31,7 +30,14 @@ import { ApplicantPhotoService } from '../../shared/avatar/applicant-photo.servi
 import { SessionService } from '../../core/session/session.service';
 import { ACTION_PERMISSIONS } from '../../core/session/permissions';
 import { onTick } from '../../core/session/live-refresh';
-import { manilaDay } from '../../core/format/date';
+import { formatDateTime, manilaDay, manilaDayOf, manilaToday, timeAgo } from '../../core/format/date';
+import { formatCount } from '../../core/format/money';
+import { formatMobile } from '../../core/format/phone';
+import { plural } from '../../core/format/plural';
+import { EMPTY } from '../../core/format/empty';
+import { NAME_SUFFIXES, personName, personSortName } from '../../core/format/person-name';
+import { barangayLabel } from '../../core/format/address';
+import { statusLabel, statusTone } from '../../core/status/status-map';
 
 type SubTab = 'analytics' | 'recent-activity';
 type ViewMode = 'list' | 'create' | 'detail';
@@ -48,23 +54,27 @@ interface RingStat {
   support: string;
 }
 
-// Mirrors E-BPCO Mobile's BusinessCategory enum exactly (business_model.dart)
-// — still the vocabulary this page's own local seed data and "Create
-// Business" form use. A REAL business's category comes from the backend's
-// own wider `businessShape.category` enum instead (see `REAL_CATEGORY_OPTIONS`
-// below) — the two lists differ (real has Construction/Transport/Agriculture,
-// not Wholesale), so `BusinessRow.category` below is a plain `string`
-// rather than this narrower type, and the category filter's options switch
-// per data source rather than assuming one list covers both.
-type BusinessCategory =
-  'Retail' | 'Food Service' | 'Services' | 'Manufacturing' | 'Wholesale' | 'Other';
+/** Trimmed, inner spaces collapsed: what the server saves for a business name or street (ED-08), casing as typed. */
+function collapseSpaces(value: string): string {
+  return value.replace(/\s+/gu, ' ').trim();
+}
 
 interface BusinessRow {
   id: string;
   code: string;
+  /** The server's category text (one of REAL_CATEGORY_OPTIONS for every business it holds). */
   category: string;
+  /** The DTI/SEC/CDA number as stored; the CSV used to write the internal id under "Registration No.". */
+  registrationNumber: string;
+  /** The barangay as lists show it, "Brgy. Poblacion" (EV-19). */
   city: string;
+  /** House number / street; null when the record has none (shown "—"). */
+  street: string | null;
+  /** The owner's display name, "Juan S. Dela Cruz Jr.". */
   contactName: string;
+  /** The owner's sorted name, "Dela Cruz, Juan S. Jr.": what the CSV export writes (API 5). */
+  contactSortName: string;
+  /** "0917 123 4567", "—" when there is none, or the no-account note for a register's owner. */
   contactPhone: string;
   /** Null for the local-demo path, which has no account id or stored photo to fetch. */
   contactAccountId: string | null;
@@ -90,20 +100,11 @@ interface ActivityItem {
   color: string;
 }
 
-function formatDateTime(value: Date): string {
-  return `${value.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' })} - `
-    + value.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' });
-}
-
-function timeAgo(value: Date): string {
-  const seconds = Math.max(0, Math.floor((Date.now() - value.getTime()) / 1000));
-  if (seconds < 60) return 'Just now';
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
-  const days = Math.floor(hours / 24);
-  return `${days} day${days === 1 ? '' : 's'} ago`;
+/** A note left on screen after a save: a server warning (API 10) or a name to check (ED-02). */
+interface SaveNotice {
+  text: string;
+  /** The other business the note is about, to open it; null when there is none. */
+  businessId: string | null;
 }
 
 function slugify(value: string): string {
@@ -202,6 +203,50 @@ export class Businesses {
   protected readonly view = signal<ViewMode>('list');
   protected readonly activeSubTab = signal<SubTab>('analytics');
 
+  // The shared formatters, for the template: status chips from the one status
+  // map (business and application families), counts and plurals one way.
+  protected readonly statusLabel = statusLabel;
+  protected readonly statusTone = statusTone;
+  protected readonly formatCount = formatCount;
+  protected readonly plural = plural;
+  /** The owner's suffix select: None, then these. */
+  protected readonly nameSuffixes = NAME_SUFFIXES;
+
+  /**
+   * Notes from the last save, kept on screen until dismissed (a toast is gone
+   * before it is read): the server's `warnings` (the same owner already has a
+   * business with this name; API 10) and, when the server had to guess how
+   * the owner's name splits, a request to check it (ED-02). Never blocking:
+   * the save has already happened.
+   */
+  protected readonly saveNotices = signal<readonly SaveNotice[]>([]);
+
+  private showSaveNotices(warnings: readonly BusinessSaveWarning[], ownerNameUnsure: boolean): void {
+    const notices: SaveNotice[] = warnings.map((w) => ({ text: w.message, businessId: w.businessId ?? null }));
+    if (ownerNameUnsure) {
+      notices.push({
+        text: 'Check the owner\'s name: the server was not sure which words are the first, middle and last name. '
+          + 'Correct it on the owner\'s page under Citizens if it is wrong.',
+        businessId: null,
+      });
+    }
+    this.saveNotices.set(notices);
+  }
+
+  protected dismissSaveNotices(): void {
+    this.saveNotices.set([]);
+  }
+
+  /** Opens the other business a warning names, when it is in the list. */
+  protected openNoticeBusiness(businessId: string): void {
+    const row = this.businessRows().find((r) => r.id === businessId);
+    if (!row) {
+      this.toast.info('That business is not in the list on this page. Search for it by name.');
+      return;
+    }
+    this.openDetail(row);
+  }
+
   /**
    * `GET /staff/businesses` (P-4b) is the real source for these four cards
    * now — `realRows()`, not the always-empty `ApplicationStore._businesses`
@@ -228,7 +273,7 @@ export class Businesses {
       return [
         {
           label: 'Total users',
-          value: totalUsers.toLocaleString(),
+          value: formatCount(totalUsers),
           icon: 'users',
           tone: 'info',
           illustration: 'users',
@@ -238,7 +283,7 @@ export class Businesses {
         },
         {
           label: 'Active businesses',
-          value: active.toLocaleString(),
+          value: formatCount(active),
           icon: 'check-circle',
           tone: 'success',
           illustration: 'success',
@@ -248,7 +293,7 @@ export class Businesses {
         },
         {
           label: 'Inactive businesses',
-          value: inactive.toLocaleString(),
+          value: formatCount(inactive),
           icon: 'building',
           tone: 'danger',
           illustration: 'rejected',
@@ -258,14 +303,14 @@ export class Businesses {
         },
         {
           label: 'Total businesses',
-          value: total.toLocaleString(),
+          value: formatCount(total),
           icon: 'building',
           tone: 'violet',
           illustration: 'businesses',
           pct: 100,
           isTotal: false,
           support: fromRegistry > 0
-            ? `${fromRegistry.toLocaleString()} of them from the registry before eBPCO`
+            ? `${formatCount(fromRegistry)} of them from the registry before eBPCO`
             : 'Registered in the real business directory',
         },
       ];
@@ -278,7 +323,7 @@ export class Businesses {
     return [
       {
         label: 'Total users',
-        value: totalUsers.toLocaleString(),
+        value: formatCount(totalUsers),
         icon: 'users',
         tone: 'info',
         illustration: 'users',
@@ -288,7 +333,7 @@ export class Businesses {
       },
       {
         label: 'Active businesses',
-        value: active.toLocaleString(),
+        value: formatCount(active),
         icon: 'check-circle',
         tone: 'success',
         illustration: 'success',
@@ -298,7 +343,7 @@ export class Businesses {
       },
       {
         label: 'Inactive businesses',
-        value: inactive.toLocaleString(),
+        value: formatCount(inactive),
         icon: 'building',
         tone: 'danger',
         illustration: 'rejected',
@@ -308,7 +353,7 @@ export class Businesses {
       },
       {
         label: 'Total businesses',
-        value: total.toLocaleString(),
+        value: formatCount(total),
         icon: 'building',
         tone: 'violet',
         illustration: 'businesses',
@@ -351,13 +396,17 @@ export class Businesses {
   // never edited.
   private toBusinessRow(b: Business): BusinessRow {
     const owner = this.store.getApplicant(b.ownerApplicantId);
+    const parts = owner ? { firstName: owner.firstName, lastName: owner.lastName } : null;
     return {
       id: b.id,
       code: b.name,
       category: b.category,
-      city: `Barangay ${b.barangay}`,
-      contactName: owner ? applicantFullName(owner) : 'Not provided',
-      contactPhone: owner?.mobileNumber ?? 'Not provided',
+      registrationNumber: b.registrationNumber,
+      city: barangayLabel(b.barangay) || EMPTY,
+      street: b.street || null,
+      contactName: parts ? personName(parts) : EMPTY,
+      contactSortName: parts ? personSortName(parts) : EMPTY,
+      contactPhone: formatMobile(owner?.mobileNumber),
       contactAccountId: null,
       contactHasPhoto: false,
       dateCreated: b.dateRegistered,
@@ -373,9 +422,13 @@ export class Businesses {
       id: b.id,
       code: b.name,
       category: b.category,
-      city: `Barangay ${b.barangay}`,
-      contactName: b.owner.name,
-      contactPhone: holder ? NO_ACCOUNT_YET : b.owner.mobileNumber ?? 'Not provided',
+      registrationNumber: b.registrationNumber,
+      city: barangayLabel(b.barangay) || EMPTY,
+      street: b.street || null,
+      contactName: personName({ name: b.owner.name }),
+      // API 5: the server's sorted name; an older server sends only `name`.
+      contactSortName: personSortName({ name: b.owner.name, nameSort: b.owner.nameSort }),
+      contactPhone: holder ? NO_ACCOUNT_YET : formatMobile(b.owner.mobileNumber),
       contactAccountId: holder ? null : b.owner.accountId,
       contactHasPhoto: !holder && b.owner.hasPhoto,
       dateCreated: b.dateRegistered,
@@ -426,21 +479,18 @@ export class Businesses {
   protected readonly statusFilter = signal<'All' | 'Active' | 'Inactive'>('All');
   /** Where a business came from: the registry imported from before eBPCO, or registered in eBPCO (migration 069). */
   protected readonly sourceFilter = signal<'All' | 'imported' | 'live'>('All');
-  private readonly SEED_CATEGORY_OPTIONS: BusinessCategory[] = [
-    'Retail',
-    'Food Service',
-    'Services',
-    'Manufacturing',
-    'Wholesale',
-    'Other',
-  ];
-  // The backend's real `businessShape.category` enum (businesses.controller.ts)
-  // — wider than mobile's, and without "Wholesale".
+  // The server's eight categories (business-categories.ts): the one list the
+  // Create and Edit forms offer. The stale six-value demo list is gone (ED-18).
   protected readonly REAL_CATEGORY_OPTIONS = REAL_CATEGORY_OPTIONS;
-  /** The filter dropdown's options track which vocabulary the visible rows actually use, so every real category is reachable and no seed-only category is offered when it could never match. */
-  protected readonly categoryOptions = computed<readonly string[]>(() =>
-    this.store.isSeedData() ? this.SEED_CATEGORY_OPTIONS : this.REAL_CATEGORY_OPTIONS,
-  );
+  /**
+   * The filter offers the eight, plus any other category a row still holds
+   * (the database allowed a ninth, "Wholesale", until it is checked and
+   * dropped; the demo data has it too), so every row stays reachable.
+   */
+  protected readonly categoryOptions = computed<readonly string[]>(() => {
+    const extra = new Set(this.businessRows().map((r) => r.category).filter((c) => c && !REAL_CATEGORY_OPTIONS.includes(c)));
+    return [...REAL_CATEGORY_OPTIONS, ...[...extra].sort()];
+  });
 
   /** The LGU this portal serves: its barangays, city and province are the only address a business filed with eBPCO can have (the server refuses any other). */
   protected readonly lgu = inject(LguSettings);
@@ -448,16 +498,16 @@ export class Businesses {
   protected readonly barangayOptions = this.lgu.barangays;
   /** ", <LGU>" after a barangay; nothing before an LGU is set up. */
   protected readonly lguNameSuffix = computed(() => (this.lgu.lguName() === '' ? '' : ', ' + this.lgu.lguName()));
+  /** "San Jose, Batangas": the city and province of every business here (ED-13); "this LGU" before one is set up. */
+  protected readonly lguPlace = computed(() => this.lgu.addressTail() || 'this LGU');
+  /** The same with the region: "San Jose, Batangas (Region IV-A)". */
+  protected readonly lguPlaceWithRegion = computed(() => {
+    const region = this.lgu.regionShort();
+    return region === '' ? this.lguPlace() : `${this.lguPlace()} (${region})`;
+  });
   /** "<province>, <region>", or a dash. */
   protected readonly provinceRegion = computed(() =>
     [this.lgu.provinceName(), this.lgu.regionShort()].filter((part) => part !== '').join(', ') || '—');
-  /** "Region V (Bicol Region)"; "Not set up" before an LGU is chosen. */
-  protected readonly regionLabel = computed(() => {
-    const short = this.lgu.regionShort();
-    const name = this.lgu.regionName();
-    if (short === '') return 'Not set up';
-    return short === name ? name : short + ' (' + name + ')';
-  });
 
   protected readonly activeFilterCount = computed(
     () => (this.categoryFilter() === 'All' ? 0 : 1) + (this.statusFilter() === 'All' ? 0 : 1)
@@ -487,7 +537,7 @@ export class Businesses {
         r.category.toLowerCase().includes(term) ||
         r.city.toLowerCase().includes(term) ||
         r.contactName.toLowerCase().includes(term) ||
-        r.contactName.toLowerCase().includes(term)
+        r.contactSortName.toLowerCase().includes(term)
       );
     });
   });
@@ -545,8 +595,9 @@ export class Businesses {
   });
 
   protected readonly editingBusiness = signal(false);
+  /** City and province are not here: always the LGU's own, from its settings (ED-13). */
   protected readonly editForm = signal<{
-    name: string; category: string; street: string; barangay: string; city: string; province: string;
+    name: string; category: string; street: string; barangay: string;
   } | null>(null);
   protected readonly savingEdit = signal(false);
   protected readonly editError = signal<string | null>(null);
@@ -555,8 +606,7 @@ export class Businesses {
     const detail = this.realDetail();
     if (!detail) return;
     this.editForm.set({
-      name: detail.name, category: detail.category, street: detail.street,
-      barangay: detail.barangay, city: detail.city, province: detail.province,
+      name: detail.name, category: detail.category, street: detail.street ?? '', barangay: detail.barangay,
     });
     this.editError.set(null);
     this.editingBusiness.set(true);
@@ -572,20 +622,30 @@ export class Businesses {
     const form = this.editForm();
     const row = this.selectedBusiness();
     if (!form || !row) return;
-    if (!form.name.trim() || !form.street.trim() || !form.barangay.trim() || !form.city.trim() || !form.province.trim()) {
+    // ED-08: what is checked is what is sent, trimmed with inner spaces
+    // collapsed (the raw form used to go out after a trimmed check).
+    const name = collapseSpaces(form.name);
+    const street = collapseSpaces(form.street);
+    if (!name || !street || !form.barangay.trim()) {
       this.editError.set('Please complete every required field.');
       return;
     }
     this.savingEdit.set(true);
-    const result = await this.businessesApi.update(row.id, form);
+    const result = await this.businessesApi.update(row.id, {
+      name, category: form.category, street, barangay: form.barangay,
+      // The LGU's own (ED-13): the server fixes both; an older one still requires them sent.
+      city: this.lgu.lguName(), province: this.lgu.provinceName(),
+    });
     this.savingEdit.set(false);
     if (result.kind !== 'done') {
+      // The form stays open with what was typed; the server's own sentence says what to change.
       this.editError.set(result.kind === 'refused' || result.kind === 'failed' ? result.message : 'This deployment cannot accept a business edit right now.');
       return;
     }
     this.editingBusiness.set(false);
     this.editForm.set(null);
     this.toast.success('Business details updated.');
+    this.showSaveNotices(result.warnings, false);
     await this.loadRealDetail(row.id);
     await this.loadRealBusinesses();
     // Keep the open detail row's own displayed fields (name/category/etc.)
@@ -753,7 +813,7 @@ export class Businesses {
     if (this.store.isSeedData()) {
       if (target === 'bulk') {
         const n = this.selectedIds().size;
-        return `This will hide ${n} selected business${n === 1 ? '' : 's'} from this view for the rest of your visit (it isn't a permanent delete in this prototype).`;
+        return `This will hide ${plural(n, 'selected business', 'selected businesses')} from this view for the rest of your visit (it isn't a permanent delete in this prototype).`;
       }
       if (target) {
         return `This will hide ${target.code} (${target.id}) from this view for the rest of your visit (it isn't a permanent delete in this prototype).`;
@@ -762,7 +822,7 @@ export class Businesses {
     }
     if (target === 'bulk') {
       const n = this.selectedIds().size;
-      return `This will mark ${n} selected business${n === 1 ? '' : 'es'} Inactive. It stays on record and can be reactivated any time — this is not a delete. Refused for any business with an application still in progress.`;
+      return `This will mark ${plural(n, 'selected business', 'selected businesses')} Inactive. It stays on record and can be reactivated any time — this is not a delete. Refused for any business with an application still in progress.`;
     }
     if (target) {
       return `This will mark ${target.code} Inactive. It stays on record and can be reactivated any time — this is not a delete. Refused if it has an application still in progress.`;
@@ -786,7 +846,7 @@ export class Businesses {
       this.toast.success(
         idsToRemove.size === 1
           ? 'Business hidden from this view.'
-          : `${idsToRemove.size} businesses hidden from this view.`,
+          : `${plural(idsToRemove.size, 'business', 'businesses')} hidden from this view.`,
       );
       return;
     }
@@ -818,7 +878,7 @@ export class Businesses {
         + 'it may have an application still in progress.',
       );
     } else {
-      this.toast.success(succeeded === 1 ? 'Business deactivated.' : `${succeeded} businesses deactivated.`);
+      this.toast.success(succeeded === 1 ? 'Business deactivated.' : `${plural(succeeded, 'business', 'businesses')} deactivated.`);
     }
   }
 
@@ -826,13 +886,15 @@ export class Businesses {
 
   private businessCsvRow(row: BusinessRow) {
     return {
-      'Registration No.': row.id,
+      'Registration no.': row.registrationNumber || EMPTY,
       Business: row.code,
       Category: row.category,
+      Street: row.street ?? EMPTY,
       Location: row.city,
-      Contact: row.contactName,
+      // Exports write the sorted name, "Dela Cruz, Juan S. Jr." (API 5).
+      Contact: row.contactSortName,
       Phone: row.contactPhone,
-      'Date Registered': row.dateCreated,
+      'Date registered': row.dateCreated,
       Status: row.status,
       Source: row.imported ? `Imported · before eBPCO${row.imported.registerRef ? ` (${row.imported.registerRef})` : ''}` : 'Registered in eBPCO',
     };
@@ -850,7 +912,7 @@ export class Businesses {
       'businesses',
       rows.map((row) => this.businessCsvRow(row)),
     );
-    this.toast.success(`Exported ${rows.length} row${rows.length === 1 ? '' : 's'}.`);
+    this.toast.success(`Exported ${plural(rows.length, 'row')}.`);
   }
 
   protected exportDetail(): void {
@@ -884,6 +946,7 @@ export class Businesses {
         text: a.completedAt
           ? `${a.permitType ?? 'Application'} reached ${a.lifecycleStatus}.`
           : `Filed a new ${a.permitType ?? 'permit'} application — currently ${a.lifecycleStatus}.`,
+        // "Nov 4, 2026 · 4:00 PM" and "5 min ago" / "Yesterday" / the date (EV-07, EV-27).
         dateLabel: formatDateTime(at),
         agoLabel: timeAgo(at),
         color: '#a78bfa',
@@ -925,9 +988,7 @@ export class Businesses {
         this.announcementText.set('');
         this.announcementSent.set(true);
         this.announcementRecipientCount.set(result.recipientCount);
-        this.toast.success(
-          `Announcement sent to ${result.recipientCount} business${result.recipientCount === 1 ? '' : 'es'}.`,
-        );
+        this.toast.success(`Announcement sent to ${plural(result.recipientCount, 'business', 'businesses')}.`);
         return;
       }
       const detail = result.kind === 'refused' || result.kind === 'failed'
@@ -957,26 +1018,23 @@ export class Businesses {
    */
   protected readonly growthPoints = computed<GrowthPoint[]>(() => {
     const rows = this.businessRows();
-    const now = new Date();
+    // Months in Manila time (EV-04): this month is the Manila month, and a
+    // registration date is the Manila day, whatever the browser's time zone.
+    const today = manilaToday();
+    const thisYear = Number(today.slice(0, 4));
+    const thisMonth = Number(today.slice(5, 7)) - 1;
     const months = Array.from({ length: 12 }, (_, i) => {
-      const d = new Date(now.getFullYear(), now.getMonth() - (11 - i), 1);
-      return { year: d.getFullYear(), month: d.getMonth(), label: d.toLocaleDateString('en-US', { month: 'short' }) };
+      const d = new Date(Date.UTC(thisYear, thisMonth - (11 - i), 1));
+      const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+      return { key, year: d.getUTCFullYear(), label: d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }) };
     });
-    // A locally-created row not yet backed by a real record carries
-    // 'Just now' rather than a parseable date (see createBusiness) — it
-    // belongs in the current month's count, not silently dropped from the
-    // chart entirely.
-    const registeredOn = (row: BusinessRow): Date => {
-      const parsed = new Date(row.dateCreated);
-      return Number.isNaN(parsed.getTime()) ? now : parsed;
-    };
-    return months.map(({ year, month, label }) => ({
+    // A row whose date cannot be read ('Just now' on a demo row) belongs in
+    // the current month's count, not silently dropped from the chart.
+    const monthOf = (row: BusinessRow): string => (manilaDayOf(row.dateCreated) ?? today).slice(0, 7);
+    return months.map(({ key, year, label }) => ({
       label,
       year,
-      value: rows.filter((r) => {
-        const d = registeredOn(r);
-        return d.getFullYear() === year && d.getMonth() === month;
-      }).length,
+      value: rows.filter((r) => monthOf(r) === key).length,
     }));
   });
 
@@ -1036,22 +1094,33 @@ export class Businesses {
     this.hoveredGrowthIndex.set(null);
   }
 
+  // The owner's name in four parts (ED-02): the one box split at the first
+  // space ("Juan Santos Dela Cruz" became first "Juan", last "Santos Dela
+  // Cruz"). Region, province and city selects are gone (ED-13): a business
+  // registered here is in the LGU this portal serves (its settings).
   protected readonly newBusiness = {
     businessName: '',
     type: '',
     street: '',
     registrationNumber: '',
     dateRegistered: manilaDay(),
-    contactName: '',
+    ownerFirstName: '',
+    ownerMiddleName: '',
+    ownerLastName: '',
+    /** '' = None. */
+    ownerSuffix: '',
     contactEmail: '',
     contactPhone: '',
-    region: this.lgu.regionShort(),
-    province: this.lgu.provinceName(),
-    cityMunicipality: this.lgu.lguName(),
     barangay: '',
   };
 
   protected readonly creatingBusiness = signal(false);
+  /**
+   * Shown under the registration number box: it is required (a blank one was
+   * sent as "PENDING", which the server refused with a confusing message), or
+   * the server said it is already on record or is not a registration number.
+   */
+  protected readonly registrationNumberError = signal<string | null>(null);
 
   selectSubTab(tab: SubTab): void {
     this.activeSubTab.set(tab);
@@ -1074,10 +1143,15 @@ export class Businesses {
     this.newBusiness.street = '';
     this.newBusiness.registrationNumber = '';
     this.newBusiness.dateRegistered = manilaDay();
-    this.newBusiness.contactName = '';
+    this.newBusiness.ownerFirstName = '';
+    this.newBusiness.ownerMiddleName = '';
+    this.newBusiness.ownerLastName = '';
+    this.newBusiness.ownerSuffix = '';
     this.newBusiness.contactEmail = '';
     this.newBusiness.contactPhone = '';
     this.newBusiness.barangay = '';
+    this.registrationNumberError.set(null);
+    this.saveNotices.set([]);
     this.view.set('create');
   }
 
@@ -1094,7 +1168,8 @@ export class Businesses {
    * against this business links back to it correctly.
    */
   protected async createBusiness(): Promise<void> {
-    const name = this.newBusiness.businessName.trim();
+    // ED-08: the name and street are sent trimmed with inner spaces collapsed, as the server saves them.
+    const name = collapseSpaces(this.newBusiness.businessName);
     if (!name) {
       this.toast.error('Enter a business name before creating this registration.');
       return;
@@ -1103,7 +1178,7 @@ export class Businesses {
       this.toast.error('Select a business category before creating this registration.');
       return;
     }
-    const street = this.newBusiness.street.trim();
+    const street = collapseSpaces(this.newBusiness.street);
     if (!street) {
       this.toast.error('Enter the business address before creating this registration.');
       return;
@@ -1112,13 +1187,31 @@ export class Businesses {
       this.toast.error('Select a barangay before creating this registration.');
       return;
     }
+    // ED-37: required. A blank number used to go out as "PENDING", stored as
+    // if it were one (or refused by the server with a message about digits).
+    // Sent as typed (API 16): the server trims it and compares numbers by key.
+    const registrationNumber = this.newBusiness.registrationNumber;
+    if (!registrationNumber.trim()) {
+      const message = 'Enter the DTI, SEC or CDA registration number from the certificate.';
+      this.registrationNumberError.set(message);
+      this.toast.error(message);
+      return;
+    }
     if (!this.newBusiness.dateRegistered) {
       this.toast.error('Enter the date this business was registered.');
       return;
     }
-    const contactName = this.newBusiness.contactName.trim();
-    if (!contactName) {
-      this.toast.error('Enter the owner\'s full name before creating this registration.');
+    // ED-02: the four name parts as typed, never a one-box name split here.
+    const firstName = collapseSpaces(this.newBusiness.ownerFirstName);
+    const middleName = collapseSpaces(this.newBusiness.ownerMiddleName);
+    const lastName = collapseSpaces(this.newBusiness.ownerLastName);
+    const suffix = this.newBusiness.ownerSuffix;
+    if (!firstName) {
+      this.toast.error("Enter the owner's first name before creating this registration.");
+      return;
+    }
+    if (!lastName) {
+      this.toast.error("Enter the owner's last name before creating this registration.");
       return;
     }
     const emailValidation = validateEmail(this.newBusiness.contactEmail);
@@ -1128,22 +1221,24 @@ export class Businesses {
     }
     // Optional — but a NON-empty value should be a real Philippine mobile
     // number, same rule and message the Applications intake wizard's
-    // conceptually identical field already enforces.
+    // conceptually identical field already enforces. Blank is sent as
+    // nothing, never a placeholder such as "Not provided" (ED-37).
     const phoneValidation = validateMobileNumber(this.newBusiness.contactPhone, false);
     if (!phoneValidation.valid) {
       this.toast.error(phoneValidation.error ?? 'Enter a valid contact number.');
       return;
     }
 
-    const [firstName, ...rest] = contactName.split(/\s+/);
-    const lastName = rest.length ? rest.join(' ') : '';
-
+    this.registrationNumberError.set(null);
     this.creatingBusiness.set(true);
     try {
       const result = await this.businessesApi.create({
         owner: {
           firstName,
+          // Left out when empty or None, so a server that does not know these yet is not refused for nothing.
+          ...(middleName ? { middleName } : {}),
           lastName,
+          ...(suffix ? { suffix } : {}),
           email: emailValidation.normalized,
           mobileNumber: phoneValidation.normalized || undefined,
         },
@@ -1154,7 +1249,7 @@ export class Businesses {
           barangay: this.newBusiness.barangay,
           city: this.lgu.lguName(),
           province: this.lgu.provinceName(),
-          registrationNumber: this.newBusiness.registrationNumber.trim() || 'PENDING',
+          registrationNumber,
           dateRegistered: this.newBusiness.dateRegistered,
         },
       });
@@ -1163,12 +1258,18 @@ export class Businesses {
         this.toast.success(
           result.ownerNextStep ? `"${name}" registered. ${result.ownerNextStep}` : `"${name}" registered.`,
         );
+        this.showSaveNotices(result.warnings, result.ownerNameUnsure);
         await this.loadRealBusinesses();
         this.view.set('list');
         this.page.set(1);
       } else if (result.kind === 'unavailable') {
         this.toast.error('Business registration is not available right now.');
       } else {
+        // The form stays open with everything typed. A number already on
+        // record (409) or not a registration number is said beside its box too.
+        if (result.kind === 'refused' && result.registrationNumberProblem) {
+          this.registrationNumberError.set(result.registrationNumberProblem);
+        }
         this.toast.error(result.message);
       }
     } finally {

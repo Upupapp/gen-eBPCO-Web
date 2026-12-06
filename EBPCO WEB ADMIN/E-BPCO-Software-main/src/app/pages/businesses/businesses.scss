@@ -17,6 +17,49 @@
   line-height: 1.5;
 }
 
+/* Notes from the last save (API 10 warnings, ED-02): amber, not an error; the save went through. */
+.save-notices {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: $radius-md;
+  background: $color-warning-bg-soft;
+  border: 1px solid $color-warning-bg;
+  color: $color-ink-600;
+  font-size: 0.85rem;
+  line-height: 1.5;
+
+  > app-icon {
+    color: $color-warning;
+    flex-shrink: 0;
+    margin-top: 0.15rem;
+  }
+
+  ul {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .link-btn {
+    margin-left: 0.35rem;
+    padding: 0;
+    border: none;
+    background: none;
+    color: #2563eb;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+}
+
 @keyframes section-in {
   from {
     opacity: 0;
@@ -524,6 +567,19 @@ h2 {
   color: #6b7280;
   margin: 0.9rem 0 0;
   line-height: 1.4;
+}
+
+/* Under the registration number box (ED-37, API 10). */
+.field-error-text {
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: $color-danger;
+  line-height: 1.4;
+}
+
+.text-input.has-error {
+  border-color: $color-danger;
 }
 
 .text-input,

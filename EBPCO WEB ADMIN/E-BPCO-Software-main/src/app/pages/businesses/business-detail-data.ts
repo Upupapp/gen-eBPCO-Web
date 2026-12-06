@@ -7,9 +7,22 @@
 
 import { PermitType, isValidPermitType } from '../../core/domain/permit.model';
 import { ApplicationRecord } from '../../core/domain/application.model';
-import { coarseStatus, isValidLifecycleStatus } from '../../core/domain/status.model';
+import { formatDate, timeAgo } from '../../core/format/date';
 
-export type PermitStatus = 'Approved' | 'Under Review' | 'Rejected';
+/**
+ * The lifecycle statuses at which a permit has been approved (and possibly
+ * generated, released or delivered since). Named one by one (EV-02, 6 Dec
+ * 2026): the table used to group statuses ("Released" read "Approved", a
+ * withdrawn application read "Rejected", a draft "Under Review"), and this
+ * count used the same grouping.
+ */
+const APPROVED_OR_LATER: ReadonlySet<string> = new Set([
+  'Approved', 'Permit Generated', 'Ready for Release', 'Out for Delivery', 'Released', 'Completed',
+]);
+
+function countApproved(permits: readonly LinkedPermit[]): number {
+  return permits.filter((p) => APPROVED_OR_LATER.has(p.status)).length;
+}
 
 export interface LinkedPermit {
   /** The application's own id (e.g. "E-BPCO-2026-000116") — always present. */
@@ -18,7 +31,13 @@ export interface LinkedPermit {
   permitNumber: string | null;
   /** `null` when the portal could not name the permit — see ApplicationRecord.permitType. */
   type: PermitType | null;
-  status: PermitStatus;
+  /**
+   * The application's real lifecycle status, the stored key ("Draft",
+   * "Released", "Cancelled"...), the same one the Applications screen shows.
+   * The chip's label and colour come from the status map (family `application`).
+   */
+  status: string;
+  /** "Nov 4, 2026", or "Not yet submitted". */
   dateSubmitted: string;
 }
 
@@ -69,20 +88,19 @@ export function buildBusinessDetail(
 
   // The real join — every application whose businessId matches this
   // business's own id, via ApplicationRecord.businessId (never matched by
-  // applicant name, never a random count). An application's coarse
-  // `status` ('Approved' | 'Under Review' | 'Rejected') is exactly
-  // PermitStatus's own vocabulary, so it maps straight across. The real
-  // permit number (when one has actually been generated) is kept
-  // separate from the application id — never presented as the same thing.
+  // applicant name, never a random count). Its real lifecycle status is
+  // shown, not the coarse grouping (EV-02). The real permit number (when one
+  // has actually been generated) is kept separate from the application id —
+  // never presented as the same thing.
   const permits: LinkedPermit[] = linkedApplications.map(({ application: a, permitNumber }) => ({
     applicationId: a.id,
     permitNumber,
     type: a.permitType,
-    status: a.status,
+    status: a.lifecycleStatus,
     dateSubmitted: a.dateSubmitted,
   }));
 
-  const approvedPermits = permits.filter((p) => p.status === 'Approved').length;
+  const approvedPermits = countApproved(permits);
 
   // Owner ruling, 29 Aug: no document data is held for a business, so none is
   // claimed. This used to be three named documents whose "Verified" /
@@ -102,7 +120,7 @@ export function buildBusinessDetail(
       actor: row.contactName,
       title: 'Account registered',
       detail: `${row.code} was registered on the platform.`,
-      timeAgo: row.dateCreated,
+      timeAgo: timeAgo(row.dateCreated),
     },
   ];
 
@@ -127,8 +145,8 @@ export function buildBusinessDetail(
  * The same detail shape, built from a REAL `GET /staff/businesses/:id`
  * response instead of the local seed store. Kept separate from
  * `buildBusinessDetail` rather than coerced through it — the real route's
- * `applications[]` carries `lifecycleStatus` (the full 20-value vocabulary)
- * and a `referenceNumber`, not a full `ApplicationRecord`, and has no
+ * `applications[]` carries `lifecycleStatus` (shown as it is: EV-02) and a
+ * `referenceNumber`, not a full `ApplicationRecord`, and has no
  * generated-permit-number column at all (the controller's own doc comment
  * says so), so `permitNumber` stays `null` here the same way it already
  * does on the seed path for an application with no local permit row —
@@ -148,11 +166,15 @@ export function buildRealBusinessDetail(
     applicationId: a.referenceNumber,
     permitNumber: null,
     type: isValidPermitType(a.permitType) ? a.permitType : null,
-    status: isValidLifecycleStatus(a.lifecycleStatus) ? coarseStatus(a.lifecycleStatus) : 'Under Review',
-    dateSubmitted: a.submittedAt ? new Date(a.submittedAt).toLocaleDateString() : 'Not yet submitted',
+    // The real status; one the map does not know reads as itself, grey.
+    status: a.lifecycleStatus,
+    // The Manila day, house format (EV-07): `toLocaleDateString()` with no
+    // locale printed 04/11/2026 in a UK-set browser, read as 4 November there
+    // and 11 April in the US.
+    dateSubmitted: formatDate(a.submittedAt, 'Not yet submitted'),
   }));
 
-  const approvedPermits = permits.filter((p) => p.status === 'Approved').length;
+  const approvedPermits = countApproved(permits);
 
   // Same ruling as the seed path: no document data is held for a business.
   const documents: BusinessDocument[] = [];
@@ -167,7 +189,7 @@ export function buildRealBusinessDetail(
       actor: row.contactName,
       title: 'Account registered',
       detail: `${row.code} was registered on the platform.`,
-      timeAgo: row.dateCreated,
+      timeAgo: timeAgo(row.dateCreated),
     },
   ];
 

@@ -1,10 +1,9 @@
 /**
- * The server's real `businesses.category` vocabulary (`businessShape` in
- * eBPCOBackend's `businesses.controller.ts`, migration 041) — NOT the
- * six-value list `BusinessCategory` in `business.model.ts` still carries for
- * local-demo/seed data (mirroring ebpco-mobile's own mock model, which has
- * never been wired to a real backend): that one has "Wholesale", which the
- * real route refuses with a 400, and lacks the three the route accepts.
+ * The server's real `businesses.category` vocabulary (BUSINESS_CATEGORIES in
+ * eBPCOBackend's `business-categories.ts`, migration 041): the ONE category
+ * list in this portal. The stale six-value demo list (with "Wholesale", which
+ * the API refuses with a 400) that `business.model.ts` and the Businesses page
+ * used to carry is gone (ED-18, 6 Dec 2026).
  *
  * Was two separate identical copies of this same 8-value array — one in
  * `businesses.ts` (`REAL_CATEGORY_OPTIONS`), one in

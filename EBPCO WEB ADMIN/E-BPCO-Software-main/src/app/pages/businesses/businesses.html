@@ -8,6 +8,23 @@
 
 
 <app-queue-load-notice />
+<!-- Notes from the last save (API 10 warnings, ED-02 name check): the save went through; kept until dismissed. -->
+@if (saveNotices().length > 0) {
+  <div class="save-notices" role="status">
+    <app-icon name="alert-triangle" [size]="16" />
+    <ul>
+      @for (notice of saveNotices(); track $index) {
+        <li>
+          {{ notice.text }}
+          @if (notice.businessId; as otherId) {
+            <button type="button" class="link-btn" (click)="openNoticeBusiness(otherId)">Open That Business</button>
+          }
+        </li>
+      }
+    </ul>
+    <button type="button" class="btn-outline" (click)="dismissSaveNotices()">Dismiss</button>
+  </div>
+}
 @if (view() === 'list') {
   <section class="kpi-grid">
     @for (stat of ringStats(); track stat.label) {
@@ -38,7 +55,7 @@
           <div class="filter-field">
             <label for="business-category-filter">Category</label>
             <select id="business-category-filter" [(ngModel)]="categoryFilter">
-              <option value="All">All Categories</option>
+              <option value="All">All categories</option>
               @for (opt of categoryOptions(); track opt) {
                 <option [value]="opt">{{ opt }}</option>
               }
@@ -47,7 +64,7 @@
           <div class="filter-field">
             <label for="business-status-filter">Status</label>
             <select id="business-status-filter" [(ngModel)]="statusFilter">
-              <option value="All">All Statuses</option>
+              <option value="All">All statuses</option>
               <option value="Active">Active</option>
               <option value="Inactive">Inactive</option>
             </select>
@@ -73,7 +90,7 @@
             (click)="importOpen.set(true)"
           >
             <app-icon name="imports" [size]="15" />
-            Import records
+            Import Records
           </button>
         }
         <button type="button" class="btn-primary" (click)="openCreate()">
@@ -163,7 +180,7 @@
               </td>
               <td class="date">{{ row.dateCreated | listDate }}</td>
               <td>
-                <span class="status-pill" [class]="row.status.toLowerCase()">{{ row.status }}</span>
+                <span class="status-pill" [class]="statusTone('business', row.status)">{{ statusLabel('business', row.status) }}</span>
               </td>
               <td (click)="$event.stopPropagation()">
                 <div class="actions-cell">
@@ -327,7 +344,7 @@
             <div class="card-head">
               <h2>Recent Activity</h2>
               <a class="view-all-link" href="javascript:void(0)" (click)="goToActivityLog()">
-                View all
+                View All
                 <app-icon name="chevron-right" [size]="14" />
               </a>
             </div>
@@ -359,12 +376,12 @@
             }
             @if (announcementSent()) {
               <p class="field-success">
-                Sent to {{ announcementRecipientCount() }} business{{ announcementRecipientCount() === 1 ? '' : 'es' }}.
+                Sent to {{ plural(announcementRecipientCount(), 'business', 'businesses') }}.
               </p>
             }
             <select aria-label="Announcement audience" class="filter-select full-width" [(ngModel)]="announcementAudience" (ngModelChange)="onAnnouncementChange()">
-              <option [ngValue]="'all'">All Businesses ({{ totalBusinessesCount() }})</option>
-              <option [ngValue]="'active'">Active Businesses Only</option>
+              <option [ngValue]="'all'">All businesses ({{ formatCount(totalBusinessesCount()) }})</option>
+              <option [ngValue]="'active'">Active businesses only</option>
             </select>
             <button type="button" class="btn-primary full-width" [disabled]="announcementSending()" (click)="broadcastNotice()">
               {{ announcementSending() ? 'Sending…' : 'Broadcast Notice' }}
@@ -377,13 +394,13 @@
 } @else if (view() === 'detail' && selectedBusiness(); as row) {
   <button type="button" class="btn-back" (click)="backToList()">
     <app-icon name="arrow-left" [size]="16" />
-    Back to list
+    Back to List
   </button>
   <!-- The record's H1 with its one status chip inline after it. -->
   <div class="detail-head">
     <div class="detail-title">
       <h1>{{ row.code }}</h1>
-      <span class="status-pill" [class]="row.status.toLowerCase()">{{ row.status }}</span>
+      <span class="status-pill" [class]="statusTone('business', row.status)">{{ statusLabel('business', row.status) }}</span>
       @if (row.imported; as imp) {
         <app-imported-badge [reference]="imp.registerRef" [importRef]="imp.importRef" />
       }
@@ -393,29 +410,29 @@
   @if (businessDetail(); as detail) {
     <div class="kpi-grid kpi-grid--compact">
       <app-kpi-card
-        label="Total Applications"
-        [value]="detail.metrics.totalApplications + ''"
+        label="Total applications"
+        [value]="formatCount(detail.metrics.totalApplications)"
         icon="logs"
         tone="info"
         density="compact"
       />
       <app-kpi-card
-        label="Approved Permits"
-        [value]="detail.metrics.approvedPermits + ''"
+        label="Approved permits"
+        [value]="formatCount(detail.metrics.approvedPermits)"
         icon="check-circle"
         tone="success"
         density="compact"
       />
       <app-kpi-card
-        label="Pending Payments"
+        label="Pending payments"
         [value]="detail.metrics.pendingPayments ?? '—'"
         icon="wallet"
         tone="warning"
         density="compact"
       />
       <app-kpi-card
-        label="Active Users"
-        [value]="detail.metrics.activeUsers + ''"
+        label="Active users"
+        [value]="formatCount(detail.metrics.activeUsers)"
         icon="users"
         tone="brand"
         density="compact"
@@ -559,26 +576,14 @@
                 <label for="edit-biz-street">House number / street<span class="required">*</span></label>
                 <input id="edit-biz-street" class="input" [(ngModel)]="form.street" />
               </div>
-              <div class="form-row">
-                <div class="field">
-                  <label for="edit-biz-barangay">Barangay<span class="required">*</span></label>
-                  <select id="edit-biz-barangay" class="input" [(ngModel)]="form.barangay">
-                    @for (b of barangayOptions(); track b) { <option [value]="b">{{ b }}</option> }
-                  </select>
-                </div>
-                <div class="field">
-                  <label for="edit-biz-city">City / municipality<span class="required">*</span></label>
-                  <select id="edit-biz-city" class="input" [(ngModel)]="form.city">
-                    <option [value]="lgu.lguName()">{{ lgu.lguName() || 'Not set up' }}</option>
-                  </select>
-                </div>
-              </div>
               <div class="field">
-                <label for="edit-biz-province">Province<span class="required">*</span></label>
-                <select id="edit-biz-province" class="input" [(ngModel)]="form.province">
-                  <option [value]="lgu.provinceName()">{{ lgu.provinceName() || 'None' }}</option>
+                <label for="edit-biz-barangay">Barangay<span class="required">*</span></label>
+                <select id="edit-biz-barangay" class="input" [(ngModel)]="form.barangay">
+                  @for (b of barangayOptions(); track b) { <option [value]="b">{{ b }}</option> }
                 </select>
               </div>
+              <!-- ED-13: no city/province selects; the server fixes both. -->
+              <p class="field-hint">City and province are always {{ lguPlace() }}.</p>
 
               @if (editError(); as err) { <div class="field error">{{ err }}</div> }
 
@@ -591,10 +596,11 @@
             </div>
           } @else {
             <h3>Registration</h3>
+            <!-- The internal id is not shown: the registration number is the business's own number. -->
             <dl class="info-grid">
               <div>
-                <dt>Business ID</dt>
-                <dd>{{ row.id }}</dd>
+                <dt>Registration no.</dt>
+                <dd>{{ row.registrationNumber || '—' }}</dd>
               </div>
               <div>
                 <dt>Business name</dt>
@@ -606,7 +612,11 @@
               </div>
               <div>
                 <dt>Registered</dt>
-                <dd>{{ row.dateCreated }}</dd>
+                <dd>{{ row.dateCreated | listDate }}</dd>
+              </div>
+              <div>
+                <dt>House number / street</dt>
+                <dd>{{ row.street || '—' }}</dd>
               </div>
               <div>
                 <dt>Barangay</dt>
@@ -615,8 +625,6 @@
               <div>
                 <dt>Province</dt>
                 <dd>{{ provinceRegion() }}</dd>
-              </div>
-              <div>
               </div>
               <div>
                 <dt>Account status</dt>
@@ -651,7 +659,7 @@
                 @if (canKeepRecords()) {
                   <button type="button" class="btn-outline" (click)="linkHolderId.set(imp.holderId)">
                     <app-icon name="user-check" [size]="14" />
-                    {{ imp.linked ? 'See matches' : 'Link to an account' }}
+                    {{ imp.linked ? 'See Matches' : 'Link to an Account' }}
                   </button>
                 }
               </div>
@@ -671,8 +679,8 @@
               <table class="detail-table">
                 <thead>
                   <tr>
-                    <th>Application No.</th>
-                    <th>Permit No.</th>
+                    <th>Application no.</th>
+                    <th>Permit no.</th>
                     <th>Type</th>
                     <th>Submitted</th>
                     <th>Status</th>
@@ -692,11 +700,10 @@
                       <td>{{ p.type }}</td>
                       <td class="muted">{{ p.dateSubmitted | listDate }}</td>
                       <td>
-                        <span
-                          class="status-pill"
-                          [class]="p.status.toLowerCase().replace(' ', '-')"
-                          >{{ p.status }}</span
-                        >
+                        <!-- EV-02: the real lifecycle status, label and colour from the status map. -->
+                        <span class="status-pill" [class]="statusTone('application', p.status)">{{
+                          statusLabel('application', p.status)
+                        }}</span>
                       </td>
                     </tr>
                   } @empty {
@@ -732,11 +739,9 @@
                       <td>{{ d.name }}</td>
                       <td class="muted">{{ d.uploadedDate | listDate }}</td>
                       <td>
-                        <span
-                          class="status-pill"
-                          [class]="d.status.toLowerCase().replace(' ', '-')"
-                          >{{ d.status }}</span
-                        >
+                        <span class="status-pill" [class]="statusTone('document', d.status)">{{
+                          statusLabel('document', d.status)
+                        }}</span>
                       </td>
                     </tr>
                   }
@@ -770,8 +775,9 @@
                       <td>{{ u.name }}</td>
                       <td class="muted">{{ u.role }}</td>
                       <td>
-                        <span class="status-pill" [class]="u.status.toLowerCase()">{{
-                          u.status
+                        <!-- Active / Inactive read as a business's do. -->
+                        <span class="status-pill" [class]="statusTone('business', u.status)">{{
+                          statusLabel('business', u.status)
                         }}</span>
                       </td>
                     </tr>
@@ -808,12 +814,12 @@
 } @else {
   <button type="button" class="btn-back" (click)="backToList()">
     <app-icon name="arrow-left" [size]="16" />
-    Back to list
+    Back to List
   </button>
   <div class="create-header">
     <div>
       <h1>Create Business</h1>
-      <p>Register a new Business (citizen) in the System</p>
+      <p>Register a business and its owner at the counter.</p>
     </div>
     <div class="header-actions">
       <button type="button" class="btn-primary" [disabled]="creatingBusiness()" (click)="createBusiness()">
@@ -831,13 +837,13 @@
         <input id="business-name"
           class="text-input"
           type="text"
-          placeholder="Enter Business Name"
+          placeholder="Enter the business name"
           [(ngModel)]="newBusiness.businessName"
         />
 
         <label for="business-category" class="field-label">Business category</label>
         <select id="business-category" class="select-input" [(ngModel)]="newBusiness.type">
-          <option value="">Select Business Category</option>
+          <option value="">Select a business category</option>
           @for (c of REAL_CATEGORY_OPTIONS; track c) { <option [value]="c">{{ c }}</option> }
         </select>
 
@@ -850,12 +856,20 @@
         />
 
         <label for="business-reg-number" class="field-label">Registration number</label>
+        <!-- ED-37: required, never sent as "PENDING"; the server's refusal (already on record, API 10) shows here. -->
         <input id="business-reg-number"
           class="text-input"
           type="text"
-          placeholder="DTI/SEC registration number, if any"
+          placeholder="DTI, SEC or CDA registration number"
+          [class.has-error]="registrationNumberError() !== null"
+          [attr.aria-invalid]="registrationNumberError() !== null"
+          [attr.aria-describedby]="registrationNumberError() !== null ? 'business-reg-number-error' : null"
           [(ngModel)]="newBusiness.registrationNumber"
+          (ngModelChange)="registrationNumberError.set(null)"
         />
+        @if (registrationNumberError(); as problem) {
+          <p id="business-reg-number-error" class="field-error-text" role="alert">{{ problem }}</p>
+        }
 
         <label for="business-date-registered" class="field-label">Date registered</label>
         <input id="business-date-registered"
@@ -867,14 +881,39 @@
 
       <div class="card">
         <h2>Business Owner</h2>
-        <label for="full-name" class="field-label">Full name</label>
-        <input id="full-name"
+        <!-- ED-02: the name in its four parts; nothing splits a one-box name on this side. -->
+        <label for="owner-first-name" class="field-label">First name</label>
+        <input id="owner-first-name"
           class="text-input"
           type="text"
-          placeholder="Enter Full Name"
-          [(ngModel)]="newBusiness.contactName"
+          autocomplete="off"
+          [(ngModel)]="newBusiness.ownerFirstName"
           appCapitalizeName
         />
+
+        <label for="owner-middle-name" class="field-label">Middle name (optional)</label>
+        <input id="owner-middle-name"
+          class="text-input"
+          type="text"
+          autocomplete="off"
+          [(ngModel)]="newBusiness.ownerMiddleName"
+          appCapitalizeName
+        />
+
+        <label for="owner-last-name" class="field-label">Last name</label>
+        <input id="owner-last-name"
+          class="text-input"
+          type="text"
+          autocomplete="off"
+          [(ngModel)]="newBusiness.ownerLastName"
+          appCapitalizeName
+        />
+
+        <label for="owner-suffix" class="field-label">Suffix</label>
+        <select id="owner-suffix" class="select-input" [(ngModel)]="newBusiness.ownerSuffix">
+          <option value="">None</option>
+          @for (suffix of nameSuffixes; track suffix) { <option [value]="suffix">{{ suffix }}</option> }
+        </select>
 
         <label for="contact-email" class="field-label">Email address</label>
         <input id="contact-email"
@@ -888,7 +927,7 @@
         <input id="contact-number"
           class="text-input"
           type="text"
-          placeholder="Enter Contact Number"
+          placeholder="0917 123 4567"
           [(ngModel)]="newBusiness.contactPhone"
         />
 
@@ -902,26 +941,13 @@
     <div class="create-col">
       <div class="card">
         <h2>Address Information</h2>
-        <label for="region" class="field-label">Region</label>
-        <select id="region" class="select-input" [(ngModel)]="newBusiness.region">
-          <option [value]="lgu.regionShort()">{{ regionLabel() }}</option>
-        </select>
-
-        <label for="province" class="field-label">Province</label>
-        <select id="province" class="select-input" [(ngModel)]="newBusiness.province">
-          <option [value]="lgu.provinceName()">{{ lgu.provinceName() || 'None' }}</option>
-        </select>
-
-        <label for="city-municipality" class="field-label">City/Municipality</label>
-        <select id="city-municipality" class="select-input" [(ngModel)]="newBusiness.cityMunicipality">
-          <option [value]="lgu.lguName()">{{ lgu.lguName() || 'Not set up' }}</option>
-        </select>
-
         <label for="barangay" class="field-label">Barangay</label>
         <select id="barangay" class="select-input" [(ngModel)]="newBusiness.barangay">
-          <option value="">Select Barangay</option>
+          <option value="">Select a barangay</option>
           @for (b of barangayOptions(); track b) { <option [value]="b">{{ b }}</option> }
         </select>
+        <!-- ED-13: the region/province/city selects held one fixed choice each and were never sent. -->
+        <p class="field-hint">Every business registered here is in {{ lguPlaceWithRegion() }}.</p>
       </div>
     </div>
   </div>

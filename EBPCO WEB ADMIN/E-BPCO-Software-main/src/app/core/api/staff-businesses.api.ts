@@ -23,7 +23,13 @@ export interface StaffBusinessOwner {
    * account until an officer links them to one.
    */
   accountId: string | null;
+  /** The display name, "Juan S. Dela Cruz Jr.": what the screen shows. */
   name: string;
+  /**
+   * "Dela Cruz, Juan S. Jr." (API 5, 6 Dec 2026): what an export writes and a
+   * list sorted by owner sorts on. Absent from an older server: use `name`.
+   */
+  nameSort?: string | null;
   /** Null for a record holder (no account), as `accountId`. */
   email: string | null;
   mobileNumber: string | null;
@@ -37,7 +43,8 @@ export interface StaffBusinessRow {
   id: string;
   name: string;
   category: string;
-  street: string;
+  /** Null when the record has no street (ED-13: an imported register row, once the placeholder is gone); shown as "—". */
+  street: string | null;
   barangay: string;
   city: string;
   province: string;
@@ -82,11 +89,32 @@ export type StaffBusinessDetailResult =
   | { readonly kind: 'unavailable' }
   | { readonly kind: 'failed'; readonly message: string };
 
+/**
+ * A note the server sends with a successful save (API 10): today only
+ * `same-name`, "this owner already has a business named …". It never blocks
+ * the save: two branches may share a name, so the officer is told and decides.
+ */
+export interface BusinessSaveWarning {
+  readonly code: string;
+  readonly message: string;
+  /** The other business, when the server names it. */
+  readonly businessId?: string | null;
+}
+
 /** `POST /staff/businesses` — registering a business at the counter, for an owner who may not yet have an account. */
 export interface CreateBusinessInput {
+  /**
+   * The owner's name in its four parts (ED-02): the officer types them, and
+   * nothing here splits a one-box name. `middleName` and `suffix` are left out
+   * when empty, so a server that does not know them yet is not refused for
+   * nothing.
+   */
   owner: {
     firstName: string;
+    middleName?: string;
     lastName: string;
+    /** Jr., Sr., II, III, IV or V; absent for None. */
+    suffix?: string;
     email: string;
     mobileNumber?: string;
   };
@@ -104,12 +132,34 @@ export interface CreateBusinessInput {
 }
 
 export type CreateBusinessResult =
-  | { readonly kind: 'done'; readonly businessId: string; readonly applicantId: string; readonly ownerNextStep: string | null }
-  | { readonly kind: 'refused'; readonly message: string }
+  | {
+    readonly kind: 'done';
+    readonly businessId: string;
+    readonly applicantId: string;
+    readonly ownerNextStep: string | null;
+    /** True when the server had to guess how the owner's name splits (ED-02): ask the officer to check the parts. False from an older server. */
+    readonly ownerNameUnsure: boolean;
+    /** Shown after the save, never blocking it. Empty from an older server. */
+    readonly warnings: readonly BusinessSaveWarning[];
+  }
+  | {
+    readonly kind: 'refused';
+    readonly message: string;
+    /**
+     * What to say beside the registration number box: the number is already
+     * on record (409, API 10) or is not a registration number (the field's own
+     * validation message). Null when the refusal is about something else.
+     */
+    readonly registrationNumberProblem: string | null;
+  }
   | { readonly kind: 'unavailable' }
   | { readonly kind: 'failed'; readonly message: string };
 
-/** `PATCH /staff/businesses/:id` — the owner-editable fields only; never the registration number/date or status. */
+/**
+ * `PATCH /staff/businesses/:id` — the owner-editable fields only; never the
+ * registration number/date or status. `city`/`province` are always the LGU's own
+ * (its settings): the new server ignores them, an older one still requires them.
+ */
 export interface UpdateBusinessInput {
   name: string;
   category: string;
@@ -120,7 +170,7 @@ export interface UpdateBusinessInput {
 }
 
 export type UpdateBusinessResult =
-  | { readonly kind: 'done'; readonly row: StaffBusinessRow }
+  | { readonly kind: 'done'; readonly row: StaffBusinessRow; readonly warnings: readonly BusinessSaveWarning[] }
   | { readonly kind: 'refused'; readonly message: string }
   | { readonly kind: 'unavailable' }
   | { readonly kind: 'failed'; readonly message: string };
@@ -137,6 +187,31 @@ export type BroadcastAnnouncementResult =
   | { readonly kind: 'refused'; readonly message: string }
   | { readonly kind: 'unavailable' }
   | { readonly kind: 'failed'; readonly message: string };
+
+/**
+ * The sentences of a refusal: a 400's per-field messages where the server
+ * sent them (its `detail` is empty then, and "The request did not validate"
+ * tells an officer nothing), else its `detail`.
+ */
+function sentencesOf(error: ApiError): string {
+  const fields = error.problem.fieldErrors ?? [];
+  return fields.length > 0 ? fields.map((f) => f.message).join(' ') : error.message;
+}
+
+/** The message for the registration number box, from a 409 (already on record) or that field's own validation error. */
+function registrationNumberProblemOf(error: ApiError, taken: boolean): string | null {
+  if (taken) return error.message;
+  const field = (error.problem.fieldErrors ?? []).find((f) => f.pointer === '/business/registrationNumber');
+  return field?.message ?? null;
+}
+
+/** The server's `warnings`, read defensively: an older server sends none. */
+function warningsOf(body: unknown): BusinessSaveWarning[] {
+  const raw = (body as { warnings?: unknown } | null)?.warnings;
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((w): w is BusinessSaveWarning =>
+    typeof w === 'object' && w !== null && typeof (w as BusinessSaveWarning).message === 'string');
+}
 
 @Injectable({ providedIn: 'root' })
 export class StaffBusinessesApi {
@@ -185,16 +260,32 @@ export class StaffBusinessesApi {
         businessId: string;
         applicantId: string;
         ownerNextStep: string | null;
+        ownerNameUnsure?: boolean;
+        warnings?: unknown;
       }>('/staff/businesses', input, crypto.randomUUID());
-      return { kind: 'done', ...result };
+      return {
+        kind: 'done',
+        businessId: result.businessId,
+        applicantId: result.applicantId,
+        ownerNextStep: result.ownerNextStep ?? null,
+        ownerNameUnsure: result.ownerNameUnsure === true,
+        warnings: warningsOf(result),
+      };
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.status === 404 || error.status === 501) return { kind: 'unavailable' };
-        // 409 = the Idempotency-Key collided with a different request; 422 =
-        // the server's own registration service refused it (e.g. the owner's
-        // email belongs to an LGU staff account).
-        if (error.status === 409 || error.status === 422) {
-          return { kind: 'refused', message: error.message };
+        // 409 = the registration number is already on record (API 10), or,
+        // rarely, the Idempotency-Key collided with a different request (its
+        // title says "key"; every create here sends a fresh key). 422 = the
+        // registration service refused it (e.g. the owner's email belongs to
+        // an LGU staff account). 400 = a field did not validate.
+        if (error.status === 400 || error.status === 409 || error.status === 422) {
+          const taken = error.status === 409 && !/\bkey\b/i.test(error.problem.title);
+          return {
+            kind: 'refused',
+            message: sentencesOf(error),
+            registrationNumberProblem: registrationNumberProblemOf(error, taken),
+          };
         }
         return { kind: 'failed', message: error.message };
       }
@@ -205,14 +296,17 @@ export class StaffBusinessesApi {
   /** `PATCH /staff/businesses/:id` — corrects a business's own details on the LGU's behalf, any business (not gated to one the caller owns). */
   async update(businessId: string, input: UpdateBusinessInput): Promise<UpdateBusinessResult> {
     try {
-      const row = await this.api.patch<StaffBusinessRow>(
+      const row = await this.api.patch<StaffBusinessRow & { warnings?: unknown }>(
         `/staff/businesses/${encodeURIComponent(businessId)}`, input,
       );
-      return { kind: 'done', row };
+      return { kind: 'done', row, warnings: warningsOf(row) };
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.status === 404 || error.status === 501) return { kind: 'unavailable' };
-        if (error.status === 422) return { kind: 'refused', message: error.message };
+        // 409 = a registration number already on record (API 10); 400 = a field did not validate.
+        if (error.status === 400 || error.status === 409 || error.status === 422) {
+          return { kind: 'refused', message: sentencesOf(error) };
+        }
         return { kind: 'failed', message: error.message };
       }
       throw error;
