@@ -1185,7 +1185,8 @@ describe('ApplicationIntake — another LGU', () => {
     component.next();
     expect(component.currentStep()).toBe('review');
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain(`Barangay ${NAGA_TEST_BARANGAYS[0]}, City of Naga, Camarines Sur`);
+    // The Review step writes it as a list does, "Brgy. X" (EV-19); the filed location keeps "Barangay X".
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(`Brgy. ${NAGA_TEST_BARANGAYS[0]}, City of Naga, Camarines Sur`);
 
     await component.submit();
     expect(calls.length).toBe(1);
