@@ -62,7 +62,9 @@ const PORT = 4398;
 // every run. A route that appears in neither fails the gate rather than
 // quietly not being scanned.
 // '/' is not listed: it redirects to /login (app.routes.ts), which is.
-const ROUTES = ['/welcome', '/login', '/register', '/reset-password'];
+// '/platform' is the provider's console (17d61cb): no LGU session, its own
+// sign-in, so it renders here like the others.
+const ROUTES = ['/welcome', '/login', '/register', '/reset-password', '/platform'];
 
 // Reachable only with a server-validated session. authGuard no longer mints one
 // (it used to, which made every guarded route reachable by typing its URL), and
@@ -78,6 +80,7 @@ const SESSION_REQUIRED = {
   '/permit-release': 'authGuard',
   '/businesses': 'authGuard',
   '/citizens': 'authGuard',
+  '/businesses/:id': 'authGuard + needs a record to exist',
   '/citizens/:id': 'authGuard + needs a record to exist',
   '/archive': 'authGuard',
   '/access-requests': 'authGuard',
