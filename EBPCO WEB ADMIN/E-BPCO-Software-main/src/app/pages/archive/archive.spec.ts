@@ -69,7 +69,9 @@ describe('Archive', () => {
     expect(titles).toEqual(['E-BPCO-2026-000101', 'Ben Reyes', 'Santos Store', 'Fence plan', 'Kim Shen Erased']);
     expect(page.textContent).toContain('Joel Dimaano');
     expect(page.textContent).toContain('Duplicate filing');
-    expect(page.textContent).toContain('Not recorded');
+    // A missing reason is the screen's one empty value, "—" (EV-17).
+    expect(page.querySelector('.reason-cell .muted')?.textContent?.trim()).toBe('—');
+    expect(page.textContent).not.toContain('Not recorded');
   });
 
   it('filters by kind, with a count on every tab', async () => {

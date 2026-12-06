@@ -1,6 +1,7 @@
 import {
-  accountVerificationLabel, accountVerificationPillClass, activityLabel, formatTimestamp, isAccountVerificationStatus,
-  profileAddressLine, registeredAsLabel, returnReasonProblem, statusPillClass, verificationNoteProblem, verifiedLabel,
+  ACCOUNT_VERIFICATION_FILTERS, accountStatusTone, accountVerificationLabel, accountVerificationTone, activityLabel,
+  isAccountVerificationStatus, profileAddressLine, registeredAsLabel, returnReasonProblem, statusLabel,
+  verificationNoteProblem, verifiedLabel,
 } from './citizen-detail-data';
 import { SAMPLE_TEST_SETTINGS, installSampleLgu, resetLgu } from '../../core/lgu/lgu-settings.testing';
 
@@ -12,11 +13,14 @@ beforeEach(() => installSampleLgu());
 afterEach(() => resetLgu());
 
 
-describe('statusPillClass', () => {
-  it('maps the API\'s "active"/"disabled" onto the house tone map: Active green, Disabled red, Erased neutral', () => {
-    expect(statusPillClass('active')).toBe('active');
-    expect(statusPillClass('disabled')).toBe('disabled');
-    expect(statusPillClass('disabled', true)).toBe('neutral');
+describe('account status chip', () => {
+  it('takes its words and colour from the status map\'s citizenAccount family; an erased account is grey', () => {
+    expect(accountStatusTone('active')).toBe('tone-green');
+    expect(accountStatusTone('disabled')).toBe('tone-grey');
+    expect(accountStatusTone('disabled', true)).toBe('tone-grey');
+    expect(statusLabel({ status: 'active', erasedAt: null })).toBe('Active');
+    expect(statusLabel({ status: 'disabled', erasedAt: null })).toBe('Disabled');
+    expect(statusLabel({ status: 'disabled', erasedAt: '2026-10-01T00:00:00.000Z' })).toBe('Erased');
   });
 });
 
@@ -25,23 +29,11 @@ describe('activityLabel', () => {
     expect(activityLabel({ action: 'citizen.disabled' })).toBe('Account disabled');
     expect(activityLabel({ action: 'account.erased' })).toBe('Account erased');
     expect(activityLabel({ action: 'citizen.verified' })).toBe('Account verified');
-    expect(activityLabel({ action: 'citizen.verification-rejected' })).toBe('ID returned to the citizen');
+    expect(activityLabel({ action: 'citizen.verification-rejected' })).toBe('ID not accepted');
   });
 
   it('falls back to the raw action name for one this map has not caught up with', () => {
     expect(activityLabel({ action: 'some.future.action' })).toBe('some.future.action');
-  });
-});
-
-describe('formatTimestamp', () => {
-  it('formats a real ISO timestamp', () => {
-    const formatted = formatTimestamp('2026-09-20T04:12:00.000Z');
-    expect(formatted).toContain('2026');
-    expect(formatted).toMatch(/Sep/);
-  });
-
-  it('returns the raw string rather than "Invalid Date" for something unparsable', () => {
-    expect(formatTimestamp('not-a-date')).toBe('not-a-date');
   });
 });
 
@@ -53,20 +45,25 @@ describe('verifiedLabel', () => {
 });
 
 describe('account verification (migration 067)', () => {
-  it('names each status in the words the list chip uses, and a dash for a server that sends none', () => {
+  it('names each status from the status map (EV-09: "ID not accepted"), and a dash for a server that sends none', () => {
     expect(accountVerificationLabel('verified')).toBe('Verified');
-    expect(accountVerificationLabel('pending')).toBe('Waiting');
-    expect(accountVerificationLabel('rejected')).toBe('ID returned');
-    expect(accountVerificationLabel('unsubmitted')).toBe('No ID yet');
+    expect(accountVerificationLabel('pending')).toBe('Pending');
+    expect(accountVerificationLabel('rejected')).toBe('ID not accepted');
+    expect(accountVerificationLabel('unsubmitted')).toBe('Not Submitted');
     expect(accountVerificationLabel(undefined)).toBe('—');
   });
 
-  it('colours the chip green, amber, red or grey — never green for an unknown status', () => {
-    expect(accountVerificationPillClass('verified')).toBe('verified');
-    expect(accountVerificationPillClass('pending')).toBe('pending');
-    expect(accountVerificationPillClass('rejected')).toBe('rejected');
-    expect(accountVerificationPillClass('unsubmitted')).toBe('neutral');
-    expect(accountVerificationPillClass(null)).toBe('neutral');
+  it('the filter offers the four statuses in the same words as the chips', () => {
+    expect(ACCOUNT_VERIFICATION_FILTERS.map((status) => accountVerificationLabel(status)))
+      .toEqual(['Pending', 'Verified', 'ID not accepted', 'Not Submitted']);
+  });
+
+  it('colours the chip from the status map — never green for an unknown status', () => {
+    expect(accountVerificationTone('verified')).toBe('tone-green');
+    expect(accountVerificationTone('pending')).toBe('tone-blue');
+    expect(accountVerificationTone('rejected')).toBe('tone-red');
+    expect(accountVerificationTone('unsubmitted')).toBe('tone-grey');
+    expect(accountVerificationTone(null)).toBe('tone-grey');
   });
 
   it('accepts only the four statuses from a ?verification= link', () => {
@@ -99,9 +96,9 @@ describe('account verification (migration 067)', () => {
 
   it('puts the profile address on one line to compare with the ID, skipping what is missing', () => {
     expect(profileAddressLine({ street: 'Purok 3', barangay: 'Sabang', city: TEST_CITY, province: TEST_PROVINCE }))
-      .toBe(`Purok 3, Barangay Sabang, ${TEST_TAIL}`);
+      .toBe(`Purok 3, Brgy. Sabang, ${TEST_TAIL}`);
     expect(profileAddressLine({ street: null, barangay: 'Sabang', city: null, province: null }))
-      .toBe('Barangay Sabang');
+      .toBe('Brgy. Sabang');
     expect(profileAddressLine({ street: null, barangay: null, city: null, province: null })).toBe('—');
   });
 });

@@ -1,3 +1,5 @@
+import { displayNameOf } from '../format/person-name';
+
 // How a contact detail's current verification status was (or will be)
 // established. 'Manual Administrator Confirmation' and 'Verified-Document
 // Matching' are the two methods this frontend-only mock can actually
@@ -47,6 +49,10 @@ export interface Applicant {
   id: string;
   firstName: string;
   lastName: string;
+  /** Standards round (6 Dec 2026): the other two name parts, when the record has them. */
+  middleName?: string | null;
+  /** Jr., Sr., II, III, IV, V; its own part, never inside the last name. */
+  suffix?: string | null;
   email: string;
   mobileNumber: string;
   landlineNumber: string | null;
@@ -57,6 +63,7 @@ export interface Applicant {
   mobileVerification: ContactVerification;
 }
 
+/** "Juan S. Dela Cruz Jr.": the one display shape of a person's name (core/format/person-name.ts). */
 export function applicantFullName(applicant: Applicant): string {
-  return `${applicant.firstName} ${applicant.lastName}`;
+  return displayNameOf(applicant);
 }

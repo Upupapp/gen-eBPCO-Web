@@ -89,6 +89,8 @@ describe('TeamsBoard', () => {
     const root = await render('all');
 
     expect(texts(root, '.team-item-name')).toEqual(['Zoning', 'Fire Safety', 'Audit']);
+    // Counted with the one plural helper (EV-22): never "1 officers".
+    expect(texts(root, '.team-list-head span')).toEqual(['3 teams', '2 officers']);
     expect(root.querySelector('.panel-title h3')?.textContent).toContain('Zoning');
     expect(root.querySelectorAll('.role-toggle').length).toBe(2);
     expect(root.querySelector('select.assign-select')).not.toBeNull();

@@ -15,6 +15,7 @@ import { managesStaff } from '../../core/session/permissions';
 import { OFFICER_POSITIONS } from '../../core/session/position';
 import { SessionService } from '../../core/session/session.service';
 import { onTick } from '../../core/session/live-refresh';
+import { plural, pluralWord } from '../../core/format/plural';
 
 const TEAM_ICONS: Record<string, string> = {
   receiving: 'mail',
@@ -59,6 +60,9 @@ export class TeamsBoard {
   private readonly router = inject(Router);
   private readonly capabilities = inject(Capabilities);
   protected readonly session = inject(SessionService);
+  /** "1 officer" / "3 officers" (EV-22): never "1 officers". */
+  protected readonly plural = plural;
+  protected readonly pluralWord = pluralWord;
 
   protected readonly teams = signal<readonly TeamOverview[]>([]);
   protected readonly state = signal<'loading' | 'ready' | 'failed'>('loading');

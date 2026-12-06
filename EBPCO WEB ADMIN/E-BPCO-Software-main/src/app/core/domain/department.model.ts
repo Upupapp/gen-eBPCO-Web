@@ -1,6 +1,7 @@
 import { EvaluationStage } from './status.model';
 import { OfficeKey } from '../lgu/lgu-settings.model';
 import { lguSettingsNow } from '../lgu/lgu-state';
+import { formatLandline } from '../format/phone';
 
 // The office directory every surface that shows "which department owns this"
 // (Application Details, Document Checklist, Evaluation view, Workflow view,
@@ -147,7 +148,8 @@ export function departments(): Department[] {
     name: offices[office].name,
     shortName: offices[office].shortName,
     contactEmail: offices[office].email,
-    contactPhone: offices[office].phone,
+    // One landline shape, "(043) 123 4567" (ED-10), whatever was typed in Settings.
+    contactPhone: formatLandline(offices[office].phone, ''),
     officeHours: offices[office].hours,
   }));
 }

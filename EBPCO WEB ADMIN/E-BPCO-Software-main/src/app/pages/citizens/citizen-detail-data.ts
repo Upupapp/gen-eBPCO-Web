@@ -6,18 +6,23 @@
 // file DOES do is the formatting/mapping `citizens.html` would otherwise
 // have to inline: which CSS modifier class a status pill wears, and how a
 // raw audit action name reads to an officer.
+//
+// Standards round (6 Dec 2026): every chip's words and colour come from the
+// one status map the server serves (GET /public/status-map), so this screen,
+// the Citizen Portal and the app say the same thing for the same status.
 
 import { AccountVerificationStatus, CitizenAuditEntry, RegisteredAs } from '../../core/api/staff-citizens.api';
+import { addressLine } from '../../core/format/address';
+import { statusLabel as mapLabel, statusTone, toneOf } from '../../core/status/status-map';
 
 /**
- * The `.status-pill` tone for the account, by the house status → tone map
- * (shared/styles/_mixins.scss): Active green, Disabled red — the same red as a
- * disabled staff account — and an erased account neutral, because nothing is
+ * The `.status-pill` tone for the account, from the status map's
+ * `citizenAccount` family; an erased account is grey, because nothing is
  * wrong with it and nothing can be done to it.
  */
-export function statusPillClass(status: 'active' | 'disabled', erased = false): 'active' | 'disabled' | 'neutral' {
-  if (erased) return 'neutral';
-  return status === 'active' ? 'active' : 'disabled';
+export function accountStatusTone(status: 'active' | 'disabled', erased = false): string {
+  if (erased) return toneOf('grey');
+  return statusTone('citizenAccount', status);
 }
 
 /**
@@ -31,7 +36,7 @@ export function statusPillClass(status: 'active' | 'disabled', erased = false): 
  */
 export function statusLabel(row: { status: 'active' | 'disabled'; erasedAt: string | null }): string {
   if (row.erasedAt !== null) return 'Erased';
-  return row.status === 'active' ? 'Active' : 'Disabled';
+  return mapLabel('citizenAccount', row.status);
 }
 
 const ACTIVITY_LABELS: Readonly<Record<string, string>> = {
@@ -47,7 +52,8 @@ const ACTIVITY_LABELS: Readonly<Record<string, string>> = {
   // Account verification (migration 067).
   'account.verification-submitted': 'Sent an ID for account verification',
   'citizen.verified': 'Account verified',
-  'citizen.verification-rejected': 'ID returned to the citizen',
+  // The refusal reads "ID not accepted" on both sides (owner decision EV-09).
+  'citizen.verification-rejected': 'ID not accepted',
   'authorisation.refused': 'An action was refused (insufficient permission)',
   // `historyOf('account', citizenId)` (see citizen-directory.service.ts) pulls
   // every security-log entry against this account, not just the citizen.*
@@ -66,36 +72,6 @@ export function activityLabel(entry: Pick<CitizenAuditEntry, 'action'>): string 
   return ACTIVITY_LABELS[entry.action] ?? entry.action;
 }
 
-/**
- * `'2026-09-20T04:12:00.000Z'` → `'Sep 20, 2026, 12:12 PM'`, the same
- * `en-PH` locale format `businesses.ts`'s own `formatDateTime` uses, so a
- * citizen's Activity tab reads the same way a business's does.
- */
-export function formatTimestamp(iso: string): string {
-  const value = new Date(iso);
-  if (Number.isNaN(value.getTime())) return iso;
-  return `${value.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' })}, `
-    + value.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' });
-}
-
-/**
- * The shared `.status-pill` class for an application's raw lifecycle status:
- * the status itself, slugified ("Revision Required" → `revision-required`).
- * The house status → tone map (shared/styles/_mixins.scss) colours it, so an
- * application's status is the same colour here as in Applications, Permit
- * Release and the citizen's own portal.
- */
-export function lifecyclePillClass(status: string): string {
-  return status.toLowerCase().replace(/\s+/g, '-');
-}
-
-/** A date alone, for a column where the time of day adds noise. */
-export function formatDay(iso: string): string {
-  const value = new Date(iso);
-  if (Number.isNaN(value.getTime())) return iso;
-  return value.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
-}
-
 /** `null` (never verified) is shown as an explicit fact, not an empty cell. */
 export function verifiedLabel(verified: boolean): string {
   return verified ? 'Verified' : 'Not verified';
@@ -107,12 +83,14 @@ export function verifiedLabel(verified: boolean): string {
 // email check above, which the citizen does themselves with a code and which
 // is now the secondary fact on this screen.
 
-/** The list filter's own values: '' is "all". */
-export const ACCOUNT_VERIFICATION_FILTERS: ReadonlyArray<{ value: AccountVerificationStatus; label: string }> = [
-  { value: 'pending', label: 'Waiting for verification' },
-  { value: 'verified', label: 'Verified' },
-  { value: 'rejected', label: 'ID returned' },
-  { value: 'unsubmitted', label: 'No ID yet' },
+/**
+ * The list filter's own values ('' is "all"), each named by
+ * `accountVerificationLabel` so the filter, the row chips and the detail use
+ * the same words (EV-09). Labelled when shown, not here: the status map loads
+ * from the server after start-up.
+ */
+export const ACCOUNT_VERIFICATION_FILTERS: readonly AccountVerificationStatus[] = [
+  'pending', 'verified', 'rejected', 'unsubmitted',
 ];
 
 /** True for one of the four statuses the server filters on (a `?verification=` query value is untrusted text). */
@@ -120,25 +98,18 @@ export function isAccountVerificationStatus(value: unknown): value is AccountVer
   return value === 'unsubmitted' || value === 'pending' || value === 'verified' || value === 'rejected';
 }
 
-/** The chip's words. An older server sends no status at all: a dash, never a guessed "Verified". */
+/**
+ * The chip's words, from the status map's `verification` family ("ID not
+ * accepted" for a refused ID, as the citizen reads it). An older server sends
+ * no status at all: a dash, never a guessed "Verified".
+ */
 export function accountVerificationLabel(status: AccountVerificationStatus | null | undefined): string {
-  switch (status) {
-    case 'verified': return 'Verified';
-    case 'pending': return 'Waiting';
-    case 'rejected': return 'ID returned';
-    case 'unsubmitted': return 'No ID yet';
-    default: return '—';
-  }
+  return status ? mapLabel('verification', status) : '—';
 }
 
-/** `.status-pill` tones: green verified, amber waiting on an officer, red returned, grey nothing sent. */
-export function accountVerificationPillClass(status: AccountVerificationStatus | null | undefined): string {
-  switch (status) {
-    case 'verified': return 'verified';
-    case 'pending': return 'pending';
-    case 'rejected': return 'rejected';
-    default: return 'neutral';
-  }
+/** The chip's colour from the same family; grey for no status, never green for an unknown one. */
+export function accountVerificationTone(status: AccountVerificationStatus | null | undefined): string {
+  return statusTone('verification', status);
 }
 
 /** What the citizen chose at sign-up. Only a starting point; it restricts nothing they can file. */
@@ -160,7 +131,7 @@ export function accountVerificationExplainer(status: AccountVerificationStatus |
     case 'verified':
       return 'This account is verified and can file applications.';
     case 'rejected':
-      return 'The ID was returned and the citizen was asked to upload one again. They cannot file until the '
+      return 'The ID was not accepted and the citizen was asked to upload one again. They cannot file until the '
         + 'account is verified; if they show a valid ID at the counter, you can verify them in person.';
     case 'unsubmitted':
       return 'No ID has been uploaded yet. The citizen can sign in and save drafts but cannot file until the '
@@ -192,12 +163,9 @@ export function returnReasonProblem(value: string): string | null {
   return null;
 }
 
-/** The citizen's address on their profile as one line, to compare with the one printed on the ID. */
+/** The citizen's address on their profile as one line ("Brgy. X", the screen form), to compare with the one printed on the ID. */
 export function profileAddressLine(row: {
   street: string | null; barangay: string | null; city: string | null; province: string | null;
 }): string {
-  const parts = [row.street, row.barangay ? `Barangay ${row.barangay}` : null, row.city, row.province]
-    .map((part) => part?.trim())
-    .filter((part): part is string => !!part);
-  return parts.length > 0 ? parts.join(', ') : '—';
+  return addressLine(row, 'list');
 }

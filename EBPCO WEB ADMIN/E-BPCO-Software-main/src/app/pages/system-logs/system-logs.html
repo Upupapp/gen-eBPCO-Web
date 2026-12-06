@@ -48,7 +48,7 @@
         <span>
           Live activity from the server's audit trail — every row is a genuine action taken in
           Applications, Payments, or Permit Release. Showing
-          {{ activityEntries().length }} entr{{ activityEntries().length === 1 ? 'y' : 'ies' }}.
+          {{ plural(activityEntries().length, 'entry', 'entries') }}.
         </span>
       </div>
     } @else if (activeTab() === 'activity' && activityError()) {
@@ -78,7 +78,7 @@
         <span>
           Live access events from the server's audit trail — real sign-ins, sign-outs, and
           refused sign-in attempts. Showing
-          {{ accessEntries().length }} entr{{ accessEntries().length === 1 ? 'y' : 'ies' }}.
+          {{ plural(accessEntries().length, 'entry', 'entries') }}.
         </span>
       </div>
     } @else if (activeTab() === 'access' && accessError()) {
@@ -106,7 +106,7 @@
         <span>
           Live security events from the server's audit trail — access decisions,
           refused sign-ins and MFA failures. Showing
-          {{ securityEntries().length }} entr{{ securityEntries().length === 1 ? 'y' : 'ies' }}.
+          {{ plural(securityEntries().length, 'entry', 'entries') }}.
         </span>
       </div>
     } @else if (activeTab() === 'security' && securityError()) {

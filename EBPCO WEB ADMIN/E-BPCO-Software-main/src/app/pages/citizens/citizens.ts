@@ -22,11 +22,18 @@ import {
   AccountVerificationStatus, CitizenDetail, CitizenRectifyInput, CitizenRow, CitizenMetrics, StaffCitizensApi,
 } from '../../core/api/staff-citizens.api';
 import {
-  ACCOUNT_VERIFICATION_FILTERS, accountVerificationExplainer, accountVerificationLabel,
-  accountVerificationPillClass, activityLabel, formatDay, formatTimestamp, isAccountVerificationStatus,
-  lifecyclePillClass, profileAddressLine, registeredAsLabel, returnReasonProblem, statusLabel, statusPillClass,
-  verificationNoteProblem, verifiedLabel,
+  ACCOUNT_VERIFICATION_FILTERS, accountStatusTone, accountVerificationExplainer, accountVerificationLabel,
+  accountVerificationTone, activityLabel, isAccountVerificationStatus, profileAddressLine, registeredAsLabel,
+  returnReasonProblem, statusLabel, verificationNoteProblem, verifiedLabel,
 } from './citizen-detail-data';
+import { formatDate, formatDateTime } from '../../core/format/date';
+import { formatCount } from '../../core/format/money';
+import { formatMobile } from '../../core/format/phone';
+import { plural } from '../../core/format/plural';
+import { NAME_SUFFIXES, officialNameOf, personName } from '../../core/format/person-name';
+import { choiceLabel, statusLabel as mapStatusLabel, statusTone } from '../../core/status/status-map';
+import { validateMobileNumber } from '../../shared/utils/validators';
+import { CapitalizeNameDirective } from '../../shared/utils/capitalize-name.directive';
 import { ApplicantPhotoService } from '../../shared/avatar/applicant-photo.service';
 import { LguSettings } from '../../core/lgu/lgu-settings';
 import { CitizenRecords, StaffRecordsApi } from '../../core/api/staff-records.api';
@@ -75,20 +82,29 @@ interface KpiTile {
 }
 
 type RectifiableField =
-  | 'firstName' | 'middleName' | 'lastName' | 'mobileNumber'
+  | 'firstName' | 'middleName' | 'lastName' | 'suffix' | 'mobileNumber'
   | 'street' | 'barangay' | 'city' | 'province' | 'postalCode';
 
+/**
+ * The four name parts (standards round, 6 Dec 2026: the suffix is its own
+ * part, never typed into the last name) and the rest. Sentence case: these
+ * are field labels.
+ */
 const RECTIFIABLE_FIELDS: ReadonlyArray<{ value: RectifiableField; label: string }> = [
-  { value: 'firstName', label: 'First Name' },
-  { value: 'middleName', label: 'Middle Name' },
-  { value: 'lastName', label: 'Last Name' },
-  { value: 'mobileNumber', label: 'Mobile Number' },
-  { value: 'street', label: 'House Number / Street' },
+  { value: 'firstName', label: 'First name' },
+  { value: 'middleName', label: 'Middle name' },
+  { value: 'lastName', label: 'Last name' },
+  { value: 'suffix', label: 'Suffix' },
+  { value: 'mobileNumber', label: 'Mobile number' },
+  { value: 'street', label: 'House number / street' },
   { value: 'barangay', label: 'Barangay' },
-  { value: 'city', label: 'City / Municipality' },
+  { value: 'city', label: 'City / municipality' },
   { value: 'province', label: 'Province' },
-  { value: 'postalCode', label: 'Postal Code' },
+  { value: 'postalCode', label: 'Postal code' },
 ];
+
+/** The parts of a name: typed in a box that shows the saved casing on blur. */
+const NAME_FIELDS: ReadonlySet<RectifiableField> = new Set(['firstName', 'middleName', 'lastName']);
 
 /** The server floor for every citizens mutation's reason (`z.string().min(5)`). Matching it here avoids a round trip just to be told the same thing. */
 const REASON_MIN_LENGTH = 5;
@@ -97,7 +113,7 @@ const REASON_MIN_LENGTH = 5;
   selector: 'app-citizens',
   imports: [ListDatePipe, 
     FormsModule, RouterLink, Topbar, Icon, Avatar, KpiCard, Pagination, FilterPanel, ConfirmDialog, ViewOnlyNotice,
-    CitizenEarlierRecords, RecordClaimsList, ViewSwitch,
+    CitizenEarlierRecords, RecordClaimsList, ViewSwitch, CapitalizeNameDirective,
   ],
   templateUrl: './citizens.html',
   styleUrl: './citizens.scss',
@@ -238,15 +254,25 @@ export class Citizens {
     return !!r && ACTION_PERMISSIONS['citizen.verify'](r);
   });
 
-  protected readonly statusPillClass = statusPillClass;
+  protected readonly accountStatusTone = accountStatusTone;
   protected readonly statusLabel = statusLabel;
   protected readonly activityLabel = activityLabel;
-  protected readonly formatTimestamp = formatTimestamp;
-  protected readonly formatDay = formatDay;
-  protected readonly lifecyclePillClass = lifecyclePillClass;
+  protected readonly formatDate = formatDate;
+  protected readonly formatDateTime = formatDateTime;
+  protected readonly formatMobile = formatMobile;
+  protected readonly plural = plural;
+  /** "Juan S. Dela Cruz Jr.": the server's `name`, or built from the parts an older server sends. */
+  protected readonly personName = personName;
+  /** "JUAN SANTOS DELA CRUZ JR.": the middle name in full, the way an ID prints it, for the ID check. */
+  protected readonly officialNameOf = officialNameOf;
+  protected readonly nameSuffixes = NAME_SUFFIXES;
+  protected readonly choiceLabel = choiceLabel;
+  /** An application's or a business's chip, from the one status map. */
+  protected readonly tone = statusTone;
+  protected readonly mapLabel = mapStatusLabel;
   protected readonly verifiedLabel = verifiedLabel;
   protected readonly accountVerificationLabel = accountVerificationLabel;
-  protected readonly accountVerificationPillClass = accountVerificationPillClass;
+  protected readonly accountVerificationTone = accountVerificationTone;
   protected readonly accountVerificationExplainer = accountVerificationExplainer;
   protected readonly registeredAsLabel = registeredAsLabel;
   protected readonly profileAddressLine = profileAddressLine;
@@ -289,27 +315,28 @@ export class Citizens {
     const pctOfTotal = (n: number) => (m.total ? Math.round((n / m.total) * 100) : 0);
     return [
       {
-        label: 'Total citizens', value: m.total.toLocaleString(), icon: 'users',
+        label: 'Total citizens', value: formatCount(m.total), icon: 'users',
         tone: 'brand', illustration: 'users', pct: 100,
         support: 'Registered in the citizen register',
       },
       {
-        label: 'Active', value: m.active.toLocaleString(), icon: 'check-circle',
+        label: 'Active', value: formatCount(m.active), icon: 'check-circle',
         tone: 'success', illustration: 'active', pct: pctOfTotal(m.active),
         support: `${pctOfTotal(m.active)}% of total citizens`,
       },
       {
-        label: 'Disabled', value: m.disabled.toLocaleString(), icon: 'slash',
+        label: 'Disabled', value: formatCount(m.disabled), icon: 'slash',
         tone: 'danger', illustration: 'disabled', pct: pctOfTotal(m.disabled),
         support: `${pctOfTotal(m.disabled)}% of total citizens`,
       },
       {
-        label: 'Verified email', value: m.emailVerified.toLocaleString(), icon: 'check',
+        label: 'Verified email', value: formatCount(m.emailVerified), icon: 'check',
         tone: 'info', illustration: 'verified', pct: pctOfTotal(m.emailVerified),
         support: `${pctOfTotal(m.emailVerified)}% of total citizens`,
       },
       {
-        label: 'New this month', value: m.newLast30Days.toLocaleString(), icon: 'user-check',
+        // The server counts the last 30 days (newLast30Days), not the calendar month (EV-05).
+        label: 'New in the last 30 days', value: formatCount(m.newLast30Days), icon: 'user-check',
         tone: 'violet', illustration: 'new', pct: pctOfTotal(m.newLast30Days),
         support: `${pctOfTotal(m.newLast30Days)}% of total citizens`,
       },
@@ -615,7 +642,7 @@ export class Citizens {
     try {
       const result = await this.api.revokeAllSessions(target.id, reason);
       if (result.kind === 'done') {
-        this.toast.success(`${target.firstName} ${target.lastName} was signed out of every session.`);
+        this.toast.success(`${personName(target)} was signed out of every session.`);
         await this.reloadDetail();
         return;
       }
@@ -635,7 +662,7 @@ export class Citizens {
     try {
       const result = await this.api.disable(target.id, reason);
       if (result.kind === 'done') {
-        this.toast.success(`${target.firstName} ${target.lastName}’s account is disabled.`);
+        this.toast.success(`${personName(target)}’s account is disabled.`);
         await this.reloadDetail();
         return;
       }
@@ -653,7 +680,7 @@ export class Citizens {
     try {
       const result = await this.api.enable(target.id, reason);
       if (result.kind === 'done') {
-        this.toast.success(`${target.firstName} ${target.lastName}’s account is active again.`);
+        this.toast.success(`${personName(target)}’s account is active again.`);
         await this.reloadDetail();
         return;
       }
@@ -686,15 +713,32 @@ export class Citizens {
 
   // ── Rectification (one field at a time) ─────────────────────────────
 
+  /** A name part: its box shows the casing the server will save, on blur. */
+  protected readonly isNameField = computed(() => {
+    const field = this.rectifyField();
+    return field !== '' && NAME_FIELDS.has(field);
+  });
+
+  /** A new field starts from an empty value, so a name typed for one field is never offered as a suffix or a barangay. */
+  protected chooseRectifyField(field: RectifiableField | ''): void {
+    this.rectifyField.set(field);
+    this.rectifyValue.set('');
+  }
+
   protected readonly rectifyValueValid = computed(() => {
     const field = this.rectifyField();
     const value = this.rectifyValue().trim();
     if (field === '') return false;
-    if (field === 'mobileNumber') return /^(09\d{9}|\+639\d{9})$/.test(value);
+    // Any Philippine shape (+63, 63, 0, spaces, dashes); saved 09XXXXXXXXX (API 8).
+    if (field === 'mobileNumber') return validateMobileNumber(value).valid;
     if (field === 'postalCode') return /^\d{4}$/.test(value);
-    // Middle name is the one field a citizen may genuinely have none of —
-    // an empty value there means "clear it," not "invalid."
-    if (field === 'middleName') return true;
+    // Middle name and suffix are the parts a citizen may genuinely have none
+    // of: empty means "clear it", not "invalid" -- but only when there is
+    // something to clear.
+    if (field === 'middleName') return value !== '' || !!this.detail()?.middleName;
+    if (field === 'suffix') {
+      return (value === '' || NAME_SUFFIXES.includes(value)) && value !== (this.detail()?.suffix ?? '');
+    }
     // Selects, not free text — the backend enforces the same allow-list
     // (the LGU settings' barangays there), so a value outside it would 400 anyway;
     // checked here too so the button disables instead of round-tripping.
@@ -709,9 +753,9 @@ export class Citizens {
     if (field === '') return '';
     const label = RECTIFIABLE_FIELDS.find((f) => f.value === field)?.label ?? field;
     const value = this.rectifyValue().trim();
-    return field === 'middleName' && value === ''
-      ? `${label} will be cleared.`
-      : `${label} will be set to "${value}".`;
+    if ((field === 'middleName' || field === 'suffix') && value === '') return `${label} will be cleared.`;
+    const shown = field === 'mobileNumber' ? formatMobile(validateMobileNumber(value).normalized) : value;
+    return `${label} will be set to "${shown}".`;
   });
 
   protected requestRectify(): void {
@@ -729,22 +773,49 @@ export class Citizens {
     if (!target || field === '' || this.working()) return;
     this.working.set(true);
     try {
-      const trimmed = this.rectifyValue().trim();
-      const changes: CitizenRectifyInput = field === 'middleName' && trimmed === ''
-        ? { middleName: null }
-        : { [field]: trimmed };
+      const changes = this.rectifyChanges(field, this.rectifyValue().trim());
       const result = await this.api.rectify(target.id, reason, changes);
       if (result.kind === 'done') {
-        this.toast.success('The correction was saved.');
         this.rectifyField.set('');
         this.rectifyValue.set('');
         await this.reloadDetail();
+        this.toast.success(this.rectifySavedMessage(field));
         return;
       }
       this.toast.error(this.actionFailureMessage(result));
     } finally {
       this.working.set(false);
     }
+  }
+
+  /**
+   * The one change sent. The suffix goes only when the officer chose that
+   * field ("" clears it), so an older server that does not know the suffix
+   * is never sent one for nothing; a cleared middle name is null; a mobile
+   * goes as 09XXXXXXXXX.
+   */
+  private rectifyChanges(field: RectifiableField, value: string): CitizenRectifyInput {
+    if (field === 'middleName' && value === '') return { middleName: null };
+    if (field === 'suffix') return { suffix: value };
+    if (field === 'mobileNumber') return { mobileNumber: validateMobileNumber(value).normalized };
+    return { [field]: value };
+  }
+
+  /**
+   * What the server saved, read back after the correction: it normalises a
+   * name part ("DELA CRUZ" is saved "Dela Cruz") and the mobile, so the toast
+   * says what now stands rather than repeating what was typed.
+   */
+  private rectifySavedMessage(field: RectifiableField): string {
+    const saved = this.detail();
+    if (!saved) return 'The correction was saved.';
+    if (field === 'firstName' || field === 'middleName' || field === 'lastName' || field === 'suffix') {
+      return `The correction was saved. The name now reads "${personName(saved)}".`;
+    }
+    if (field === 'mobileNumber') {
+      return `The correction was saved. The mobile number now reads ${formatMobile(saved.mobileNumber)}.`;
+    }
+    return 'The correction was saved.';
   }
 
   // ── Erasure (two-step confirm + a request reference) ───────────────
@@ -846,7 +917,7 @@ export class Citizens {
     try {
       const result = await this.api.verify(target.id, note.trim() || null);
       if (result.kind === 'done') {
-        this.toast.success(`${target.firstName} ${target.lastName}’s account is verified. They can file applications now.`);
+        this.toast.success(`${personName(target)}’s account is verified. They can file applications now.`);
         await this.reloadDetail();
         return;
       }
@@ -867,7 +938,7 @@ export class Citizens {
     try {
       const result = await this.api.rejectVerification(target.id, reason.trim());
       if (result.kind === 'done') {
-        this.toast.success(`The ID was returned to ${target.firstName} ${target.lastName}, with your reason. They can upload one again.`);
+        this.toast.success(`${personName(target)}’s ID was not accepted. They were sent your reason and can upload one again.`);
         await this.reloadDetail();
         return;
       }

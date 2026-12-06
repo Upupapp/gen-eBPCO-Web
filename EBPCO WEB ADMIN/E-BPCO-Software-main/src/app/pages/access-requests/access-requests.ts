@@ -11,6 +11,8 @@ import { ALL_PERMIT_TYPES, PermitType } from '../../core/domain/permit.model';
 import { EVALUATION_STAGES, OFFICER_POSITIONS, presetFor } from '../../core/session/position';
 import { Icon } from '../../shared/icon/icon';
 import { Topbar } from '../../shared/topbar/topbar';
+import { formatMobile } from '../../core/format/phone';
+import { plural } from '../../core/format/plural';
 
 /**
  * Access requests awaiting a super admin's decision.
@@ -43,6 +45,9 @@ import { Topbar } from '../../shared/topbar/topbar';
 })
 export class AccessRequests implements OnInit {
   private readonly api = inject(AccessRequestApi);
+  /** "0917 123 4567", whatever shape the request was typed in (API 8). */
+  protected readonly formatMobile = formatMobile;
+  protected readonly plural = plural;
 
   protected readonly loading = signal(true);
   protected readonly requests = signal<readonly PendingAccessRequest[]>([]);
@@ -337,7 +342,7 @@ export class AccessRequests implements OnInit {
     const days = this.waitingDays(request);
     if (days === null) return 'Waiting — date not recorded';
     if (days === 0) return 'Raised today';
-    return `Waiting ${days} day${days === 1 ? '' : 's'}`;
+    return `Waiting ${plural(days, 'day')}`;
   }
 
   protected levelLabel(request: PendingAccessRequest): string {

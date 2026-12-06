@@ -62,7 +62,7 @@
         <select aria-label="Status filter" class="filter-select" [(ngModel)]="statusFilter" (ngModelChange)="onFilterChange()">
           <option value="All Statuses">All statuses</option>
           @for (status of statusOptions; track status) {
-            <option>{{ status }}</option>
+            <option [value]="status">{{ staffStatusLabel(status) }}</option>
           }
         </select>
 
@@ -70,7 +70,7 @@
 
         <button type="button" class="btn-outline" [disabled]="!hasActiveFilters()" (click)="clearFilters()">
           <app-icon name="filter" [size]="15" />
-          Clear filters
+          Clear Filters
         </button>
         <button type="button" class="btn-outline" (click)="exportUsers()">
           <app-icon name="download" [size]="15" />
@@ -79,7 +79,7 @@
         @if (capabilities.canEdit()) {
           <button type="button" class="btn-primary" (click)="openCreate()">
             <app-icon name="plus" [size]="15" />
-            Add staff account
+            Add Staff Account
           </button>
         }
       </div>
@@ -92,7 +92,7 @@
               <th scope="col">Position</th>
               <th scope="col">Access</th>
               <th scope="col">Status</th>
-              <th scope="col">Last Active</th>
+              <th scope="col">Last active</th>
               <th scope="col">Action</th>
             </tr>
           </thead>
@@ -126,9 +126,7 @@
                 </td>
                 <td>{{ row.department }}</td>
                 <td>
-                  <span class="status-pill" [class]="(row.status ?? 'unknown').toLowerCase()">{{
-                    row.status ?? '—'
-                  }}</span>
+                  <span class="status-pill" [class]="staffStatusTone(row.status)">{{ staffStatusLabel(row.status) }}</span>
                 </td>
                 <td class="date">{{ row.lastActive ?? '—' }}</td>
                 <td (click)="$event.stopPropagation()">
@@ -245,7 +243,7 @@
                 <span class="permission-badge">{{ stage }} stage</span>
               }
               <span class="holder-badge" [class.is-empty]="holdersOf(p) === 0">
-                {{ holdersOf(p) === 0 ? 'No active account' : holdersOf(p) + ' active account' + (holdersOf(p) === 1 ? '' : 's') }}
+                {{ holdersOf(p) === 0 ? 'No active account' : plural(holdersOf(p), 'active account') }}
               </span>
             </div>
 
@@ -274,7 +272,7 @@
   <div class="detail-head">
     <div class="detail-title">
       <h1>{{ row.name }}</h1>
-      <span class="status-pill" [class]="(row.status ?? 'unknown').toLowerCase()">{{ row.status ?? '—' }}</span>
+      <span class="status-pill" [class]="staffStatusTone(row.status)">{{ staffStatusLabel(row.status) }}</span>
       <span class="mode-pill">View only</span>
     </div>
     <div class="header-actions">
@@ -290,7 +288,7 @@
   <div class="kpi-grid kpi-grid--compact">
     <app-kpi-card label="Position" [value]="row.position" icon="shield" tone="brand" density="compact" />
     <app-kpi-card
-      label="Waiting On Them"
+      label="Waiting on them"
       [value]="viewerReadsApplications() ? assignments().length + '' : '—'"
       icon="logs"
       tone="info"
@@ -303,7 +301,7 @@
       tone="success"
       density="compact"
     />
-    <app-kpi-card label="Last Sign-In" [value]="row.lastActive ?? 'Never'" icon="clock" tone="neutral" density="compact" />
+    <app-kpi-card label="Last sign-in" [value]="row.lastActive ?? 'Never'" icon="clock" tone="neutral" density="compact" />
   </div>
 
   <div class="detail-grid">
@@ -354,7 +352,7 @@
           Profile
         </button>
         <button type="button" class="detail-tab" [class.active]="userDetailTab() === 'access'" (click)="selectUserDetailTab('access')">
-          Position &amp; Access
+          Position &amp; access
         </button>
         <button type="button" class="detail-tab" [class.active]="userDetailTab() === 'assignments'" (click)="selectUserDetailTab('assignments')">
           Assignments
@@ -373,7 +371,7 @@
           <dl class="info-grid">
             <div>
               <dt>Full name</dt>
-              <dd>{{ row.fullName ?? 'Not recorded' }}</dd>
+              <dd>{{ row.fullName ?? '—' }}</dd>
             </div>
             <div>
               <dt>Email</dt>
@@ -389,7 +387,7 @@
             </div>
             <div>
               <dt>Account status</dt>
-              <dd>{{ row.status ?? '—' }}</dd>
+              <dd>{{ staffStatusLabel(row.status) }}</dd>
             </div>
             <div>
               <dt>Authenticator app</dt>
@@ -515,16 +513,16 @@
               <table class="detail-table">
                 <thead>
                   <tr>
-                    <th>Application</th>
+                    <th>Application no.</th>
                     <th>Applicant</th>
                     <th>Permit</th>
-                    <th>Next Step</th>
+                    <th>Next step</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (app of assignments(); track app.id) {
                     <tr class="row-clickable" (click)="openApplication(app.id)">
-                      <td>{{ app.referenceNumber || app.id }}</td>
+                      <td>{{ app.referenceNumber || '—' }}</td>
                       <td>{{ app.applicant }}</td>
                       <td>{{ app.type ?? '—' }}</td>
                       <td class="muted">{{ app.responsibility?.step ?? app.lifecycleStatus }}</td>
@@ -550,7 +548,7 @@
               <thead>
                 <tr>
                   <th>Issued</th>
-                  <th>Last Used</th>
+                  <th>Last used</th>
                   <th>Expires</th>
                   <th>Action</th>
                 </tr>
@@ -668,10 +666,12 @@
       <div class="field-row">
         <label class="field">
           <span>Full name</span>
+          <!-- One box for a staff name (it stays one string); the server refuses an email typed here, and its words are shown. -->
           <input
             type="text"
             name="fullName"
             autocomplete="off"
+            appCapitalizeName
             placeholder="e.g. Engr. Maria Santos"
             [ngModel]="editName()"
             (ngModelChange)="editName.set($event)"
@@ -728,7 +728,7 @@
           }
           @if (preset.stages.length > 0) {
             <p class="position-stages">
-              Decides the <strong>{{ preset.stages.join(', ') }}</strong> evaluation stage{{ preset.stages.length === 1 ? '' : 's' }}, and no other.
+              Decides the <strong>{{ preset.stages.join(', ') }}</strong> {{ pluralWord(preset.stages.length, 'evaluation stage') }}, and no other.
             </p>
           }
         </div>

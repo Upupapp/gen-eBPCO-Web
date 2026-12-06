@@ -108,7 +108,7 @@
             id="mobileNumber"
             name="mobileNumber"
             type="tel"
-            placeholder="09XXXXXXXXX"
+            [placeholder]="mobileExample"
             [(ngModel)]="mobileNumber"
             (ngModelChange)="onFieldChange()"
             required

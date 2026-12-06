@@ -148,7 +148,8 @@ export function describeAuditAction(action: string): string {
     'staff.account.renamed': 'Name corrected',
     'staff.account.disabled': 'Account disabled',
     'staff.account.enabled': 'Account enabled',
-    'staff.account.removed': 'Account deleted',
+    // Nothing in eBPCO is deleted (owner rule, 14 Nov): "removed" is an archive.
+    'staff.account.removed': 'Account archived',
     'access.level-changed': 'Access level changed',
     'access.forms-changed': 'Assigned forms changed',
     'access.stages-changed': 'Evaluation stages changed',

@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import { ApiClient } from './api.client';
-import { ApiError } from './problem';
+import { ApiError, readableProblemMessage } from './problem';
 import { AccessLevel } from './access-request.api';
 import { PermitType } from '../domain/permit.model';
 
@@ -237,7 +237,7 @@ export class StaffDirectoryApi {
       if (error instanceof ApiError) {
         if (error.status === 404 || error.status === 501) return { kind: 'unavailable' };
         if (error.status === 403 || error.status === 409) return { kind: 'refused', message: error.message };
-        return { kind: 'failed', message: error.message };
+        return { kind: 'failed', message: readableProblemMessage(error) };
       }
       throw error;
     }
@@ -409,8 +409,9 @@ export class StaffDirectoryApi {
       if (error.status === 403 || error.status === 409) {
         return { kind: 'refused', message: error.message };
       }
-      return { kind: 'failed', message: error.message };
+      return { kind: 'failed', message: readableProblemMessage(error) };
     }
     throw error;
   }
 }
+

@@ -55,7 +55,7 @@
         <div class="empty-state">
           <app-icon name="alert-triangle" [size]="28" />
           <p>The archive could not be loaded: {{ failure() }}</p>
-          <button type="button" class="btn-outline" (click)="load()">Try again</button>
+          <button type="button" class="btn-outline" (click)="load()">Try Again</button>
         </div>
       }
       @default {
@@ -98,13 +98,13 @@
                       }
                     </td>
                     <td><span class="kind-pill" [attr.data-kind]="item.kind">{{ kindLabel[item.kind] }}</span></td>
-                    <td class="nowrap">{{ item.archivedAt | listDate }}</td>
+                    <td class="nowrap" [attr.title]="formatWhen(item.archivedAt)">{{ item.archivedAt | listDate }}</td>
                     <td>{{ item.archivedBy ?? '—' }}</td>
                     <td class="reason-cell">
                       @if (item.reason) {
                         {{ item.reason }}
                       } @else {
-                        <span class="muted">Not recorded</span>
+                        <span class="muted">—</span>
                       }
                     </td>
                     <td class="action-cell">

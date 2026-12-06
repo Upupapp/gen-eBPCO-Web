@@ -149,6 +149,25 @@ describe('Register — requesting an account', () => {
     http.verify();
   });
 
+  it('takes a mobile in any Philippine shape and the email in any case, and sends the stored shapes (API 8, 9)', async () => {
+    const fixture = mount();
+    fillValid(fixture);
+    const c = fixture.componentInstance as unknown as {
+      email: string; mobileNumber: string; onSubmit(f: unknown): Promise<void>;
+    };
+    c.email = '  Ana.Reyes@Example.gov.ph ';
+    c.mobileNumber = '+63 917-123-4567';
+    const pending = c.onSubmit({ invalid: false });
+
+    const http = TestBed.inject(HttpTestingController);
+    const req = http.expectOne('/auth/access-request');
+    expect(req.request.body.email).toBe('ana.reyes@example.gov.ph');
+    expect(req.request.body.mobile).toBe('09171234567');
+    req.flush(null, { status: 202, statusText: 'Accepted' });
+    await pending;
+    http.verify();
+  });
+
   it('never says an account was created', async () => {
     const fixture = mount();
     fillValid(fixture);

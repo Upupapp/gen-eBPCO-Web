@@ -7,6 +7,7 @@ import { Icon } from '../../shared/icon/icon';
 import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { ToastService } from '../../shared/toast/toast.service';
 import { ArchiveKind, ArchivedItem, TeamsApi } from '../../core/api/teams.api';
+import { formatDateTime } from '../../core/format/date';
 
 /**
  * Everything that was set aside, and the way back (owner request, 2026-09-29:
@@ -49,15 +50,6 @@ const KIND_LABEL: Readonly<Record<ArchiveKind, string>> = {
   'permit-type': 'Permit type',
 };
 
-function formatWhen(value: string | null): string {
-  if (value === null) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString('en-PH', {
-    day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit',
-  });
-}
-
 @Component({
   selector: 'app-archive',
   imports: [ListDatePipe, Topbar, Icon, ConfirmDialog, FormsModule],
@@ -70,7 +62,8 @@ export class Archive {
 
   protected readonly tabs = TABS;
   protected readonly kindLabel = KIND_LABEL;
-  protected readonly formatWhen = formatWhen;
+  /** "Nov 4, 2026 · 4:00 PM" in Manila (core/format/date.ts), the one date-and-time shape. */
+  protected readonly formatWhen = formatDateTime;
 
   protected readonly items = signal<readonly ArchivedItem[]>([]);
   protected readonly state = signal<'loading' | 'ready' | 'failed' | 'unavailable'>('loading');

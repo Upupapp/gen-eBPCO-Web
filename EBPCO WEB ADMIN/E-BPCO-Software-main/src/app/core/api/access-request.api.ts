@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import { ApiClient } from './api.client';
-import { ApiError } from './problem';
+import { ApiError, readableProblemMessage } from './problem';
 import { PermitType } from '../domain/permit.model';
 
 /**
@@ -165,6 +165,7 @@ export class AccessRequestApi {
       await this.api.post<void>('/auth/access-request', {
         fullName: request.fullName.trim(),
         email: request.email.trim().toLowerCase(),
+        // Any Philippine shape; the server stores 09XXXXXXXXX (API 8).
         mobile: request.mobileNumber.trim(),
         officePosition: request.position.trim(),
         permitTypes: [...request.requestedPermitTypes],
@@ -175,7 +176,7 @@ export class AccessRequestApi {
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.status === 404 || error.status === 501) return { kind: 'unavailable' };
-        return { kind: 'rejected', message: error.message };
+        return { kind: 'rejected', message: readableProblemMessage(error) };
       }
       throw error;
     }
@@ -245,3 +246,4 @@ export class AccessRequestApi {
     }
   }
 }
+

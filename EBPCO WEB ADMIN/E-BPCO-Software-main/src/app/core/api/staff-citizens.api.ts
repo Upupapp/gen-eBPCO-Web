@@ -33,6 +33,16 @@ export interface CitizenRow {
   readonly id: string;
   readonly firstName: string;
   readonly lastName: string;
+  /**
+   * Standards round (6 Dec 2026, API 5): the other two name parts and the
+   * server's display ("Juan S. Dela Cruz Jr.") and sorted ("Dela Cruz, Juan
+   * S. Jr.") names. Absent from an older server: `personName()` /
+   * `personSortName()` then build the same shapes from the parts.
+   */
+  readonly middleName?: string | null;
+  readonly suffix?: string | null;
+  readonly name?: string;
+  readonly nameSort?: string;
   readonly email: string;
   readonly emailVerified: boolean;
   readonly mobileVerified: boolean;
@@ -126,6 +136,9 @@ export interface CitizenRectifyInput {
   readonly firstName?: string;
   readonly middleName?: string | null;
   readonly lastName?: string;
+  /** Jr., Sr., II, III, IV, V; "" or null clears it. Sent only when the officer corrects the suffix (API 4). */
+  readonly suffix?: string | null;
+  /** Any Philippine shape; the server stores 09XXXXXXXXX (API 8). */
   readonly mobileNumber?: string;
   readonly street?: string | null;
   readonly barangay?: string | null;

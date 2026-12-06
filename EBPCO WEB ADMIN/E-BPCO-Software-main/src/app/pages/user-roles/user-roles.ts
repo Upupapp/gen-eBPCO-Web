@@ -29,6 +29,11 @@ import {
   EVALUATION_STAGES, OFFICER_POSITIONS, OfficerPosition, authorityForAccount, positionFor, presetFor,
 } from '../../core/session/position';
 import { buildPermissionMatrix } from './user-detail-data';
+import { formatDateTime } from '../../core/format/date';
+import { plural, pluralWord } from '../../core/format/plural';
+import { statusLabel, statusTone } from '../../core/status/status-map';
+import { validateEmail } from '../../shared/utils/validators';
+import { CapitalizeNameDirective } from '../../shared/utils/capitalize-name.directive';
 
 type Tab = 'users' | 'positions' | 'teams';
 /** The list; one account read-only; one account's edit form; a new account's form. */
@@ -88,20 +93,31 @@ export interface UserRow {
 }
 
 /**
- * The server's raw ISO timestamp, in a form an officer reads without decoding
- * it themselves. Anything that is not a real timestamp is left as it was.
+ * The server's raw ISO timestamp as "Nov 4, 2026 · 4:00 PM" in Manila, the
+ * one date-and-time shape (core/format/date.ts). Anything that is not a real
+ * timestamp is left as it was; null stays null so the screen can dash it.
  */
 function formatLastActive(value: string | null): string | null {
-  if (!value) return value;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString('en-PH', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
+  return value ? formatDateTime(value) : value;
+}
+
+/**
+ * The status map's key for a row's status: this page keeps the server's
+ * "Disabled" as "Inactive" internally, but shows and colours it the way the
+ * one status map (`staffAccount`) does, so every screen says the same word.
+ */
+function staffStatusKey(status: UserStatus): string | null {
+  return status === 'Inactive' ? 'Disabled' : status;
+}
+
+/** "Active", "Pending", "Disabled" (or "—" when not known), from the status map. */
+export function staffStatusLabel(status: UserStatus): string {
+  return statusLabel('staffAccount', staffStatusKey(status));
+}
+
+/** The chip colour from the same map; grey when the status is not known. */
+export function staffStatusTone(status: UserStatus): string {
+  return statusTone('staffAccount', staffStatusKey(status));
 }
 
 function describePosition(roles: readonly string[], stages: readonly string[] | null): {
@@ -153,7 +169,7 @@ function withAccess(row: UserRow, access: StaffAccess | null): UserRow {
     ...describePosition(row.serverRoles, stages),
     department: count === 0
       ? 'No forms assigned'
-      : `${access.level === 'view-edit' ? 'View and edit' : 'View only'} · ${count} form${count === 1 ? '' : 's'}`,
+      : `${access.level === 'view-edit' ? 'View and edit' : 'View only'} · ${plural(count, 'form')}`,
   };
 }
 
@@ -165,7 +181,9 @@ const sameSet = (a: Iterable<string>, b: Iterable<string>): boolean => {
 
 @Component({
   selector: 'app-user-roles',
-  imports: [ViewOnlyNotice, Topbar, KpiCard, Icon, Avatar, Pagination, FormsModule, ConfirmDialog, TeamsBoard],
+  imports: [
+    ViewOnlyNotice, Topbar, KpiCard, Icon, Avatar, Pagination, FormsModule, ConfirmDialog, TeamsBoard, CapitalizeNameDirective,
+  ],
   templateUrl: './user-roles.html',
   styleUrl: './user-roles.scss',
 })
@@ -175,6 +193,10 @@ export class UserRoles implements OnInit {
   protected readonly describeAuditAction = describeAuditAction;
   /** An example address at the LGU's own domain (its website), else example.gov.ph. */
   protected readonly emailPlaceholder = computed(() => `officer@${lguEmailDomain()}`);
+  protected readonly staffStatusLabel = staffStatusLabel;
+  protected readonly staffStatusTone = staffStatusTone;
+  protected readonly plural = plural;
+  protected readonly pluralWord = pluralWord;
 
   private readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
@@ -709,7 +731,8 @@ export class UserRoles implements OnInit {
     const name = this.editName().trim();
     if (creating && name.length < 2) return "Enter the officer's full name — it is shown on every decision they make.";
     if (!creating && name.length > 0 && name.length < 2) return 'A name needs at least two characters.';
-    if (creating && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.editEmail().trim())) {
+    // The one email pattern (shared/utils/validators.ts), the same as every other form here (ED-11).
+    if (creating && !validateEmail(this.editEmail()).valid) {
       return 'Enter a valid email address — the officer sets their password from it.';
     }
     if (this.editRoles().size === 0) return 'Choose a position.';
@@ -812,7 +835,8 @@ export class UserRoles implements OnInit {
       return;
     }
     const name = this.editName().trim();
-    const email = this.editEmail().trim();
+    // Stored lower-cased, the way the server keeps every address (API 9).
+    const email = validateEmail(this.editEmail()).normalized;
     const roles = ALL_WIRE_ROLES.filter((r) => this.editRoles().has(r));
     const stages = this.formStages();
     const forms = ALL_PERMIT_TYPES.filter((t) => this.editForms().has(t));
@@ -843,8 +867,10 @@ export class UserRoles implements OnInit {
         this.editError.set(`The account was created. ${outcome} Finish it here.`);
         return;
       }
+      // The name as the server saved it (it tidies spacing and casing), not as typed.
+      const savedName = created.member.fullName?.trim() || name;
       this.toast.success(
-        `${name}'s account is ready. Ask them to open this portal, choose "Forgot password" and enter `
+        `${savedName}'s account is ready. Ask them to open this portal, choose "Forgot password" and enter `
         + `${email} — the email lets them set a password.`
         + (created.member.mfaRequired ? ' Their position needs an authenticator app, which they set up at first sign-in.' : ''),
       );
@@ -913,13 +939,13 @@ export class UserRoles implements OnInit {
         Email: row.email,
         Position: row.position,
         Office: row.office ?? '',
-        'Evaluation Stages': (row.stages ?? []).join('; '),
+        'Evaluation stages': (row.stages ?? []).join('; '),
         Access: row.department,
-        Status: row.status,
-        'Last Active': row.lastActive,
+        Status: row.status === null ? '' : staffStatusLabel(row.status),
+        'Last active': row.lastActive,
       })),
     );
-    this.toast.success(`Exported ${rows.length} row${rows.length === 1 ? '' : 's'}.`);
+    this.toast.success(`Exported ${plural(rows.length, 'row')}.`);
   }
 
   protected viewOfficersIn(position: OfficerPosition): void {

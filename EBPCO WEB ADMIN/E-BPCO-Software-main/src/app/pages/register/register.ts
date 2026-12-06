@@ -9,12 +9,7 @@ import { AuthLayout } from '../../shared/auth-layout/auth-layout';
 import { DilgSeal } from '../../shared/dilg-seal/dilg-seal';
 import { LguSettings } from '../../core/lgu/lgu-settings';
 import { CapitalizeNameDirective } from '../../shared/utils/capitalize-name.directive';
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-// The API's own rule, copied deliberately rather than loosened: a number this
-// form accepts and the server rejects is a request the officer cannot make and
-// cannot see why.
-const MOBILE_PATTERN = /^(09\d{9}|\+639\d{9})$/;
+import { MOBILE_FORMAT_EXAMPLE, validateEmail, validateMobileNumber } from '../../shared/utils/validators';
 /** The server requires 20 characters. Matched exactly, so neither side surprises. */
 const MIN_JUSTIFICATION = 20;
 
@@ -86,6 +81,8 @@ export class Register {
   protected readonly formError = signal('');
   protected readonly emailInvalid = signal(false);
   protected readonly mobileInvalid = signal(false);
+  /** "0917 123 4567": the shape every screen shows a mobile in. */
+  protected readonly mobileExample = MOBILE_FORMAT_EXAMPLE;
 
   protected isSelected(type: PermitType): boolean {
     return this.selected().has(type);
@@ -122,14 +119,19 @@ export class Register {
       );
       return;
     }
-    if (!EMAIL_PATTERN.test(this.email.trim().toLowerCase())) {
+    // The portal's one email pattern (shared/utils/validators.ts), lower-cased (ED-11).
+    const email = validateEmail(this.email);
+    if (!email.valid) {
       this.emailInvalid.set(true);
       this.formError.set('Please enter a valid email address.');
       return;
     }
-    if (!MOBILE_PATTERN.test(this.mobileNumber.trim())) {
+    // Any Philippine shape (0917…, +63 917…, 63 917…, spaces or dashes), sent
+    // as 09XXXXXXXXX: the one stored shape, which every server accepts (API 8).
+    const mobile = validateMobileNumber(this.mobileNumber);
+    if (!mobile.valid) {
       this.mobileInvalid.set(true);
-      this.formError.set('Enter a mobile number as 09XXXXXXXXX or +639XXXXXXXXX.');
+      this.formError.set(mobile.error ?? `Enter a mobile number like ${MOBILE_FORMAT_EXAMPLE}.`);
       return;
     }
     if (this.selected().size === 0) {
@@ -151,8 +153,8 @@ export class Register {
     try {
       const result = await this.requests.submit({
         fullName: this.fullName,
-        email: this.email,
-        mobileNumber: this.mobileNumber,
+        email: email.normalized,
+        mobileNumber: mobile.normalized,
         position: this.position,
         requestedPermitTypes: [...this.selected()],
         requestedLevel: this.requestedLevel,

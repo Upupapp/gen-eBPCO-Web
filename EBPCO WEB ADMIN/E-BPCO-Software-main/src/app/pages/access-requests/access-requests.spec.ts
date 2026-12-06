@@ -86,6 +86,8 @@ describe('Access Requests', () => {
     expect(text).toContain('View only');
     expect(text).toContain('Building Permit');
     expect(text).toContain('Waiting 3 days');
+    // The mobile in the one shown shape (EV-18).
+    expect(text).toContain('0917 123 4567');
   });
 
   it('marks a view-and-edit request as carrying authority', async () => {

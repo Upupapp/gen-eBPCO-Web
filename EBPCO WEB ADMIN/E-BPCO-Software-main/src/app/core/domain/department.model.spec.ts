@@ -34,6 +34,15 @@ describe('Department registry — internal consistency', () => {
     expect(departmentName('unknown-id')).toBe('unknown-id');
   });
 
+  it('writes every office landline in the one shape, "(043) 123 4567", whatever the LGU typed (ED-10)', () => {
+    installSampleLgu();
+    try {
+      for (const d of departments()) expect(d.contactPhone).toMatch(/^\(0\d{2}\) \d{3} \d{4}$/);
+    } finally {
+      resetLgu();
+    }
+  });
+
   it('every evaluation stage has at least one department that owns it', () => {
     for (const stage of EVALUATION_STAGE_ORDER) {
       expect(departmentsForStage(stage).length).toBeGreaterThan(0);

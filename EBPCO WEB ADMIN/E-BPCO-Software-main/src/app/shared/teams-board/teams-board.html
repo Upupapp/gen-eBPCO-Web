@@ -6,7 +6,7 @@
     <div class="board-failed" role="alert">
       <app-icon name="alert-triangle" [size]="18" />
       <span>The teams could not be loaded: {{ failure() }}</span>
-      <button type="button" class="btn-outline" (click)="load()">Try again</button>
+      <button type="button" class="btn-outline" (click)="load()">Try Again</button>
     </div>
   }
   @default {
@@ -21,8 +21,8 @@
         @if (visibleTeams().length > 1) {
           <nav class="team-list" aria-label="Teams">
             <div class="team-list-head">
-              <span>{{ visibleTeams().length }} teams</span>
-              <span>{{ totals().officers }} officers</span>
+              <span>{{ plural(visibleTeams().length, 'team') }}</span>
+              <span>{{ plural(totals().officers, 'officer') }}</span>
             </div>
             @for (team of visibleTeams(); track team.key) {
               <button
@@ -76,7 +76,7 @@
             <div class="panel-stats">
               <div class="stat">
                 <span class="stat-value">{{ team.members.length }}</span>
-                <span class="stat-label">{{ team.members.length === 1 ? 'Officer' : 'Officers' }}</span>
+                <span class="stat-label">{{ pluralWord(team.members.length, 'Officer') }}</span>
               </div>
               @if (team.ownsStep) {
                 <div class="stat">
@@ -175,7 +175,7 @@
               @if (!readsApplications()) {
                 <p class="panel-note">
                   Your account does not open applications, so the
-                  {{ team.waiting === 1 ? 'one application' : team.waiting + ' applications' }} waiting here
+                  {{ plural(team.waiting, 'application') }} waiting here
                   {{ team.waiting === 1 ? 'is' : 'are' }} counted but not listed.
                 </p>
               } @else {

@@ -1,6 +1,6 @@
 <app-topbar
   title="Citizens"
-  [crumb]="id() ? (detail() ? detail()!.firstName + ' ' + detail()!.lastName : 'Citizen') : null"
+  [crumb]="id() ? (detail() ? personName(detail()!) : 'Citizen') : null"
   searchPlaceholder="Search name, email or mobile"
   [searchTerm]="searchTerm()"
   (searchChange)="searchTerm.set($event); onSearchChange()"
@@ -71,7 +71,7 @@
             (click)="toggleWaitingFilter()"
           >
             <app-icon name="shield" [size]="14" />
-            Waiting for verification ({{ pendingVerificationCount() }})
+            {{ accountVerificationLabel('pending') }} verification ({{ pendingVerificationCount() }})
           </button>
         }
         <app-filter-panel [activeCount]="activeFilterCount()" (clear)="clearFilters()">
@@ -91,8 +91,8 @@
               (ngModelChange)="applyFilters()"
             >
               <option value="">All</option>
-              @for (f of verificationFilters; track f.value) {
-                <option [value]="f.value">{{ f.label }}</option>
+              @for (f of verificationFilters; track f) {
+                <option [value]="f">{{ accountVerificationLabel(f) }}</option>
               }
             </select>
           </div>
@@ -131,11 +131,11 @@
                 <td>
                   <div class="owner-cell">
                     <app-avatar
-                      [name]="row.firstName + ' ' + row.lastName"
+                      [name]="personName(row)"
                       [size]="30"
                       [photoUrl]="photos.urlForAccount(row.id, row.hasPhoto)()"
                     />
-                    <span>{{ row.firstName }} {{ row.lastName }}</span>
+                    <span>{{ personName(row) }}</span>
                   </div>
                 </td>
                 <!-- The email check is the citizen's own and secondary now: a line under the address. -->
@@ -146,11 +146,11 @@
                   </div>
                 </td>
                 <td>
-                  <span class="status-pill" [class]="accountVerificationPillClass(row.accountVerification)">{{
+                  <span class="status-pill" [class]="accountVerificationTone(row.accountVerification)">{{
                     accountVerificationLabel(row.accountVerification)
                   }}</span>
                 </td>
-                <td><span class="status-pill" [class]="statusPillClass(row.status, !!row.erasedAt)">{{ statusLabel(row) }}</span></td>
+                <td><span class="status-pill" [class]="accountStatusTone(row.status, !!row.erasedAt)">{{ statusLabel(row) }}</span></td>
                 <td class="date">{{ row.registeredAt | listDate }}</td>
                 <td>{{ row.businessCount }}</td>
                 <td>{{ row.applicationCount }}</td>
@@ -158,7 +158,7 @@
                   <div class="menu-wrap">
                     <button
                       type="button" class="icon-btn"
-                      [attr.aria-label]="'More actions for ' + row.firstName + ' ' + row.lastName"
+                      [attr.aria-label]="'More actions for ' + personName(row)"
                       [attr.aria-expanded]="openMenuFor() === row.id"
                       (click)="toggleRowMenu(row.id)"
                     >
@@ -219,8 +219,8 @@
   <!-- The record's H1 with its one status chip inline after it. -->
   <div class="detail-head">
     <div class="detail-title">
-      <h1>{{ row.firstName }} {{ row.lastName }}</h1>
-      <span class="status-pill" [class]="statusPillClass(row.status, !!row.erasedAt)">{{ statusLabel(row) }}</span>
+      <h1>{{ personName(row) }}</h1>
+      <span class="status-pill" [class]="accountStatusTone(row.status, !!row.erasedAt)">{{ statusLabel(row) }}</span>
     </div>
   </div>
 
@@ -228,7 +228,7 @@
     <div class="record-card">
       <div class="record-banner">
         <app-avatar
-          [name]="row.firstName + ' ' + row.lastName"
+          [name]="personName(row)"
           [size]="72"
           class="banner-avatar"
           [photoUrl]="photos.urlForAccount(row.id, row.hasPhoto)()"
@@ -236,17 +236,17 @@
       </div>
 
       <div class="record-info">
-        <h2>{{ row.firstName }} {{ row.lastName }}</h2>
+        <h2>{{ personName(row) }}</h2>
 
         <dl class="info-list">
           <div><dt>Email</dt><dd>{{ row.email }}</dd></div>
-          <div><dt>Mobile</dt><dd>{{ row.mobileNumber ?? '—' }}</dd></div>
-          <div><dt>Registered</dt><dd>{{ formatTimestamp(row.registeredAt) }}</dd></div>
+          <div><dt>Mobile</dt><dd>{{ formatMobile(row.mobileNumber) }}</dd></div>
+          <div><dt>Registered</dt><dd>{{ formatDateTime(row.registeredAt) }}</dd></div>
           <div><dt>Verification</dt><dd>{{ accountVerificationLabel(verificationStatus()) }}</dd></div>
           @if (row.erasedAt) {
-            <div><dt>Erased</dt><dd>{{ formatTimestamp(row.erasedAt) }}</dd></div>
+            <div><dt>Erased</dt><dd>{{ formatDateTime(row.erasedAt) }}</dd></div>
           } @else if (row.status === 'disabled') {
-            <div><dt>Disabled</dt><dd>{{ row.disabledAt ? formatTimestamp(row.disabledAt) : '—' }}</dd></div>
+            <div><dt>Disabled</dt><dd>{{ formatDateTime(row.disabledAt) }}</dd></div>
             <div><dt>Reason</dt><dd>{{ row.disabledReason ?? '—' }}</dd></div>
           }
         </dl>
@@ -255,7 +255,7 @@
       @if (row.erasedAt) {
         <div class="record-actions">
           <p class="muted">
-            This account was erased at the data subject’s request on {{ formatTimestamp(row.erasedAt) }}.
+            This account was erased at the data subject’s request on {{ formatDateTime(row.erasedAt) }}.
             It cannot be re-enabled, messaged, corrected or signed out — there is nothing left to act on.
           </p>
         </div>
@@ -265,14 +265,14 @@
             @if (canDisable()) {
               <button type="button" class="btn-outline danger" [disabled]="working()" (click)="disableTarget.set(row)">
                 <app-icon name="slash" [size]="14" />
-                Disable account
+                Disable Account
               </button>
             }
           } @else {
             @if (canEnable()) {
               <button type="button" class="btn-outline" [disabled]="working()" (click)="enableTarget.set(row)">
                 <app-icon name="check" [size]="14" />
-                Enable account
+                Enable Account
               </button>
             }
           }
@@ -281,22 +281,22 @@
               type="button"
               class="btn-outline archive"
               [disabled]="working()"
-              (click)="archiveTarget.set({ id: row.id, label: row.firstName + ' ' + row.lastName })"
+              (click)="archiveTarget.set({ id: row.id, label: personName(row) })"
             >
               <app-icon name="archive" [size]="14" />
-              Archive account
+              Archive Account
             </button>
           }
           @if (canSignOutSessions()) {
             <button type="button" class="btn-outline" [disabled]="working()" (click)="revokeTarget.set(row)">
               <app-icon name="logout" [size]="14" />
-              Sign out all sessions
+              Sign Out All Sessions
             </button>
           }
           @if (canSendResetLink()) {
             <button type="button" class="btn-outline" [disabled]="working()" (click)="resetLinkTarget.set(row)">
               <app-icon name="mail" [size]="14" />
-              Send password-reset link
+              Send Password-Reset Link
             </button>
           }
         </div>
@@ -310,7 +310,7 @@
 
       <nav class="detail-tabs">
         <button type="button" class="detail-tab" [class.active]="detailTab() === 'profile'" (click)="selectDetailTab('profile')">Profile</button>
-        <button type="button" class="detail-tab" [class.active]="detailTab() === 'businesses-applications'" (click)="selectDetailTab('businesses-applications')">Businesses &amp; Applications</button>
+        <button type="button" class="detail-tab" [class.active]="detailTab() === 'businesses-applications'" (click)="selectDetailTab('businesses-applications')">Businesses &amp; applications</button>
         @if (!row.erasedAt) {
           <button type="button" class="detail-tab" [class.active]="detailTab() === 'records'" (click)="selectDetailTab('records')">
             Records before eBPCO@if (suggestedCount() > 0) {<span class="tab-count">{{ suggestedCount() }}</span>}
@@ -331,7 +331,7 @@
           <section class="verify-panel" aria-labelledby="verify-heading">
             <div class="verify-head">
               <h3 id="verify-heading">Account Verification</h3>
-              <span class="status-pill" [class]="accountVerificationPillClass(verificationStatus())">{{
+              <span class="status-pill" [class]="accountVerificationTone(verificationStatus())">{{
                 accountVerificationLabel(verificationStatus())
               }}</span>
             </div>
@@ -340,7 +340,7 @@
               <!-- Records before eBPCO (migration 069): register entries that may be this person's. -->
               <button type="button" class="records-hint" (click)="selectDetailTab('records')">
                 <app-icon name="archive" [size]="14" />
-                {{ suggestedCount() }} earlier record{{ suggestedCount() === 1 ? '' : 's' }} may be theirs
+                {{ plural(suggestedCount(), 'earlier record') }} may be theirs
                 <span class="records-hint-link">Review <app-icon name="chevron-right" [size]="13" /></span>
               </button>
             }
@@ -353,11 +353,11 @@
               @if (verificationDetail(); as v) {
                 <div><dt>ID type</dt><dd>{{ v.idType ?? '—' }}</dd></div>
                 <div><dt>ID number</dt><dd>{{ v.idNumber ?? '—' }}</dd></div>
-                <div><dt>ID sent</dt><dd>{{ v.submittedAt ? formatTimestamp(v.submittedAt) : '—' }}</dd></div>
+                <div><dt>ID sent</dt><dd>{{ formatDateTime(v.submittedAt) }}</dd></div>
                 @if (v.decidedAt) {
                   <div>
-                    <dt>{{ v.status === 'rejected' ? 'Returned' : v.status === 'verified' ? 'Verified' : 'Decided' }}</dt>
-                    <dd>{{ formatTimestamp(v.decidedAt) }}{{ v.decidedBy ? ' by ' + v.decidedBy : '' }}</dd>
+                    <dt>{{ v.status === 'rejected' ? 'Not accepted' : v.status === 'verified' ? 'Verified' : 'Decided' }}</dt>
+                    <dd>{{ formatDateTime(v.decidedAt) }}{{ v.decidedBy ? ' by ' + v.decidedBy : '' }}</dd>
                   </div>
                 }
                 @if (v.note) {
@@ -402,10 +402,11 @@
                 <h4>Compare with the profile</h4>
                 <dl class="info-list">
                   <div>
-                    <dt>Name</dt>
-                    <dd>{{ row.firstName }} {{ row.middleName ? row.middleName + ' ' : '' }}{{ row.lastName }}</dd>
+                    <!-- The middle name in full and in capitals, the way an ID prints it. -->
+                    <dt>Full name</dt>
+                    <dd>{{ officialNameOf(row) }}</dd>
                   </div>
-                  <div><dt>Date of birth</dt><dd>{{ row.dateOfBirth ?? '—' }}</dd></div>
+                  <div><dt>Date of birth</dt><dd>{{ formatDate(row.dateOfBirth) }}</dd></div>
                   <div><dt>Address</dt><dd>{{ profileAddressLine(row) }}</dd></div>
                 </dl>
               </div>
@@ -437,11 +438,12 @@
 
           <dl class="info-grid with-dividers">
             <div><dt>First name</dt><dd>{{ row.firstName }}</dd></div>
-            <div><dt>Middle name</dt><dd>{{ row.middleName ?? '—' }}</dd></div>
+            <div><dt>Middle name</dt><dd>{{ row.middleName || '—' }}</dd></div>
             <div><dt>Last name</dt><dd>{{ row.lastName }}</dd></div>
-            <div><dt>Date of birth</dt><dd>{{ row.dateOfBirth ?? '—' }}</dd></div>
-            <div><dt>Sex</dt><dd>{{ row.sex ?? '—' }}</dd></div>
-            <div><dt>Civil status</dt><dd>{{ row.civilStatus ?? '—' }}</dd></div>
+            <div><dt>Suffix</dt><dd>{{ row.suffix || '—' }}</dd></div>
+            <div><dt>Date of birth</dt><dd>{{ formatDate(row.dateOfBirth) }}</dd></div>
+            <div><dt>Sex</dt><dd>{{ choiceLabel('sex', row.sex) }}</dd></div>
+            <div><dt>Civil status</dt><dd>{{ choiceLabel('civilStatus', row.civilStatus) }}</dd></div>
             <div><dt>Nationality</dt><dd>{{ row.nationality ?? '—' }}</dd></div>
             <div><dt>Street</dt><dd>{{ row.street ?? '—' }}</dd></div>
             <div><dt>Barangay</dt><dd>{{ row.barangay ?? '—' }}</dd></div>
@@ -467,7 +469,7 @@
               <div class="form-row">
                 <div class="field">
                   <label class="field-label" for="rectify-field">Field</label>
-                  <select id="rectify-field" class="select-input" [(ngModel)]="rectifyField">
+                  <select id="rectify-field" class="select-input" [ngModel]="rectifyField()" (ngModelChange)="chooseRectifyField($event)">
                     <option value="">Select a field</option>
                     @for (f of rectifiableFields; track f.value) {
                       <option [value]="f.value">{{ f.label }}</option>
@@ -497,10 +499,21 @@
                         <option [value]="lguProvince()">{{ lguProvince() }}</option>
                       }
                     </select>
+                  } @else if (rectifyField() === 'suffix') {
+                    <!-- None clears it; the suffix is never typed into the last name (API 4). -->
+                    <select id="rectify-value" class="select-input" [(ngModel)]="rectifyValue">
+                      <option value="">None</option>
+                      @for (s of nameSuffixes; track s) {
+                        <option [value]="s">{{ s }}</option>
+                      }
+                    </select>
+                  } @else if (isNameField()) {
+                    <input id="rectify-value" class="text-input" appCapitalizeName [(ngModel)]="rectifyValue"
+                      [placeholder]="rectifyField() === 'middleName' ? 'Leave blank to clear' : 'Enter the corrected name'" />
                   } @else {
                     <input id="rectify-value" class="text-input" [(ngModel)]="rectifyValue"
                       [disabled]="!rectifyField()"
-                      [placeholder]="!rectifyField() ? 'Choose a field first' : rectifyField() === 'middleName' ? 'Leave blank to clear' : 'Enter the corrected value'" />
+                      [placeholder]="!rectifyField() ? 'Choose a field first' : rectifyField() === 'mobileNumber' ? 'e.g. 0917 123 4567' : 'Enter the corrected value'" />
                   }
                 </div>
               </div>
@@ -525,7 +538,7 @@
                   <li class="ba-business">
                     <span class="ba-business-icon"><app-icon name="building" [size]="16" /></span>
                     <span class="ba-business-name">{{ b.name }}</span>
-                    <span class="status-pill" [class]="b.status.toLowerCase()">{{ b.status }}</span>
+                    <span class="status-pill" [class]="tone('business', b.status)">{{ mapLabel('business', b.status) }}</span>
                   </li>
                 }
               </ul>
@@ -543,7 +556,7 @@
               <div class="table-wrap">
                 <table class="detail-table ba-app-table">
                   <thead>
-                    <tr><th>Reference</th><th>Permit Type</th><th>Status</th><th>Submitted</th><th aria-label="Open"></th></tr>
+                    <tr><th>Application no.</th><th>Permit type</th><th>Status</th><th>Submitted</th><th aria-label="Open"></th></tr>
                   </thead>
                   <tbody>
                     @for (a of row.applications; track a.id) {
@@ -555,9 +568,9 @@
                         </td>
                         <td>{{ a.permitType }}</td>
                         <td>
-                          <span class="status-pill" [class]="lifecyclePillClass(a.lifecycleStatus)">{{ a.lifecycleStatus }}</span>
+                          <span class="status-pill" [class]="tone('application', a.lifecycleStatus)">{{ mapLabel('application', a.lifecycleStatus) }}</span>
                         </td>
-                        <td class="ba-date">{{ a.submittedAt ? formatDay(a.submittedAt) : 'Not submitted' }}</td>
+                        <td class="ba-date">{{ a.submittedAt ? formatDate(a.submittedAt) : 'Not submitted' }}</td>
                         <td class="ba-open"><app-icon name="chevron-right" [size]="16" /></td>
                       </tr>
                     }
@@ -578,7 +591,7 @@
           } @else if (earlierRecords(); as records) {
             <app-citizen-earlier-records
               [records]="records"
-              [citizenName]="row.firstName + ' ' + row.lastName"
+              [citizenName]="personName(row)"
               [canKeep]="canKeepRecords()"
               (changed)="reloadEarlierRecords()"
             />
@@ -589,10 +602,10 @@
         @case ('sessions') {
           @if (row.sessions.length > 0) {
             <table class="detail-table">
-              <thead><tr><th>Started</th><th>Last Seen</th></tr></thead>
+              <thead><tr><th>Started</th><th>Last seen</th></tr></thead>
               <tbody>
                 @for (s of row.sessions; track s.id) {
-                  <tr><td>{{ formatTimestamp(s.createdAt) }}</td><td>{{ s.lastSeenAt ? formatTimestamp(s.lastSeenAt) : '—' }}</td></tr>
+                  <tr><td>{{ formatDateTime(s.createdAt) }}</td><td>{{ formatDateTime(s.lastSeenAt) }}</td></tr>
                 }
               </tbody>
             </table>
@@ -609,7 +622,7 @@
                   <div class="timeline-feed-body">
                     <div class="timeline-feed-head">
                       <span class="timeline-feed-title">{{ activityLabel(entry) }}</span>
-                      <span class="timeline-feed-time">{{ formatTimestamp(entry.occurredAt) }}</span>
+                      <span class="timeline-feed-time">{{ formatDateTime(entry.occurredAt) }}</span>
                     </div>
                     @if (entry.actorRole) { <p class="timeline-feed-text">by {{ entry.actorRole }}</p> }
                   </div>
@@ -642,13 +655,13 @@
           <app-icon name="alert-triangle" [size]="16" />
           <div>
             <p>
-              This citizen has {{ ongoingApplications().length }} application{{ ongoingApplications().length === 1 ? '' : 's' }}
+              This citizen has {{ plural(ongoingApplications().length, 'application') }}
               still awaiting officer action. Erasing this account will not cancel or pause them — they
               keep processing normally, but the citizen will no longer be able to sign in to track them.
             </p>
             <ul>
               @for (a of ongoingApplications(); track a.id) {
-                <li>{{ displayReference(a.referenceNumber) }} — {{ a.permitType }} ({{ a.lifecycleStatus }})</li>
+                <li>{{ displayReference(a.referenceNumber) }} — {{ a.permitType }} ({{ mapLabel('application', a.lifecycleStatus) }})</li>
               }
             </ul>
           </div>
@@ -673,8 +686,8 @@
     [title]="verifyInPerson() ? 'Verify this account in person?' : 'Verify this account?'"
     [message]="
       verifyInPerson()
-        ? 'Do this only after seeing a valid government ID at the counter that matches ' + target.firstName + ' ' + target.lastName + '’s profile. They can file applications from then on.'
-        : target.firstName + ' ' + target.lastName + '’s ID is accepted and the account verified. They can file applications from then on.'
+        ? 'Do this only after seeing a valid government ID at the counter that matches ' + personName(target) + '’s profile. They can file applications from then on.'
+        : personName(target) + '’s ID is accepted and the account verified. They can file applications from then on.'
     "
     [confirmLabel]="verifyInPerson() ? 'Verify in Person' : 'Verify Account'"
     reasonLabel="Note (optional)"
@@ -689,7 +702,7 @@
   <app-confirm-dialog
     title="Return this ID?"
     [message]="
-      target.firstName + ' ' + target.lastName + ' is told the ID was not accepted and asked to upload one again. The reason below is shown to them word for word.'
+      personName(target) + ' is told the ID was not accepted and asked to upload one again. The reason below is shown to them word for word.'
     "
     confirmLabel="Return ID"
     tone="danger"
@@ -720,7 +733,7 @@
 @if (revokeTarget(); as target) {
   <app-confirm-dialog
     title="Sign out every session?"
-    [message]="target.firstName + ' ' + target.lastName + ' will be signed out on every device immediately.'"
+    [message]="personName(target) + ' will be signed out on every device immediately.'"
     confirmLabel="Sign Out All Sessions"
     tone="danger"
     reasonLabel="Why is this citizen being signed out?"
@@ -749,7 +762,7 @@
 @if (disableTarget(); as target) {
   <app-confirm-dialog
     title="Disable this account?"
-    [message]="target.firstName + ' ' + target.lastName + ' will lose access immediately. The account is kept, not deleted, and can be enabled again.'"
+    [message]="personName(target) + ' will lose access immediately. The account is kept, not deleted, and can be enabled again.'"
     confirmLabel="Disable"
     tone="danger"
     reasonLabel="Why is this account being disabled?"
@@ -763,7 +776,7 @@
 @if (enableTarget(); as target) {
   <app-confirm-dialog
     title="Enable this account?"
-    [message]="target.firstName + ' ' + target.lastName + ' will regain the access it had before it was disabled.'"
+    [message]="personName(target) + ' will regain the access it had before it was disabled.'"
     confirmLabel="Enable"
     reasonLabel="Why is this account being enabled?"
     reasonPlaceholder="The citizen may ask, so say plainly."

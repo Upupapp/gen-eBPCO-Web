@@ -54,7 +54,7 @@
     </div>
   } @else {
     <p class="count-line">
-      {{ pendingCount() }} request{{ pendingCount() === 1 ? '' : 's' }} waiting.
+      {{ plural(pendingCount(), 'request') }} waiting.
     </p>
 
     <ul class="request-list">
@@ -64,7 +64,7 @@
             <div>
               <h3>{{ request.fullName }}</h3>
               <p class="request-meta">{{ request.officePosition }}</p>
-              <p class="request-meta">{{ request.email }} · {{ request.mobile }}</p>
+              <p class="request-meta">{{ request.email }} · {{ formatMobile(request.mobile) }}</p>
             </div>
             <span class="waiting">{{ waitingLabel(request) }}</span>
           </div>
@@ -267,7 +267,7 @@
                     [disabled]="working()"
                     (click)="confirmApprove()"
                   >
-                    {{ working() ? 'Approving…' : 'Approve and create account' }}
+                    {{ working() ? 'Approving…' : 'Approve and Create Account' }}
                   </button>
                 } @else {
                   <button
@@ -276,7 +276,7 @@
                     [disabled]="working()"
                     (click)="confirmReject()"
                   >
-                    {{ working() ? 'Rejecting…' : 'Reject request' }}
+                    {{ working() ? 'Rejecting…' : 'Reject Request' }}
                   </button>
                 }
               </div>

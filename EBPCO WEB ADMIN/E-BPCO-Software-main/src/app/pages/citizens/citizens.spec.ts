@@ -152,6 +152,27 @@ describe('Citizens — list', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('42');
     expect(text).toContain('40');
+    // The server counts the last 30 days, and the tile says so (EV-05).
+    expect(text).toContain('New in the last 30 days');
+    expect(text).not.toContain('New this month');
+  });
+
+  it('shows the server\'s display name ("Juan S. Dela Cruz Jr."), or builds it from the parts an older server sends', async () => {
+    http.expectOne((r) => r.url === '/staff/citizens').flush({
+      rows: [
+        citizenRow({ middleName: 'Santos', suffix: 'Jr.', name: 'Maria S. Santos Jr.', nameSort: 'Santos, Maria S. Jr.' }),
+        citizenRow({ id: 'c2222222-2222-4222-8222-222222222222', firstName: 'Jose', lastName: 'Rizal', middleName: 'Protasio' }),
+      ],
+      page: 1, pageSize: 10, total: 2,
+    });
+    http.expectOne((r) => r.url === '/staff/citizens/metrics').flush({
+      total: 2, active: 2, disabled: 0, emailVerified: 2, mobileVerified: 0, newLast30Days: 0,
+    });
+    await settle(fixture);
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Maria S. Santos Jr.');
+    expect(text).toContain('Jose P. Rizal');
   });
 
   it('debounces search input and sends it as `search=` once, not per keystroke', async () => {
@@ -204,12 +225,13 @@ describe('Citizens — list', () => {
     await settle(fixture);
 
     const page = fixture.nativeElement as HTMLElement;
-    expect(page.querySelector('tbody .status-pill.pending')?.textContent?.trim()).toBe('Waiting');
+    // The status map's words and colour (EV-09): the chip, the filter and the detail say the same.
+    expect(page.querySelector('tbody .status-pill.tone-blue')?.textContent?.trim()).toBe('Pending');
     expect(page.textContent).toContain('Email verified');
-    expect(page.textContent).toContain('Waiting for verification (1)');
+    expect(page.textContent).toContain('Pending verification (1)');
   });
 
-  it('the "Waiting for verification" chip filters the list to accounts an officer has to decide, and back', async () => {
+  it('the "Pending verification" chip filters the list to accounts an officer has to decide, and back', async () => {
     http.expectOne((r) => r.url === '/staff/citizens').flush({ rows: [], page: 1, pageSize: 10, total: 0 });
     http.expectOne((r) => r.url === '/staff/citizens/metrics').flush({
       total: 3, active: 3, disabled: 0, emailVerified: 3, mobileVerified: 0, newLast30Days: 0, pendingVerification: 2,
@@ -420,7 +442,7 @@ describe('Citizens — detail', () => {
     expect(component.canDisable()).toBe(false);
     expect(component.canErase()).toBe(false);
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).not.toContain('Disable account');
+    expect(text).not.toContain('Disable Account');
     expect(text).not.toContain('Erase Account');
   });
 
@@ -513,7 +535,9 @@ describe('Citizens — account verification (migration 067)', () => {
     expect(text()).toContain('PhilSys National ID (PhilID / ePhilID)');
     expect(text()).toContain('1234-5678-9012-3456');
     expect(text()).toContain('Private individual');
-    expect(text()).toContain('1990-05-12');
+    // The date of birth in the house date format, never the raw YYYY-MM-DD (EV-06).
+    expect(text()).toContain('May 12, 1990');
+    expect(text()).not.toContain('1990-05-12');
     expect(text()).toContain('Verify Account');
     expect(text()).toContain('Return ID');
   });
@@ -574,7 +598,7 @@ describe('Citizens — account verification (migration 067)', () => {
     expect(text()).toContain('Strong match');
     expect(text()).toContain('BP-2019-0412');
     expect(text()).toContain('Link selected (2)');
-    expect(text()).toContain('Not the same person');
+    expect(text().toLowerCase()).toContain('not the same person');
   });
 
   it('a role without staff:administer sees the status and the ID, but no decision', async () => {
@@ -585,6 +609,88 @@ describe('Citizens — account verification (migration 067)', () => {
     expect(text()).toContain('1234-5678-9012-3456');
     expect(text()).not.toContain('Verify Account');
     expect(text()).not.toContain('Return ID');
+  });
+
+  it('a refused ID reads "ID not accepted", in red, as the citizen reads it (EV-09)', async () => {
+    await mount(citizenDetail({
+      accountVerification: 'rejected',
+      verification: verification({ status: 'rejected', decidedAt: '2026-10-21T02:00:00.000Z', note: 'The photo is blurred.' }),
+    }));
+
+    const chip = (fixture.nativeElement as HTMLElement).querySelector('.verify-head .status-pill');
+    expect(chip?.textContent?.trim()).toBe('ID not accepted');
+    expect(chip?.classList.contains('tone-red')).toBe(true);
+    expect(text()).not.toContain('ID returned');
+  });
+
+  it('corrects the suffix from the select, sending it only when it is the field chosen, and reads the name back', async () => {
+    await mount(citizenDetail({ accountVerification: 'verified', verification: verification({ status: 'verified' }) }));
+
+    component.chooseRectifyField('suffix');
+    component.rectifyValue.set('Jr.');
+    expect(component.rectifyValueValid()).toBe(true);
+    void component.confirmRectify('Citizen showed a birth certificate');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const req = http.expectOne((r) => r.url === `/staff/citizens/${ID}/rectification`);
+    expect(req.request.body).toEqual({ reason: 'Citizen showed a birth certificate', changes: { suffix: 'Jr.' } });
+    req.flush({ rectified: true, mobileVerificationCleared: false });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    http.expectOne((r) => r.url === `/staff/citizens/${ID}`).flush(citizenDetail({
+      suffix: 'Jr.', name: 'Maria Santos Jr.', nameSort: 'Santos, Maria Jr.',
+      accountVerification: 'verified', verification: verification({ status: 'verified' }),
+    }));
+    await settle(fixture);
+
+    expect(text()).toContain('Maria Santos Jr.');
+  });
+
+  it('sends a name correction without a suffix, a cleared suffix as "", and a mobile as 09XXXXXXXXX', async () => {
+    await mount(citizenDetail({ suffix: 'Jr.', accountVerification: 'verified', verification: verification({ status: 'verified' }) }));
+
+    component.chooseRectifyField('lastName');
+    component.rectifyValue.set('Dela Cruz');
+    void component.confirmRectify('Typed wrong at sign-up');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const nameReq = http.expectOne((r) => r.url === `/staff/citizens/${ID}/rectification`);
+    expect(nameReq.request.body.changes).toEqual({ lastName: 'Dela Cruz' });
+    nameReq.flush({ rectified: true, mobileVerificationCleared: false });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    http.expectOne((r) => r.url === `/staff/citizens/${ID}`).flush(citizenDetail({
+      lastName: 'Dela Cruz', suffix: 'Jr.', accountVerification: 'verified', verification: verification({ status: 'verified' }),
+    }));
+    await settle(fixture);
+
+    component.chooseRectifyField('suffix');
+    expect(component.rectifyValue()).toBe('');
+    expect(component.rectifyValueValid()).toBe(true);
+    void component.confirmRectify('Not a junior after all');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const clearReq = http.expectOne((r) => r.url === `/staff/citizens/${ID}/rectification`);
+    expect(clearReq.request.body.changes).toEqual({ suffix: '' });
+    clearReq.flush({ rectified: true, mobileVerificationCleared: false });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    http.expectOne((r) => r.url === `/staff/citizens/${ID}`).flush(citizenDetail({
+      accountVerification: 'verified', verification: verification({ status: 'verified' }),
+    }));
+    await settle(fixture);
+
+    component.chooseRectifyField('mobileNumber');
+    component.rectifyValue.set('+63 917 765 4321');
+    expect(component.rectifyValueValid()).toBe(true);
+    void component.confirmRectify('New SIM, citizen present');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const mobileReq = http.expectOne((r) => r.url === `/staff/citizens/${ID}/rectification`);
+    expect(mobileReq.request.body.changes).toEqual({ mobileNumber: '09177654321' });
+    mobileReq.flush({ rectified: true, mobileVerificationCleared: true });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    http.expectOne((r) => r.url === `/staff/citizens/${ID}`).flush(citizenDetail({
+      mobileNumber: '09177654321', accountVerification: 'verified', verification: verification({ status: 'verified' }),
+    }));
+    await settle(fixture);
+
+    expect(text()).toContain('0917 765 4321');
   });
 
   it('Verify posts the optional note with an Idempotency-Key, then reloads the record', async () => {

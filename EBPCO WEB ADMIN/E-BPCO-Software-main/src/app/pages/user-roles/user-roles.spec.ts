@@ -348,6 +348,31 @@ describe('Staff directory', () => {
     expect(c.view()).toBe('detail');
   });
 
+  it('sends a new officer\'s email lower-cased, and shows the server\'s words when it refuses the name (API 7, 9)', async () => {
+    const fixture = await mount((http) => http.expectOne('/staff/users').flush({ data: [member()] }));
+    const c = page(fixture);
+    c.openCreate('fire-safety-evaluator');
+    c.editName.set('insp. jose cruz');
+    c.editEmail.set('  Jose.Cruz@Example.gov.ph ');
+    const pending = c.createAccount();
+
+    const http = TestBed.inject(HttpTestingController);
+    await tick();
+    const created = http.expectOne((r) => r.url === '/staff/users' && r.method === 'POST');
+    expect((created.request.body as { email: string }).email).toBe('jose.cruz@example.gov.ph');
+    // A refusal is shown in the server's own words, not "The request did not validate".
+    created.flush(
+      {
+        type: '/problems/validation-failed', title: 'The request did not validate', status: 400,
+        errors: [{ pointer: '/fullName', message: 'A name cannot be an email address. Enter the person\'s name.' }],
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await pending;
+
+    expect(c.editError()).toBe('A name cannot be an email address. Enter the person\'s name.');
+  });
+
   it('an administrator cannot delete, nor edit a super admin', async () => {
     const fixture = await mount(
       (http) => http.expectOne('/staff/users').flush({
@@ -452,6 +477,11 @@ describe('Staff directory', () => {
     // Still there. Its past decisions stay attributable.
     expect(rows.length).toBe(1);
     expect(rows[0]!.status).toBe('Inactive');
+    // Shown in the status map's word and colour (staffAccount): "Disabled", grey.
+    fixture.detectChanges();
+    const chip = (fixture.nativeElement as HTMLElement).querySelector('tbody .status-pill');
+    expect(chip?.textContent?.trim()).toBe('Disabled');
+    expect(chip?.classList.contains('tone-grey')).toBe(true);
   });
 
   it('a disabled account can be enabled again', async () => {

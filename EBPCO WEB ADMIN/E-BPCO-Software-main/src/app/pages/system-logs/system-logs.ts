@@ -11,6 +11,9 @@ import { AuditEvent } from '../../core/domain/audit.model';
 import { AuditApi, AuditEntry, auditActorLabel, describeAuditAction } from '../../core/api/audit.api';
 import { ToastService } from '../../shared/toast/toast.service';
 import { QueueLoadNotice } from '../../shared/queue-load-notice/queue-load-notice';
+import { formatDate, formatDateTime } from '../../core/format/date';
+import { EMPTY } from '../../core/format/empty';
+import { plural } from '../../core/format/plural';
 
 type LogTabKey = 'activity' | 'access' | 'error' | 'security' | 'events';
 
@@ -66,8 +69,7 @@ const NAMES = [
   'Rosa Mendoza',
 ];
 
-const MODULES = ['Applications', 'User Management', 'Billing', 'Workflow', 'Reports', 'Tenants'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MODULES = ['Applications', 'User Management', 'Payments', 'Workflow', 'Reports', 'Tenants'];
 
 function buildBaseRows(count: number): BaseRow[] {
   return Array.from({ length: count }, (_, i) => {
@@ -75,7 +77,8 @@ function buildBaseRows(count: number): BaseRow[] {
       city: TENANTS[i % TENANTS.length],
       name: NAMES[i % NAMES.length],
       phone: `63 9${(10 + (i % 89)).toString().padStart(2, '0')} ${(100 + i * 7).toString().padStart(3, '0')} ${(1000 + i * 37).toString().padStart(4, '0')}`,
-      date: `${(i % 27) + 1} ${MONTHS[i % 12]} 2026`,
+      // A Manila calendar day; shown through formatDateTime like a real entry (EV-07).
+      date: `2026-${String((i % 12) + 1).padStart(2, '0')}-${String((i % 27) + 1).padStart(2, '0')}`,
       ip: `192.168.${(i % 9) + 1}.${10 + i}`,
       status: i % 5 === 4 ? 'Inactive' : ('Active' as 'Active' | 'Inactive'),
     };
@@ -85,9 +88,8 @@ function buildBaseRows(count: number): BaseRow[] {
 function timestampFor(i: number, base: BaseRow): string {
   const hour24 = 8 + (i % 10);
   const minute = (i * 7) % 60;
-  const period = hour24 >= 12 ? 'PM' : 'AM';
-  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
-  return `${base.date} ${hour12}:${minute.toString().padStart(2, '0')} ${period}`;
+  // "Nov 4, 2026 · 4:00 PM", the one date-and-time shape, even for a sample row.
+  return formatDateTime(`${base.date}T${String(hour24).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00+08:00`);
 }
 
 function severityFor(i: number): 'Critical' | 'Warning' | 'Info' {
@@ -97,7 +99,7 @@ function severityFor(i: number): 'Critical' | 'Warning' | 'Info' {
 const ROW_COUNT = 24;
 const BASE_ROWS = buildBaseRows(ROW_COUNT);
 
-const ACCESS_EVENTS = ['Login Success', 'Login Failed', 'Password Reset', 'Session Expired'];
+const ACCESS_EVENTS = ['Signed In', 'Sign-In Failed', 'Password Reset', 'Session Expired'];
 const DEVICES = ['Chrome / Windows', 'Safari / macOS', 'Edge / Windows', 'Chrome / Android'];
 
 const ERROR_TYPES = [
@@ -120,7 +122,7 @@ const ERROR_MESSAGES = [
 const SAMPLE_MARKER = 'SAMPLE - not real activity';
 
 const SECURITY_EVENTS = [
-  'Failed Login Attempt',
+  'Failed Sign-In Attempt',
   'Password Changed',
   'Suspicious IP Blocked',
   '2FA Enabled',
@@ -218,9 +220,9 @@ export interface RelatedLogEvent {
 // on one shared label.
 const OUTCOME_FIELD_LABELS = new Set([
   'Result',
-  'Authentication Outcome',
-  'Resolution State',
-  'System Response',
+  'Authentication outcome',
+  'Resolution state',
+  'System response',
   'Outcome',
 ]);
 const POSITIVE_OUTCOME_VALUES = new Set([
@@ -317,8 +319,8 @@ const ACTIVITY_EVENT_RULES: {
   },
   {
     test: (a) => a.startsWith('Assessment') || a.startsWith('Transaction'),
-    eventType: 'Billing Update',
-    module: 'Billing',
+    eventType: 'Payment Update',
+    module: 'Payments',
     severity: () => 'Info',
   },
   {
@@ -358,10 +360,10 @@ const REAL_ACTION_MODULE_BY_PREFIX: Record<string, string> = {
   evaluation: 'Applications',
   instruction: 'Applications',
   document: 'Applications',
-  assessment: 'Billing',
-  payment: 'Billing',
-  'fee-schedule': 'Billing',
-  'payment-method': 'Billing',
+  assessment: 'Payments',
+  payment: 'Payments',
+  'fee-schedule': 'Payments',
+  'payment-method': 'Payments',
   permit: 'Workflow',
   staff: 'User Management',
   access: 'User Management',
@@ -375,17 +377,9 @@ const REAL_ACTION_MODULE_BY_PREFIX: Record<string, string> = {
   delivery: 'Workflow',
 };
 
-/** The server's raw ISO timestamp, in the same `en-PH` display shape the rest of this portal already uses for a real timestamp (see user-roles.ts's `formatLastActive`). */
+/** The server's raw ISO timestamp as "Nov 4, 2026 · 4:00 PM" in Manila (core/format/date.ts). */
 function formatLogTimestamp(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString('en-PH', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
+  return formatDateTime(value);
 }
 
 function classifyRealAuditAction(
@@ -436,6 +430,8 @@ export class SystemLogs {
    * one honest-looking heading would be worse than either alone.
    */
   private readonly audit = inject(AuditApi);
+  /** "1 entry" / "3 entries" (one plural helper, no inline endings). */
+  protected readonly plural = plural;
   protected readonly securityEntries = signal<readonly AuditEntry[]>([]);
   protected readonly securityLive = signal(false);
   protected readonly securityLoading = signal(false);
@@ -566,15 +562,14 @@ export class SystemLogs {
     if (rows.length === 0) return 'No entries yet';
     const times = rows.map((r) => new Date(r.occurredAt).getTime()).filter((t) => !Number.isNaN(t));
     if (times.length === 0) return 'No entries yet';
-    const fmt = (t: number) =>
-      new Date(t).toLocaleDateString('en-PH', { day: 'numeric', month: 'short', year: 'numeric' });
+    const fmt = (t: number) => formatDate(new Date(t));
     const earliest = fmt(Math.min(...times));
     const latest = fmt(Math.max(...times));
     return earliest === latest ? earliest : `${earliest} - ${latest}`;
   });
 
   // Every tile here is derived from the same row arrays the tables below
-  // render — "Total Logs (Today)" always equals the real row count for
+  // render — "Total logs (today)" always equals the real row count for
   // that tab instead of an unrelated hardcoded figure like the previous
   // "20,203" (which stayed fixed even though only 24 rows exist per tab).
   // The old "vs yesterday" trend chips are dropped rather than kept
@@ -599,7 +594,7 @@ export class SystemLogs {
           icon: 'logs',
           tone: 'info',
           illustration: 'logs',
-          label: 'Total Logs (Today)',
+          label: 'Total logs (today)',
           value: String(activity.length),
           footnote: 'All activity logged today',
         },
@@ -607,7 +602,7 @@ export class SystemLogs {
           icon: 'alert-circle',
           tone: 'danger',
           illustration: 'critical',
-          label: 'Errors (Critical)',
+          label: 'Errors (critical)',
           value: String(activity.filter((r) => r.severity === 'Critical').length),
           footnote: pct(activity.filter((r) => r.severity === 'Critical').length, activity.length),
         },
@@ -615,7 +610,7 @@ export class SystemLogs {
           icon: 'alert-triangle',
           tone: 'warning',
           illustration: 'warning',
-          label: 'Warnings (Today)',
+          label: 'Warnings (today)',
           value: String(activity.filter((r) => r.severity === 'Warning').length),
           footnote: pct(activity.filter((r) => r.severity === 'Warning').length, activity.length),
         },
@@ -641,7 +636,7 @@ export class SystemLogs {
           icon: 'logs',
           tone: 'info',
           illustration: 'logs',
-          label: 'Total Logs (Today)',
+          label: 'Total logs (today)',
           value: String(access.length),
           footnote: 'All access events today',
         },
@@ -649,17 +644,17 @@ export class SystemLogs {
           icon: 'check-circle',
           tone: 'success',
           illustration: 'success',
-          label: 'Successful logins',
-          value: String(access.filter((r) => r.event === 'Login Success').length),
-          footnote: pct(access.filter((r) => r.event === 'Login Success').length, access.length),
+          label: 'Successful sign-ins',
+          value: String(access.filter((r) => r.event === 'Signed In').length),
+          footnote: pct(access.filter((r) => r.event === 'Signed In').length, access.length),
         },
         {
           icon: 'alert-triangle',
           tone: 'warning',
           illustration: 'warning',
-          label: 'Failed logins',
-          value: String(access.filter((r) => r.event === 'Login Failed').length),
-          footnote: pct(access.filter((r) => r.event === 'Login Failed').length, access.length),
+          label: 'Failed sign-ins',
+          value: String(access.filter((r) => r.event === 'Sign-In Failed').length),
+          footnote: pct(access.filter((r) => r.event === 'Sign-In Failed').length, access.length),
         },
         {
           icon: 'shield',
@@ -683,7 +678,7 @@ export class SystemLogs {
           icon: 'alert-circle',
           tone: 'info',
           illustration: 'logs',
-          label: 'Total Errors (Today)',
+          label: 'Total errors (today)',
           value: String(error.length),
           footnote: 'All errors logged today',
         },
@@ -725,7 +720,7 @@ export class SystemLogs {
           icon: 'shield',
           tone: 'info',
           illustration: 'logs',
-          label: 'Security Events (Today)',
+          label: 'Security events (today)',
           value: String(security.length),
           footnote: 'All security events today',
         },
@@ -733,10 +728,10 @@ export class SystemLogs {
           icon: 'lock',
           tone: 'danger',
           illustration: 'critical',
-          label: 'Failed login attempts',
-          value: String(security.filter((r) => r.eventType === 'Failed Login Attempt').length),
+          label: 'Failed sign-in attempts',
+          value: String(security.filter((r) => r.eventType === 'Failed Sign-In Attempt').length),
           footnote: pct(
-            security.filter((r) => r.eventType === 'Failed Login Attempt').length,
+            security.filter((r) => r.eventType === 'Failed Sign-In Attempt').length,
             security.length,
           ),
         },
@@ -778,7 +773,7 @@ export class SystemLogs {
           icon: 'gear',
           tone: 'info',
           illustration: 'logs',
-          label: 'System Events (Today)',
+          label: 'System events (today)',
           value: String(events.length),
           footnote: 'All system events today',
         },
@@ -1313,7 +1308,7 @@ export class SystemLogs {
       Title: log.title,
       Timestamp: log.timestamp,
       Status: log.status,
-      Severity: log.severity ?? 'N/A',
+      Severity: log.severity ?? EMPTY,
     };
     for (const f of log.fields) row[f.label] = f.value;
 
@@ -1380,7 +1375,7 @@ export class SystemLogs {
    *
    * The on-screen disclaimer is honest and unconditional, but it is bound to
    * the screen. Export walks the data out of the room: a file called
-   * `system-logs-security.csv`, holding invented "Failed Login Attempt" and
+   * `system-logs-security.csv`, holding invented "Failed Sign-In Attempt" and
    * "Suspicious IP Blocked" rows with IP addresses and timestamps, is
    * indistinguishable from a real security log once it is sitting in a folder,
    * attached to an email, or handed to an auditor. Nothing about the file said
@@ -1429,6 +1424,6 @@ export class SystemLogs {
       this.toast.info('Nothing to export — no rows match the current filters.');
       return;
     }
-    this.toast.success(`Exported ${count} row${count === 1 ? '' : 's'}.`);
+    this.toast.success(`Exported ${plural(count, 'row')}.`);
   }
 }

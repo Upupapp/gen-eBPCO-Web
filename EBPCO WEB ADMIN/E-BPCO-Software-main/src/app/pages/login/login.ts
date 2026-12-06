@@ -6,8 +6,7 @@ import { DilgSeal } from '../../shared/dilg-seal/dilg-seal';
 import { SessionService } from '../../core/session/session.service';
 import { IdentityApi } from '../../core/api/identity.api';
 import { ApiError } from '../../core/api/problem';
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { validateEmail } from '../../shared/utils/validators';
 
 @Component({
   selector: 'app-login',
@@ -86,8 +85,9 @@ export class Login {
   async sendForgotPassword(): Promise<void> {
     if (this.forgotPasswordSending()) return;
     this.forgotPasswordError.set('');
-    const normalized = this.forgotPasswordEmail.trim().toLowerCase();
-    if (!EMAIL_PATTERN.test(normalized)) {
+    // The portal's one email pattern, lower-cased (ED-11).
+    const { valid: forgotValid, normalized } = validateEmail(this.forgotPasswordEmail);
+    if (!forgotValid) {
       this.forgotPasswordError.set('Please enter a valid email address.');
       return;
     }
@@ -166,8 +166,9 @@ export class Login {
       return;
     }
 
-    const normalized = this.email.trim().toLowerCase();
-    if (!EMAIL_PATTERN.test(normalized)) {
+    // The portal's one email pattern, lower-cased (ED-11).
+    const { valid: emailValid, normalized } = validateEmail(this.email);
+    if (!emailValid) {
       this.emailError.set('Please enter a valid email address.');
       return;
     }

@@ -67,3 +67,13 @@ export function toProblem(status: number, body: unknown): Problem {
       : {}),
   };
 }
+
+/**
+ * The words a person can act on: a validation refusal's title is only "The
+ * request did not validate"; its first field message says what to fix, e.g.
+ * "A name cannot be an email address. Enter the person's name." (API change 7).
+ */
+export function readableProblemMessage(error: ApiError): string {
+  const field = error.problem.fieldErrors?.find((fieldError) => fieldError.message.trim() !== '');
+  return field?.message ?? error.message;
+}
