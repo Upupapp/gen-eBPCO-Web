@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { ApplicationIntake, parseSiteLine, siteLine } from './application-intake';
 import { ApplicationStore } from '../../core/domain/application-store';
@@ -452,6 +453,7 @@ describe('ApplicationIntake — filing goes through the real backend', () => {
     TestBed.configureTestingModule({
       imports: [ApplicationIntake],
       providers: [
+        provideRouter([]),
         {
           provide: StaffApplicationsApi,
           useValue: {
@@ -564,6 +566,21 @@ describe('ApplicationIntake — filing goes through the real backend', () => {
     expect(store.applications().find((a: ApplicationRecord) => a.id === 'APP-1')).toBeUndefined();
   });
 
+  it('sends the officer back to Business with a link when the registration number is on record (API 28)', async () => {
+    const message = 'This registration number is already on record for "Reyes Hardware". Open that business instead.';
+    setup({ kind: 'refused', message, takenBusiness: { id: 'BIZ-OLD', name: 'Reyes Hardware' } });
+
+    await component.submit();
+    fixture.detectChanges();
+
+    expect(component.currentStep()).toBe('business');
+    const link = (fixture.nativeElement as HTMLElement).querySelector('a.taken-link');
+    expect(link?.textContent?.trim()).toBe('Open Reyes Hardware');
+    expect(link?.getAttribute('href')).toBe('/businesses/BIZ-OLD');
+    expect(link?.parentElement?.textContent).toContain(message);
+    expect(store.applications().find((a: ApplicationRecord) => a.id === 'APP-1')).toBeUndefined();
+  });
+
   it('prevents a duplicate submission from filing a second time', async () => {
     setup({ kind: 'done', applicationId: 'APP-1', referenceNumber: 'E-BPCO-2026-000099', applicantId: 'APL-9' });
 
@@ -624,6 +641,7 @@ describe('ApplicationIntake — Applying As', () => {
     TestBed.configureTestingModule({
       imports: [ApplicationIntake],
       providers: [
+        provideRouter([]),
         {
           provide: StaffApplicationsApi,
           useValue: {
@@ -983,6 +1001,7 @@ describe('ApplicationIntake — use or character of occupancy', () => {
     TestBed.configureTestingModule({
       imports: [ApplicationIntake],
       providers: [
+        provideRouter([]),
         {
           provide: StaffApplicationsApi,
           useValue: {

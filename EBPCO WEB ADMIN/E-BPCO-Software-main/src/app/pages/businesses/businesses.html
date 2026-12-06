@@ -585,7 +585,14 @@
               <!-- ED-13: no city/province selects; the server fixes both. -->
               <p class="field-hint">City and province are always {{ lguPlace() }}.</p>
 
-              @if (editError(); as err) { <div class="field error">{{ err }}</div> }
+              @if (editError(); as err) {
+                <div class="field error">
+                  {{ err }}
+                  @if (editTakenBusiness(); as taken) {
+                    <a class="taken-link" [routerLink]="['/businesses', taken.id]">Open {{ taken.name }}</a>
+                  }
+                </div>
+              }
 
               <div style="display:flex; gap:10px; margin-top:8px;">
                 <button type="button" class="btn-outline" [disabled]="savingEdit()" (click)="cancelEditBusiness()">Cancel</button>
@@ -865,10 +872,16 @@
           [attr.aria-invalid]="registrationNumberError() !== null"
           [attr.aria-describedby]="registrationNumberError() !== null ? 'business-reg-number-error' : null"
           [(ngModel)]="newBusiness.registrationNumber"
-          (ngModelChange)="registrationNumberError.set(null)"
+          (ngModelChange)="registrationNumberError.set(null); registrationTakenBy.set(null)"
         />
         @if (registrationNumberError(); as problem) {
-          <p id="business-reg-number-error" class="field-error-text" role="alert">{{ problem }}</p>
+          <p id="business-reg-number-error" class="field-error-text" role="alert">
+            {{ problem }}
+            <!-- API 28: the 409 names the business holding the number. -->
+            @if (registrationTakenBy(); as taken) {
+              <a class="taken-link" [routerLink]="['/businesses', taken.id]">Open {{ taken.name }}</a>
+            }
+          </p>
         }
 
         <label for="business-date-registered" class="field-label">Date registered</label>

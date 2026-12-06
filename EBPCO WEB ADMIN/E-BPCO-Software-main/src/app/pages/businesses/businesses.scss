@@ -578,6 +578,14 @@ h2 {
   line-height: 1.4;
 }
 
+/* API 28: the business already holding a registration number, linked after the server's sentence. */
+.taken-link {
+  margin-left: 0.35rem;
+  color: $color-info-700;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 .text-input.has-error {
   border-color: $color-danger;
 }

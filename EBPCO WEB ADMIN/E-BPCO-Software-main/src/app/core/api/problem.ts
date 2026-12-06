@@ -20,6 +20,15 @@ export interface Problem {
   readonly detail?: string;
   readonly fieldErrors?: readonly FieldError[];
   readonly correlationId?: string;
+  /**
+   * Extension members some refusals carry at the top level. A 409 for a
+   * registration number already on record (API 28) says `reason:
+   * 'registration-taken'` and names the business holding it. Absent from an
+   * older server.
+   */
+  readonly reason?: string;
+  readonly businessId?: string;
+  readonly businessName?: string;
 }
 
 /** Thrown by the client so callers can catch a shape rather than inspect a status. */
@@ -76,4 +85,22 @@ export function toProblem(status: number, body: unknown): Problem {
 export function readableProblemMessage(error: ApiError): string {
   const field = error.problem.fieldErrors?.find((fieldError) => fieldError.message.trim() !== '');
   return field?.message ?? error.message;
+}
+
+/** The business already holding a registration number, as a 409 names it. */
+export interface TakenBusiness {
+  readonly id: string;
+  readonly name: string;
+}
+
+/**
+ * The business a 409 says already holds the registration number (API 28),
+ * so the screen can link to it; null for any other refusal, and from an
+ * older server that only wrote the sentence.
+ */
+export function registrationTakenBy(error: ApiError): TakenBusiness | null {
+  const { status, reason, businessId, businessName } = error.problem;
+  if (status !== 409 || reason !== 'registration-taken') return null;
+  if (typeof businessId !== 'string' || businessId === '') return null;
+  return { id: businessId, name: typeof businessName === 'string' && businessName.trim() !== '' ? businessName : 'that business' };
 }

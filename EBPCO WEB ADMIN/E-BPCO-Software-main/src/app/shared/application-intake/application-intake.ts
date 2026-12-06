@@ -1,6 +1,7 @@
 import { FieldErrorLink } from '../utils/field-error.directive';
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Icon } from '../icon/icon';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { ApplicationRecord } from '../../core/domain/application.model';
@@ -28,6 +29,7 @@ import {
 } from '../utils/validators';
 import { ToastService } from '../toast/toast.service';
 import { FileOnBehalfInput, StaffApplicationsApi } from '../../core/api/staff-applications.api';
+import { TakenBusiness } from '../../core/api/problem';
 import { StaffCitizensApi } from '../../core/api/staff-citizens.api';
 import { IdentityApi } from '../../core/api/identity.api';
 import { QueueLoader } from '../../core/domain/queue-loader';
@@ -161,7 +163,7 @@ function withArticle(permitType: string): string {
  */
 @Component({
   selector: 'app-application-intake',
-  imports: [FormsModule, Icon, CapitalizeNameDirective, DeliveryAddressForm, FieldErrorLink],
+  imports: [FormsModule, Icon, CapitalizeNameDirective, DeliveryAddressForm, FieldErrorLink, RouterLink],
   templateUrl: './application-intake.html',
   styleUrl: './application-intake.scss',
 })
@@ -576,6 +578,22 @@ export class ApplicationIntake {
    * back to the field it is about, on the Application information step, as
    * well as the usual banner and toast.
    */
+  /**
+   * The new business's registration number is already on record (409, API
+   * 28): the server's sentence and a link to that business, under the
+   * number box on the Business step, until the officer changes the number.
+   */
+  protected readonly registrationTaken = signal<(TakenBusiness & { readonly message: string }) | null>(null);
+
+  private routeRegistrationTaken(taken: TakenBusiness | null | undefined, message: string): void {
+    if (!taken) return;
+    this.registrationTaken.set({ ...taken, message });
+    const step = this.steps.findIndex((s) => s.key === 'business');
+    if (step < 0) return;
+    this.attempted.update((set) => new Set(set).add('business'));
+    this.stepIndex.set(step);
+  }
+
   private routeOccupancyRefusal(message: string): void {
     if (!isOccupancyMessage(message)) return;
     this.occupancyServerError.set(message);
@@ -1348,6 +1366,7 @@ export class ApplicationIntake {
         }
         if (result.kind !== 'done') {
           if (result.kind !== 'unavailable') this.routeOccupancyRefusal(result.message);
+          if (result.kind === 'refused') this.routeRegistrationTaken(result.takenBusiness, result.message);
           this.toast.error(
             result.kind === 'unavailable' ? 'This deployment cannot save drafts yet.' : result.message,
           );
@@ -1462,6 +1481,7 @@ export class ApplicationIntake {
               ? 'This deployment cannot file applications on behalf of an applicant yet.'
               : result.message;
           this.routeOccupancyRefusal(message);
+          if (result.kind === 'refused') this.routeRegistrationTaken(result.takenBusiness, message);
           this.submitError.set(message);
           this.toast.error(message);
           return;

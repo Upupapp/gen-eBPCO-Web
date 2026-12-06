@@ -417,6 +417,60 @@ describe('Businesses — real business directory (P-4b, GET /staff/businesses)',
     expect(shown?.textContent).toContain(detail);
   });
 
+  it('links the business a 409 names as holding the number (API 28)', async () => {
+    const { fixture, component } = await mountReal((http) => http.expectOne('/staff/businesses').flush({ data: [] }));
+    const http = TestBed.inject(HttpTestingController);
+    fillCreateForm(component);
+    const saving = component.createBusiness();
+    await tick();
+    const detail = 'This registration number is already on record for "Reyes Hardware". Open that business instead.';
+    http.expectOne((r) => r.method === 'POST' && r.url === '/staff/businesses').flush(
+      {
+        type: 'https://errors.ebpco/conflict', title: 'The resource is not in a state that permits this', status: 409, detail,
+        reason: 'registration-taken', businessId: 'BIZ-OLD', businessName: 'Reyes Hardware',
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await saving;
+    fixture.detectChanges();
+    const shown = (fixture.nativeElement as HTMLElement).querySelector('#business-reg-number-error');
+    expect(shown?.textContent).toContain(detail);
+    const link = shown?.querySelector('a.taken-link');
+    expect(link?.textContent?.trim()).toBe('Open Reyes Hardware');
+    expect(link?.getAttribute('href')).toBe('/businesses/BIZ-OLD');
+  });
+
+  it('a 409 from an older server (no business named) shows the sentence without a link', async () => {
+    const { fixture, component } = await mountReal((http) => http.expectOne('/staff/businesses').flush({ data: [] }));
+    const http = TestBed.inject(HttpTestingController);
+    fillCreateForm(component);
+    const saving = component.createBusiness();
+    await tick();
+    const detail = 'This registration number is already on record for another business.';
+    http.expectOne((r) => r.method === 'POST' && r.url === '/staff/businesses').flush(
+      { type: 'https://errors.ebpco/conflict', title: 'The resource is not in a state that permits this', status: 409, detail },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await saving;
+    fixture.detectChanges();
+    expect(component.registrationTakenBy()).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('a.taken-link')).toBeNull();
+  });
+
+  it('opens the business a /businesses/:id link names, read from the server when not in the list', async () => {
+    const { fixture, component } = await mountReal((http) => http.expectOne('/staff/businesses').flush({ data: [] }));
+    const http = TestBed.inject(HttpTestingController);
+    const other = { ...realBusiness({ id: 'BIZ-OLD', name: 'Reyes Hardware' }), applications: [] };
+    fixture.componentRef.setInput('id', 'BIZ-OLD');
+    fixture.detectChanges();
+    for (let round = 0; round < 3; round += 1) {
+      await tick();
+      http.match('/staff/businesses/BIZ-OLD').forEach((r) => r.flush(other));
+    }
+    expect(component.view()).toBe('detail');
+    expect(component.selectedBusiness()?.id).toBe('BIZ-OLD');
+  });
+
   it('shows the server\'s same-name warning and a name check after the save, without blocking it', async () => {
     const { fixture, component } = await mountReal((http) => http.expectOne('/staff/businesses').flush({ data: [] }));
     const http = TestBed.inject(HttpTestingController);
@@ -463,5 +517,56 @@ describe('Businesses — real business directory (P-4b, GET /staff/businesses)',
     await drain(http);
     await saving;
     expect(component.editingBusiness()).toBe(false);
+  });
+
+  async function openEdit() {
+    const mounted = await mountReal((http) => http.expectOne('/staff/businesses').flush({ data: [realBusiness()] }));
+    const http = TestBed.inject(HttpTestingController);
+    mounted.component.openDetail(mounted.component.businessRows()[0]);
+    mounted.fixture.detectChanges();
+    http.expectOne('/staff/businesses/BIZ-1').flush({ ...realBusiness(), applications: [] });
+    await tick();
+    mounted.component.startEditBusiness();
+    mounted.component.editForm.set({ name: 'Reyes Hardware', category: 'Retail', street: '12 Rizal St', barangay: 'Poblacion' });
+    return { ...mounted, http };
+  }
+
+  it('shows the same-name warning a staff edit returns, after the save (API 29)', async () => {
+    const { fixture, component, http } = await openEdit();
+    const saving = component.saveEditBusiness();
+    await tick();
+    const message = 'This owner already has a business named "Reyes Hardware". Check that it is not the same business.';
+    http.expectOne((r) => r.method === 'PATCH' && r.url === '/staff/businesses/BIZ-1').flush({
+      ...realBusiness({ name: 'Reyes Hardware' }), warnings: [{ code: 'same-name', message, businessId: 'BIZ-2' }],
+    });
+    await drain(http);
+    await saving;
+    expect(component.editingBusiness()).toBe(false);
+    expect(component.saveNotices()).toEqual([{ text: message, businessId: 'BIZ-2' }]);
+    fixture.detectChanges();
+    const notices = (fixture.nativeElement as HTMLElement).querySelector('.save-notices');
+    expect(notices?.textContent).toContain(message);
+    expect(notices?.textContent).toContain('Open That Business');
+  });
+
+  it('keeps the edit open on a 409 and links the business holding the number (API 28)', async () => {
+    const { fixture, component, http } = await openEdit();
+    const saving = component.saveEditBusiness();
+    await tick();
+    const detail = 'This registration number is already on record for "Santos Bakery". Open that business instead.';
+    http.expectOne((r) => r.method === 'PATCH' && r.url === '/staff/businesses/BIZ-1').flush(
+      {
+        type: 'https://errors.ebpco/conflict', title: 'The resource is not in a state that permits this', status: 409, detail,
+        reason: 'registration-taken', businessId: 'BIZ-9', businessName: 'Santos Bakery',
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await saving;
+    expect(component.editingBusiness()).toBe(true);
+    expect(component.editError()).toBe(detail);
+    fixture.detectChanges();
+    const link = (fixture.nativeElement as HTMLElement).querySelector('.field.error a.taken-link');
+    expect(link?.textContent?.trim()).toBe('Open Santos Bakery');
+    expect(link?.getAttribute('href')).toBe('/businesses/BIZ-9');
   });
 });

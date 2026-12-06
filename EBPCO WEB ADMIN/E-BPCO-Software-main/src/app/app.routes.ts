@@ -139,6 +139,13 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/businesses/businesses').then((m) => m.Businesses),
       },
       {
+        // One business's detail as a linkable URL, like `citizens/:id`: a
+        // 409 naming the business that already holds a registration number
+        // links here (API 28).
+        path: 'businesses/:id',
+        loadComponent: () => import('./pages/businesses/businesses').then((m) => m.Businesses),
+      },
+      {
         path: 'citizens',
         loadComponent: () => import('./pages/citizens/citizens').then((m) => m.Citizens),
       },

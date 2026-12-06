@@ -241,6 +241,13 @@ p.required-legend {
   @include ui.field-error-icon;
 }
 
+// API 28: the business already holding a registration number.
+.taken-link {
+  color: $color-info-700;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 .field-hint {
   color: $color-ink-400;
   font-size: 0.72rem;

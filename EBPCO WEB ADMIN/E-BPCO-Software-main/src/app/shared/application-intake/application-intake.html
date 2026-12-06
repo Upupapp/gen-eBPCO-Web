@@ -511,11 +511,21 @@
                 required
                 aria-required="true"
                 [(ngModel)]="business.registrationNumber"
+                (ngModelChange)="registrationTaken.set(null)"
                 name="bizRegNumber"
                 placeholder="DTI / SEC / CDA number"
               />
               @if (showStepErrors() && !business.registrationNumber.trim()) {
                 <span class="field-error">Registration / reference number is required.</span>
+              }
+              <!-- API 28: already on record; the server names the business holding it. -->
+              @if (registrationTaken(); as taken) {
+                <span class="field-error" role="alert">
+                  <span>
+                    {{ taken.message }}
+                    <a class="taken-link" [routerLink]="['/businesses', taken.id]">Open {{ taken.name }}</a>
+                  </span>
+                </span>
               }
             </label>
             <label class="field">

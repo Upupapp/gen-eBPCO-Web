@@ -1,8 +1,8 @@
 import { ListDatePipe } from '../../shared/utils/list-date.pipe';
 import { TeamsApi } from '../../core/api/teams.api';
-import { Component, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Topbar } from '../../shared/topbar/topbar';
 import { QueueLoadNotice } from '../../shared/queue-load-notice/queue-load-notice';
 import { Icon } from '../../shared/icon/icon';
@@ -23,6 +23,7 @@ import { REAL_CATEGORY_OPTIONS } from '../../core/domain/business-categories';
 import {
   BusinessSaveWarning, StaffBusinessesApi, StaffBusinessDetail, StaffBusinessImported, StaffBusinessRow,
 } from '../../core/api/staff-businesses.api';
+import { TakenBusiness } from '../../core/api/problem';
 import { ImportedBadge } from '../../shared/records/imported-badge';
 import { HolderLinkPanel } from '../../shared/records/holder-link-panel';
 import { RecordImportDialog } from '../../shared/records/record-import-dialog';
@@ -125,7 +126,7 @@ interface GrowthPoint {
   selector: 'app-businesses',
   imports: [Topbar,
     QueueLoadNotice, Icon, Avatar, KpiCard, Pagination, FormsModule, FilterPanel, ConfirmDialog,
-    CapitalizeNameDirective, ImportedBadge, HolderLinkPanel, RecordImportDialog, ListDatePipe],
+    CapitalizeNameDirective, ImportedBadge, HolderLinkPanel, RecordImportDialog, ListDatePipe, RouterLink],
   templateUrl: './businesses.html',
   styleUrl: './businesses.scss',
 })
@@ -144,6 +145,13 @@ export class Businesses {
   protected readonly realListError = signal<string | null>(null);
   private readonly toast = inject(ToastService);
 
+  /**
+   * `/businesses/:id` (withComponentInputBinding): opens that business's
+   * detail, e.g. from a 409 that names the business already holding a
+   * registration number (API 28). Absent on the plain list.
+   */
+  readonly id = input<string>();
+
   constructor(private readonly router: Router) {
     effect(() => {
       const isSeed = this.store.isSeedData();
@@ -153,6 +161,24 @@ export class Businesses {
         });
       }
     });
+    effect(() => {
+      const id = this.id();
+      if (!id || this.store.isSeedData()) return;
+      untracked(() => void this.openBusinessById(id));
+    });
+  }
+
+  /** Opens one business's detail by id: from the list when it is there, else from `GET /staff/businesses/:id`. */
+  private async openBusinessById(businessId: string): Promise<boolean> {
+    const listed = (this.realRows() ?? []).find((r) => r.id === businessId);
+    if (listed) {
+      this.openDetail(this.toRealBusinessRow(listed));
+      return true;
+    }
+    const result = await this.businessesApi.detail(businessId);
+    if (result.kind !== 'ok') return false;
+    this.openDetail(this.toRealBusinessRow(result.detail));
+    return true;
   }
 
   private async loadRealBusinesses(): Promise<void> {
@@ -237,14 +263,16 @@ export class Businesses {
     this.saveNotices.set([]);
   }
 
-  /** Opens the other business a warning names, when it is in the list. */
-  protected openNoticeBusiness(businessId: string): void {
+  /** Opens the other business a warning names: from the list, else read from the server. */
+  protected async openNoticeBusiness(businessId: string): Promise<void> {
     const row = this.businessRows().find((r) => r.id === businessId);
-    if (!row) {
-      this.toast.info('That business is not in the list on this page. Search for it by name.');
+    if (row) {
+      this.openDetail(row);
       return;
     }
-    this.openDetail(row);
+    if (this.store.isSeedData() || !(await this.openBusinessById(businessId))) {
+      this.toast.info('That business could not be opened here. Search for it by name.');
+    }
   }
 
   /**
@@ -601,6 +629,8 @@ export class Businesses {
   } | null>(null);
   protected readonly savingEdit = signal(false);
   protected readonly editError = signal<string | null>(null);
+  /** The business already holding a registration number the edit sent (409, API 28), linked beside the error. */
+  protected readonly editTakenBusiness = signal<TakenBusiness | null>(null);
 
   protected startEditBusiness(): void {
     const detail = this.realDetail();
@@ -609,6 +639,7 @@ export class Businesses {
       name: detail.name, category: detail.category, street: detail.street ?? '', barangay: detail.barangay,
     });
     this.editError.set(null);
+    this.editTakenBusiness.set(null);
     this.editingBusiness.set(true);
   }
 
@@ -616,6 +647,7 @@ export class Businesses {
     this.editingBusiness.set(false);
     this.editForm.set(null);
     this.editError.set(null);
+    this.editTakenBusiness.set(null);
   }
 
   protected async saveEditBusiness(): Promise<void> {
@@ -640,6 +672,7 @@ export class Businesses {
     if (result.kind !== 'done') {
       // The form stays open with what was typed; the server's own sentence says what to change.
       this.editError.set(result.kind === 'refused' || result.kind === 'failed' ? result.message : 'This deployment cannot accept a business edit right now.');
+      this.editTakenBusiness.set(result.kind === 'refused' ? result.takenBusiness : null);
       return;
     }
     this.editingBusiness.set(false);
@@ -1121,6 +1154,8 @@ export class Businesses {
    * the server said it is already on record or is not a registration number.
    */
   protected readonly registrationNumberError = signal<string | null>(null);
+  /** The business already holding the number (409, API 28), linked under the box; null otherwise. */
+  protected readonly registrationTakenBy = signal<TakenBusiness | null>(null);
 
   selectSubTab(tab: SubTab): void {
     this.activeSubTab.set(tab);
@@ -1151,11 +1186,17 @@ export class Businesses {
     this.newBusiness.contactPhone = '';
     this.newBusiness.barangay = '';
     this.registrationNumberError.set(null);
+    this.registrationTakenBy.set(null);
     this.saveNotices.set([]);
     this.view.set('create');
   }
 
   backToList(): void {
+    // Opened as `/businesses/:id`: back to the plain list's own address.
+    if (this.id()) {
+      void this.router.navigateByUrl('/businesses');
+      return;
+    }
     this.view.set('list');
   }
 
@@ -1230,6 +1271,7 @@ export class Businesses {
     }
 
     this.registrationNumberError.set(null);
+    this.registrationTakenBy.set(null);
     this.creatingBusiness.set(true);
     try {
       const result = await this.businessesApi.create({
@@ -1269,6 +1311,7 @@ export class Businesses {
         // record (409) or not a registration number is said beside its box too.
         if (result.kind === 'refused' && result.registrationNumberProblem) {
           this.registrationNumberError.set(result.registrationNumberProblem);
+          this.registrationTakenBy.set(result.takenBusiness);
         }
         this.toast.error(result.message);
       }

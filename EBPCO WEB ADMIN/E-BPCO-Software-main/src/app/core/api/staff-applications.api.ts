@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 
 import { ApiClient } from './api.client';
 import { API_BASE_URL } from './api.config';
-import { ApiError } from './problem';
+import { ApiError, TakenBusiness, registrationTakenBy } from './problem';
 import { ApplicationRecord, ImportedMark, withProjectedFields } from '../domain/application.model';
 import { visibleEmail } from '../domain/record-import';
 import { DeliverySummary, DeliveryView, ReceiveBy } from '../domain/delivery.model';
@@ -470,7 +470,11 @@ export type FileOnBehalfResult =
    * only display.
    */
   | { readonly kind: 'name-mismatch'; readonly message: string }
-  | { readonly kind: 'refused'; readonly message: string }
+  | {
+      readonly kind: 'refused'; readonly message: string;
+      /** A new business whose registration number is already on record (409, API 28): the business holding it, to link to. Absent otherwise and from an older server. */
+      readonly takenBusiness?: TakenBusiness | null;
+    }
   | { readonly kind: 'unavailable' }
   | { readonly kind: 'failed'; readonly message: string };
 
@@ -653,8 +657,10 @@ export class StaffApplicationsApi {
         // the server's own SubmissionService refused the filing itself
         // (e.g. staff filing under their own address, a business that isn't
         // this applicant's). Both are answers this screen can act on.
+        // A 409 naming a business = the new business's registration number
+        // is already on record (API 28); the server's sentence says so.
         if (error.status === 409 || error.status === 422) {
-          return { kind: 'refused', message: error.message };
+          return { kind: 'refused', message: error.message, takenBusiness: registrationTakenBy(error) };
         }
         return { kind: 'failed', message: error.message };
       }

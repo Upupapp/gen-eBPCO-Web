@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import { ApiClient } from './api.client';
-import { ApiError } from './problem';
+import { ApiError, TakenBusiness, registrationTakenBy } from './problem';
 
 /**
  * The LGU's real business directory — `GET /staff/businesses` /
@@ -151,6 +151,8 @@ export type CreateBusinessResult =
      * validation message). Null when the refusal is about something else.
      */
     readonly registrationNumberProblem: string | null;
+    /** The business already holding the number (409, API 28), to link to; null otherwise or from an older server. */
+    readonly takenBusiness: TakenBusiness | null;
   }
   | { readonly kind: 'unavailable' }
   | { readonly kind: 'failed'; readonly message: string };
@@ -171,7 +173,7 @@ export interface UpdateBusinessInput {
 
 export type UpdateBusinessResult =
   | { readonly kind: 'done'; readonly row: StaffBusinessRow; readonly warnings: readonly BusinessSaveWarning[] }
-  | { readonly kind: 'refused'; readonly message: string }
+  | { readonly kind: 'refused'; readonly message: string; readonly takenBusiness: TakenBusiness | null }
   | { readonly kind: 'unavailable' }
   | { readonly kind: 'failed'; readonly message: string };
 
@@ -285,6 +287,7 @@ export class StaffBusinessesApi {
             kind: 'refused',
             message: sentencesOf(error),
             registrationNumberProblem: registrationNumberProblemOf(error, taken),
+            takenBusiness: registrationTakenBy(error),
           };
         }
         return { kind: 'failed', message: error.message };
@@ -305,7 +308,7 @@ export class StaffBusinessesApi {
         if (error.status === 404 || error.status === 501) return { kind: 'unavailable' };
         // 409 = a registration number already on record (API 10); 400 = a field did not validate.
         if (error.status === 400 || error.status === 409 || error.status === 422) {
-          return { kind: 'refused', message: sentencesOf(error) };
+          return { kind: 'refused', message: sentencesOf(error), takenBusiness: registrationTakenBy(error) };
         }
         return { kind: 'failed', message: error.message };
       }
