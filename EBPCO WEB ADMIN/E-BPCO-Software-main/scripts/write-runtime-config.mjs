@@ -23,7 +23,7 @@
  * What is per-tenant is WHICH municipality this page is for, and that cannot be
  * baked in, because the same `dist/` is served to every subdomain. So it is
  * derived in the browser from `location.hostname` — the one thing that differs
- * between castilla.ebpco.ph and naga.ebpco.ph.
+ * between sanjose.ebpco.ph and naga.ebpco.ph.
  *
  * EBPCO_TENANT_ROOT_DOMAIN is what makes that derivation safe. Without it the
  * script would have to guess which part of a hostname is the tenant, and

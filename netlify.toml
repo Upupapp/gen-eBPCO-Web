@@ -103,7 +103,7 @@
   # ── Which municipality a visitor is looking at ────────────────────────────
   #
   # One Netlify deploy serves EVERY municipality: the same `dist/` answers
-  # castilla.ebpco.ph, naga.ebpco.ph and everything after them, so the tenant
+  # sanjose.ebpco.ph, naga.ebpco.ph and everything after them, so the tenant
   # cannot be a build-time value. `public/config.js` works it out in the browser
   # from `location.hostname`, and this is the root domain it measures against.
   #

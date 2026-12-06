@@ -8,7 +8,7 @@ export const TENANT_HEADER = 'x-ebpco-tenant';
  *
  * Set by `public/config.js` from the address bar before the bundle loads, which
  * is the only place it can come from: one Netlify deploy serves the same
- * `dist/` to castilla.ebpco.ph, naga.ebpco.ph and every municipality after
+ * `dist/` to sanjose.ebpco.ph, naga.ebpco.ph and every municipality after
  * them, so nothing about the tenant can be compiled in.
  *
  * ── It is a hint, not a credential ──────────────────────────────────────
@@ -40,7 +40,7 @@ export const TENANT_SLUG = new InjectionToken<string>('EBPCO_TENANT', {
  * Whether this page is the platform console rather than a municipality's portal.
  *
  * `console.ebpco.ph` mounts the provider's own screens — the tenant list, plans,
- * health — and `castilla.ebpco.ph` mounts the LGU admin portal. One deploy,
+ * health — and `sanjose.ebpco.ph` mounts the LGU admin portal. One deploy,
  * one bundle, two navigation trees chosen by hostname.
  *
  * The console is deliberately NOT a section inside an LGU's sidebar. If it
