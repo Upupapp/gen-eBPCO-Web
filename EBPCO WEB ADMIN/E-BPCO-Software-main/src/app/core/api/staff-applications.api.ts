@@ -21,6 +21,7 @@ import {
   isValidApplicationAction,
   isValidPermitType,
 } from '../domain/permit.model';
+import { manilaDay } from '../format/date';
 
 /**
  * The staff queue, from the server.
@@ -1012,7 +1013,7 @@ function toRecord(row: QueueRow): ApplicationRecord {
     // this was a dash on every row while nothing in the API named an officer.
     officer: row.responsibility ? assignedToLabel(row.responsibility) : NOT_SENT,
     responsibility: row.responsibility ?? null,
-    dateSubmitted: submitted === null ? NOT_SENT : submitted.toISOString().slice(0, 10),
+    dateSubmitted: submitted === null ? NOT_SENT : manilaDay(submitted),
     dateValue: submitted ?? new Date(0),
     completedAt: completed,
     lifecycleStatus,

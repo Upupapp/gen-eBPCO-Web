@@ -39,6 +39,7 @@ import {
   STAFF_DELIVERY_FEE_NOTE, DeliveryAddressDraft, ReceiveBy, addressDraftFrom, addressFromDraft, addressLine, addressProblem,
   emptyAddressDraft, localMobile,
 } from '../../core/domain/delivery.model';
+import { manilaDay } from '../../core/format/date';
 
 const BUSINESS_CATEGORIES = REAL_CATEGORY_OPTIONS;
 const APPLICANT_TYPES: NonNullable<Applicant['applicantType']>[] = [
@@ -335,7 +336,7 @@ export class ApplicationIntake {
   protected readonly maxDocumentDate = `${new Date().getFullYear() + 50}-12-31`;
 
   private todayInput(): string {
-    return new Date().toISOString().slice(0, 10);
+    return manilaDay();
   }
 
   // Name split the same way the citizen sign-up collects it (first / middle /

@@ -34,3 +34,13 @@ export function formatDateTime(value: string | Date | null | undefined, fallback
   if (!when) return typeof value === 'string' ? value : fallback;
   return `${formatDate(when)} · ${when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
 }
+
+/**
+ * The calendar day in the Philippines (UTC+8, no daylight saving) of a moment, as
+ * YYYY-MM-DD. `toISOString().slice(0, 10)` gives the UTC day instead, which
+ * is the day before for anything between midnight and 8 AM Manila time
+ * (30 Nov 2026: an application filed at 1:40 AM listed as submitted the 29th).
+ */
+export function manilaDay(at: Date = new Date()): string {
+  return new Date(at.getTime() + 8 * 3_600_000).toISOString().slice(0, 10);
+}

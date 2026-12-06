@@ -18,6 +18,7 @@ import { ToastService } from '../toast/toast.service';
 import { StaffApplicationsApi } from '../../core/api/staff-applications.api';
 import { QueueLoader } from '../../core/domain/queue-loader';
 import { LguSettings } from '../../core/lgu/lgu-settings';
+import { manilaDay } from '../../core/format/date';
 
 type StageFilterKey = 'All' | EvaluationStage;
 
@@ -563,7 +564,7 @@ export class BusinessStagesBoard {
   }
 
   private toInputDate(date: Date): string {
-    return date.toISOString().slice(0, 10);
+    return manilaDay(date);
   }
 
   private formatShort(iso: string): string {

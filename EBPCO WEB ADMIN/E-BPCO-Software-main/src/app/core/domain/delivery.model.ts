@@ -1,3 +1,5 @@
+import { manilaDay } from '../format/date';
+
 /**
  * Permit delivery (ebpco-api migration 070, owner request 2026-11-03).
  *
@@ -233,7 +235,7 @@ export function addressLine(address: DeliveryAddress): string {
 
 /** The Philippine date (UTC+8) as YYYY-MM-DD — the calendar the server judges dates by. */
 export function manilaToday(now: Date = new Date()): string {
-  return new Date(now.getTime() + 8 * 3_600_000).toISOString().slice(0, 10);
+  return manilaDay(now);
 }
 
 /** "Nov 10, 2026" for a YYYY-MM-DD, the portal's usual date; anything else as given. */

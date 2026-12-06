@@ -1,5 +1,5 @@
 import { applicantLabel, businessNameOf } from '../../core/domain/applicant-label';
-import { formatDateTime } from '../../core/format/date';
+import { formatDateTime, manilaDay } from '../../core/format/date';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SlicePipe } from '@angular/common';
@@ -622,9 +622,7 @@ export class Payments {
    */
   protected orderDueDate = '';
   protected readonly tomorrowIso = (() => {
-    const day = new Date();
-    day.setDate(day.getDate() + 1);
-    return day.toISOString().slice(0, 10);
+    return manilaDay(new Date(Date.now() + 86_400_000));
   })();
 
   protected async issueOrder(): Promise<void> {

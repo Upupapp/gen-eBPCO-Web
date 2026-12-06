@@ -398,11 +398,19 @@
         <app-icon name="eye" [size]="15" />
         View
       </button>
-      } @else if (canWork() && work().canWork) {
-        <button type="button" class="btn-primary" (click)="editCurrent()">
-          <app-icon name="edit" [size]="15" />
-          Edit
-        </button>
+      } @else {
+        @if (canWork() && work().canWork) {
+          <button type="button" class="btn-primary" (click)="editCurrent()">
+            <app-icon name="edit" [size]="15" />
+            Edit
+          </button>
+        }
+        <!-- A walk-in payment (30 Nov 2026): while the fee is due the application is
+             with the applicant, so a Cashier only has View; Payment still opens the
+             workspace where the Cashier records the onsite payment or verifies one. -->
+        @if (paymentDeskOpen(detail.row)) {
+          <button type="button" class="btn-primary" (click)="openPaymentAssessment()">Payment</button>
+        }
       }
       <div class="menu-wrap">
         <button

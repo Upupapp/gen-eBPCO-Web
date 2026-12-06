@@ -31,6 +31,7 @@ import { ApplicantPhotoService } from '../../shared/avatar/applicant-photo.servi
 import { SessionService } from '../../core/session/session.service';
 import { ACTION_PERMISSIONS } from '../../core/session/permissions';
 import { onTick } from '../../core/session/live-refresh';
+import { manilaDay } from '../../core/format/date';
 
 type SubTab = 'analytics' | 'recent-activity';
 type ViewMode = 'list' | 'create' | 'detail';
@@ -1040,7 +1041,7 @@ export class Businesses {
     type: '',
     street: '',
     registrationNumber: '',
-    dateRegistered: new Date().toISOString().slice(0, 10),
+    dateRegistered: manilaDay(),
     contactName: '',
     contactEmail: '',
     contactPhone: '',
@@ -1072,7 +1073,7 @@ export class Businesses {
     this.newBusiness.type = '';
     this.newBusiness.street = '';
     this.newBusiness.registrationNumber = '';
-    this.newBusiness.dateRegistered = new Date().toISOString().slice(0, 10);
+    this.newBusiness.dateRegistered = manilaDay();
     this.newBusiness.contactName = '';
     this.newBusiness.contactEmail = '';
     this.newBusiness.contactPhone = '';

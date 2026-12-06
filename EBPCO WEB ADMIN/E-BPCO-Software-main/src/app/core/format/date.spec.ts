@@ -1,4 +1,4 @@
-import { formatDate, formatDateTime } from './date';
+import { formatDate, formatDateTime, manilaDay } from './date';
 
 describe('The two date formats (design review, 4 Nov 2026)', () => {
   it('reads a day as "Nov 4, 2026", a plain day in local time', () => {
@@ -16,5 +16,18 @@ describe('The two date formats (design review, 4 Nov 2026)', () => {
     expect(formatDate('Not yet submitted')).toBe('Not yet submitted');
     expect(formatDate('Item 1')).toBe('Item 1');
     expect(formatDateTime(undefined, 'Not set')).toBe('Not set');
+  });
+});
+
+describe('manilaDay: the calendar day in the Philippines (30 Nov 2026)', () => {
+  it('gives the Manila day for a moment between midnight and 8 AM Manila time, not the UTC day before', () => {
+    // 01:40 on 30 Nov in Manila is 17:40 on 29 Nov in UTC.
+    expect(manilaDay(new Date('2026-11-29T17:40:00Z'))).toBe('2026-11-30');
+  });
+
+  it('gives the same day as UTC later in the day, and rolls over at Manila midnight', () => {
+    expect(manilaDay(new Date('2026-11-30T03:00:00Z'))).toBe('2026-11-30');
+    expect(manilaDay(new Date('2026-11-30T15:59:59Z'))).toBe('2026-11-30');
+    expect(manilaDay(new Date('2026-11-30T16:00:00Z'))).toBe('2026-12-01');
   });
 });

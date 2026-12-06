@@ -1,5 +1,5 @@
 import { applicantLabel } from '../../core/domain/applicant-label';
-import { formatDateTime } from '../../core/format/date';
+import { formatDateTime, manilaDay } from '../../core/format/date';
 import { Component, DestroyRef, EffectRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
@@ -32,6 +32,7 @@ import { SessionService } from '../../core/session/session.service';
 import { ACTION_PERMISSIONS, authorityFor, canAccessPath, mayMove } from '../../core/session/permissions';
 import { assignedOfficerNames, isAssignedTo } from '../../core/domain/responsibility';
 import { WorkState, teamName, workStateFor } from '../../core/domain/teams';
+import { paymentDeskOpen as atPaymentDesk, withRestore as restoreRule } from './work-rules';
 import { TeamMember, TeamsApi } from '../../core/api/teams.api';
 import { ApplicationIntake } from '../../shared/application-intake/application-intake';
 import {
@@ -496,13 +497,19 @@ export class Applications {
    * it is at their team's step, and — once assigned — it is theirs, or they
    * lead the team. Everyone else reads it. The server decides; this shows it.
    */
-  protected readonly work = computed<WorkState>(() =>
-    workStateFor(this.selectedRow()?.responsibility, this.session.worker()),
-  );
+  protected readonly work = computed<WorkState>(() => {
+    const row = this.selectedRow();
+    return this.withRestore(workStateFor(row?.responsibility, this.session.worker()), row);
+  });
 
   /** The same answer for one table row: whether its Edit button is offered. */
   protected workFor(row: AppRow): WorkState {
-    return workStateFor(row.responsibility, this.session.worker());
+    return this.withRestore(workStateFor(row.responsibility, this.session.worker()), row);
+  }
+
+  private withRestore(state: WorkState, row: { lifecycleStatus: ApplicationLifecycleStatus } | null | undefined): WorkState {
+    const who = this.session.authority();
+    return restoreRule(state, row?.lifecycleStatus, !!who && ACTION_PERMISSIONS.approveApplication(who));
   }
 
   protected readonly teamName = teamName;
@@ -1393,7 +1400,7 @@ export class Applications {
   protected generatePermitExpiresOn = '';
   protected generatePermitApprovingOfficial = '';
   protected generatePermitApprovingOffice = '';
-  protected readonly todayIso = new Date().toISOString().slice(0, 10);
+  protected readonly todayIso = manilaDay();
   protected readonly generatePermitError = signal('');
   protected readonly generatingPermit = signal(false);
 
@@ -1592,6 +1599,11 @@ export class Applications {
     const who = this.session.authority();
     return who !== null && canAccessPath(who, '/evaluations');
   });
+
+  /** Payment in View mode for a Cashier (work-rules.ts). */
+  protected paymentDeskOpen(row: { lifecycleStatus: ApplicationLifecycleStatus }): boolean {
+    return atPaymentDesk(row.lifecycleStatus, this.canVerifyPayment());
+  }
 
   openPaymentAssessment(): void {
     const row = this.selectedRow();

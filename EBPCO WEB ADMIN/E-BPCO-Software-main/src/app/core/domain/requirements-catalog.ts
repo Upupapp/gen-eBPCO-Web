@@ -1,6 +1,7 @@
 import { ApplicationAction, PermitType, ALL_PERMIT_TYPES } from './permit.model';
 import { EvaluationStage } from './status.model';
 import { lguOfficialNameOr, lguSettingsNow } from '../lgu/lgu-state';
+import { manilaDay } from '../format/date';
 
 // Per-application-type requirement definitions — the single source every
 // surface (the intake form's dynamic checklist, the Documents tab, the
@@ -1186,7 +1187,7 @@ export function defaultPermitExpiry(permitType: PermitType | null, from: Date): 
   if (months === null || months <= 0) return '';
   const until = new Date(from);
   until.setMonth(until.getMonth() + months);
-  return until.toISOString().slice(0, 10);
+  return manilaDay(until);
 }
 
 /**
