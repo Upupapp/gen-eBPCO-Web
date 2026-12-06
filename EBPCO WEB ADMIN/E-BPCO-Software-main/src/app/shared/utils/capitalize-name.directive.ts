@@ -1,19 +1,19 @@
 import { Directive, ElementRef, HostListener, inject } from '@angular/core';
 
+
+import { tidyNamePart } from '../../core/format/person-name';
+
 /**
- * The first letter of each word, uppercased — "juan dela cruz" becomes
- * "Juan Dela Cruz". Nothing else in the string is touched: a name typed as
- * "McDonald" or "DELA CRUZ" is left exactly as typed past its first letter,
- * because this is a courtesy for the common case (staff typing a name in
- * lowercase out of habit), not a claim that it knows how every name is
- * properly styled.
- *
- * `\p{L}` (Unicode letter), not `[a-z]`: this office serves names with ñ and
- * other accented letters, and a rule that only recognised the Latin
- * unaccented alphabet would silently skip exactly those.
+ * What the server will save for a name typed here (standards round, 6 Dec
+ * 2026; owner decision ED-03): trimmed, spaces collapsed, and a name typed
+ * all lower case or ALL CAPS in Title Case ("juan dela cruz" -> "Juan Dela
+ * Cruz", "DELA CRUZ" -> "Dela Cruz", "ñoño" -> "Ñoño"). Mixed case is kept
+ * exactly as typed: "de la Cruz" and "McDonald" stay, which the old rule
+ * (upper every first letter) broke. The server's normaliser has the last
+ * word; this only shows the officer the same result on blur.
  */
 export function capitalizeName(value: string): string {
-  return value.replace(/(^|[\s-])\p{L}/gu, (match) => match.toUpperCase());
+  return tidyNamePart(value);
 }
 
 /**

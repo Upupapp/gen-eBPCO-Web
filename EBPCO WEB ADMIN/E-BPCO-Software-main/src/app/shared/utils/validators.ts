@@ -4,6 +4,7 @@
 // re-implementing its own regex).
 
 import { lguSettingsNow } from '../../core/lgu/lgu-state';
+import { normalizeMobile } from '../../core/format/phone';
 
 export interface FieldValidation {
   valid: boolean;
@@ -36,14 +37,14 @@ export function validateEmail(raw: string): FieldValidation {
   if (trimmed.includes('..') || !EMAIL_RE.test(normalized)) {
     return {
       valid: false,
-      error: 'Enter a complete, valid email address (e.g. juan.delacruz@gmail.com).',
+      error: 'Enter a complete, valid email address, like juan.delacruz@gmail.com.',
       normalized,
     };
   }
   return { valid: true, error: null, normalized };
 }
 
-export const MOBILE_FORMAT_EXAMPLE = '0917 123 4567 (or +63 917 123 4567)';
+export const MOBILE_FORMAT_EXAMPLE = '0917 123 4567';
 /** A landline in the LGU's own area code, from its settings (`contact.landlineExample`, e.g. "(043) 123 4567"). */
 export function landlineFormatExample(): string {
   return lguSettingsNow().contact.landlineExample;
@@ -53,7 +54,14 @@ function stripPhoneFormatting(raw: string): string {
   return raw.replace(/[\s\-().]/g, '');
 }
 
-/** Philippine mobile number — accepts 09XXXXXXXXX, +639XXXXXXXXX, or 639XXXXXXXXX (with spaces/hyphens/parens anywhere), normalizes to "+63 9XX XXX XXXX". `required` false allows an empty value through as valid (for optional mobile-adjacent fields, if any are ever added). */
+/**
+ * Philippine mobile number: accepts 09XXXXXXXXX, +639XXXXXXXXX, 639XXXXXXXXX
+ * or the bare 9XXXXXXXXX, with spaces, dashes, dots or parentheses anywhere,
+ * and normalizes to 09XXXXXXXXX, the one stored shape (standards round,
+ * 6 Dec 2026; the server stores the same). Shown "0917 123 4567" by
+ * `formatMobile` (core/format/phone.ts). `required` false allows an empty
+ * value through as valid.
+ */
 export function validateMobileNumber(raw: string, required = true): FieldValidation {
   const trimmed = raw.trim();
   if (!trimmed) {
@@ -69,21 +77,15 @@ export function validateMobileNumber(raw: string, required = true): FieldValidat
       normalized: trimmed,
     };
   }
-  let digits = stripped.replace(/^\+?63/, '0');
-  if (!digits.startsWith('0')) digits = `0${digits}`;
-  if (!/^09\d{9}$/.test(digits)) {
+  const mobile = normalizeMobile(trimmed);
+  if (mobile === null) {
     return {
       valid: false,
-      error: `Enter a valid 11-digit Philippine mobile number, e.g. ${MOBILE_FORMAT_EXAMPLE}.`,
+      error: `Enter a valid 11-digit Philippine mobile number, like ${MOBILE_FORMAT_EXAMPLE}.`,
       normalized: trimmed,
     };
   }
-  const core = digits.slice(1); // 9XXXXXXXXX
-  return {
-    valid: true,
-    error: null,
-    normalized: `+63 ${core.slice(0, 3)} ${core.slice(3, 6)} ${core.slice(6)}`,
-  };
+  return { valid: true, error: null, normalized: mobile };
 }
 
 /**
@@ -117,7 +119,7 @@ export function validateLandlineNumber(raw: string, required = false): FieldVali
   if (digits.length < 7 || digits.length > 9) {
     return {
       valid: false,
-      error: `Enter a valid landline number including area code, e.g. ${landlineFormatExample()}.`,
+      error: `Enter a valid landline number including area code, like ${landlineFormatExample()}.`,
       normalized: trimmed,
     };
   }

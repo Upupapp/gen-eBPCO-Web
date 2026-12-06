@@ -11,6 +11,13 @@ export interface Session {
   /** The account's own id, from `/me` — what "Assigned to you" is matched on. Empty for an offline dev bypass. */
   accountId: string;
   name: string;
+  /**
+   * The officer's own name, or null when the account has none (standards
+   * round, ED-04): `name` falls back to the email for the topbar, and an
+   * email must never be printed as a person's name (the approving official
+   * on a permit).
+   */
+  personName?: string | null;
   email: string;
   role: StaffRole;
   /**
@@ -59,6 +66,7 @@ function fromMe(me: Me, role: StaffRole): Session {
   return {
     accountId: me.id,
     name: name ?? me.email,
+    personName: name,
     email: me.email,
     role,
     scopes: me.scopes ?? null,
@@ -93,6 +101,8 @@ export class SessionService {
   readonly isAuthenticated = computed(() => this._session() !== null);
   readonly role = computed<StaffRole | null>(() => this._session()?.role ?? null);
   readonly name = computed(() => this._session()?.name ?? '');
+  /** The officer's own name, '' when the account has none (never the email). */
+  readonly personName = computed(() => this._session()?.personName ?? '');
   /** The signed-in account's id, or null when nobody is (or an offline bypass, which has none). */
   readonly accountId = computed(() => this._session()?.accountId || null);
   /** The officer's position ("Fire Safety Evaluator"), for display. */

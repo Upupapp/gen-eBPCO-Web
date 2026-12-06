@@ -1415,7 +1415,9 @@ export class Applications {
     this.generatePermitScope = typeof scopeOfWork === 'string' ? scopeOfWork : '';
     this.generatePermitConditionsText = '';
     this.generatePermitExpiresOn = defaultPermitExpiry(this.selectedRow()?.permitType ?? null, new Date());
-    this.generatePermitApprovingOfficial = this.session.name();
+    // The officer's own name, never their email (ED-04): blank for the
+    // Building Official to type when the account has no name.
+    this.generatePermitApprovingOfficial = this.session.personName();
     this.generatePermitApprovingOffice = readLastApprovingOffice();
     this.generatePermitError.set('');
     this.showGeneratePermitModal.set(true);

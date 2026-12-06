@@ -7,6 +7,7 @@ import { authInterceptor } from './core/api/auth.interceptor';
 import { NavigationHistory } from './core/session/navigation-history';
 import { LguSettings } from './core/lgu/lgu-settings';
 import { IS_PLATFORM_CONSOLE } from './core/config/tenant.config';
+import { StatusMapLoader } from './core/status/status-map.loader';
 
 /**
  * The portal's first HTTP client.
@@ -28,6 +29,11 @@ export const appConfig: ApplicationConfig = {
     // From the first navigation on, so a Back button knows the screen before.
     provideAppInitializer(() => {
       inject(NavigationHistory);
+      // The one status key -> label -> colour map (GET /public/status-map).
+      // Not returned, so start-up never waits on it; a failure keeps the
+      // bundled copy. Not on the provider's console, which belongs to no
+      // municipality and shows no statuses.
+      if (!inject(IS_PLATFORM_CONSOLE)) void inject(StatusMapLoader).load();
     }),
     // The LGU's name, colours, seal and photo before the first screen paints,
     // so the sign-in page is branded; never more than LguSettings.START_BUDGET_MS

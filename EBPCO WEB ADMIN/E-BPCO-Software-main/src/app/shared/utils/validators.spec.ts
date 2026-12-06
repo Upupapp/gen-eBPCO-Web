@@ -61,25 +61,25 @@ describe('validateMobileNumber — Philippine formats', () => {
   it('accepts the local 09XXXXXXXXX format', () => {
     const r = validateMobileNumber('09171234567');
     expect(r.valid).toBe(true);
-    expect(r.normalized).toBe('+63 917 123 4567');
+    expect(r.normalized).toBe('09171234567');
   });
 
   it('accepts the international +63 9XXXXXXXXX format with spaces', () => {
     const r = validateMobileNumber('+63 917 123 4567');
     expect(r.valid).toBe(true);
-    expect(r.normalized).toBe('+63 917 123 4567');
+    expect(r.normalized).toBe('09171234567');
   });
 
   it('accepts 63-prefixed (no plus) with hyphens', () => {
     const r = validateMobileNumber('63-917-123-4567');
     expect(r.valid).toBe(true);
-    expect(r.normalized).toBe('+63 917 123 4567');
+    expect(r.normalized).toBe('09171234567');
   });
 
   it('normalizes parentheses and mixed separators to the same canonical form', () => {
     const r = validateMobileNumber('(0917) 123-4567');
     expect(r.valid).toBe(true);
-    expect(r.normalized).toBe('+63 917 123 4567');
+    expect(r.normalized).toBe('09171234567');
   });
 
   it('rejects a number containing letters', () => {
