@@ -19,7 +19,7 @@
     <button type="button" class="verification-notice" (click)="openWaitingCitizens()">
       <app-icon name="shield" [size]="16" />
       <span>
-        Citizen accounts waiting for verification: <strong>{{ citizensWaiting() }}</strong>
+        Citizen accounts waiting for verification: <strong>{{ formatCount(citizensWaiting()) }}</strong>
       </span>
       <span class="verification-notice-link">
         Review
@@ -59,7 +59,7 @@
         <span class="mini-bars"><i></i><i></i><i></i></span>
         <button type="button" class="btn-outline" (click)="exportQueueReport()">
           <app-icon name="download" [size]="16" />
-          Save report
+          Save Report
         </button>
       </div>
     </div>
@@ -83,7 +83,7 @@
       </div>
 
       <p class="stage-summary">
-        <strong>{{ stageTotal() }}</strong> {{ stageSummaryLabel() }}
+        <strong>{{ formatCount(stageTotal()) }}</strong> {{ stageSummaryLabel() }}
         @if (stageAttentionCount() > 0) {
           <span class="stage-attention">· {{ stageAttentionCount() }} need attention</span>
         }
@@ -105,8 +105,8 @@
                 [attr.aria-label]="
                   row.label +
                   ': ' +
-                  row.count +
-                  ' applications, ' +
+                  plural(row.count, 'application') +
+                  ', ' +
                   row.pct +
                   ' percent of the current total'
                 "
@@ -114,7 +114,7 @@
                 <span class="stage-row-head">
                   <span class="stage-row-name">{{ row.label }}</span>
                   <span class="stage-row-meta"
-                    >{{ row.count }} <span aria-hidden="true">·</span> {{ row.pct }}%</span
+                    >{{ formatCount(row.count) }} <span aria-hidden="true">·</span> {{ row.pct }}%</span
                   >
                 </span>
                 <span class="stage-row-track">
@@ -127,7 +127,7 @@
       }
 
       <button type="button" class="stage-view-all" (click)="goToEvaluations()">
-        View all evaluations
+        View All Evaluations
         <app-icon name="chevron-right" [size]="14" />
       </button>
     </div>
@@ -138,7 +138,7 @@
       <div class="card-head">
         <h2>Overdue reviews</h2>
         <button type="button" class="view-all-link" (click)="goToAllApplications()">
-          View all
+          View All
         </button>
       </div>
 
@@ -166,7 +166,7 @@
                   [style.color]="item.color"
                   (click)="reviewOverdue(item)"
                 >
-                  Review now
+                  Review Now
                 </button>
               </div>
             </div>
@@ -197,7 +197,7 @@
             [ringWidth]="29"
             [showLabels]="false"
             [showCenterTotal]="true"
-            centerLabel="Total Applications"
+            centerLabel="Total applications"
           />
         </div>
         <ul class="status-legend">
@@ -205,7 +205,7 @@
             <li>
               <span class="legend-head"><i [style.background]="seg.color"></i>{{ seg.label }}</span>
               <span class="legend-value">
-                {{ seg.value }}
+                {{ formatCount(seg.value) }}
                 <em class="legend-pct">{{ statusPercent(seg) }}%</em>
               </span>
             </li>
@@ -235,8 +235,8 @@
     </div>
 
     <div class="overview-legend">
-      <span><i style="background: #2563eb"></i>New Application: <strong>{{ newApplicationCount() }}</strong></span>
-      <span><i style="background: #f59e0b"></i>Approved Application: <strong>{{ approvedApplicationCount() }}</strong></span>
+      <span><i style="background: #2563eb"></i>New applications: <strong>{{ formatCount(newApplicationCount()) }}</strong></span>
+      <span><i style="background: #f59e0b"></i>Approved applications: <strong>{{ formatCount(approvedApplicationCount()) }}</strong></span>
     </div>
 
     <app-area-chart [series]="overviewChart().series" [xLabels]="overviewChart().xLabels" />
@@ -260,7 +260,7 @@
           <app-icon name="download" [size]="15" />
           Export
         </button>
-        <button type="button" class="view-all" (click)="goToAllApplications()">View all</button>
+        <button type="button" class="view-all" (click)="goToAllApplications()">View All</button>
       </div>
     </div>
 
@@ -281,16 +281,14 @@
               class="row-clickable"
               tabindex="0"
               role="button"
-              [attr.aria-label]="'View application ' + row.id + ' for ' + row.applicant"
+              [attr.aria-label]="'View application ' + (row.referenceNumber || row.id) + ' for ' + row.applicant"
               (click)="openDetail(row)"
               (keydown.enter)="openDetail(row)"
               (keydown.space)="$event.preventDefault(); openDetail(row)"
             >
+              <!-- The application no.; the internal id is never printed (EV-12). -->
               <td class="id-cell">
                 {{ row.referenceNumber || row.id }}
-                @if (row.referenceNumber) {
-                  <span class="id-reference">{{ row.id }}</span>
-                }
                 <span class="cell-sub" [title]="row.type">{{ row.type }}</span>
               </td>
               <td>
@@ -309,8 +307,9 @@
               <!-- The status, with who has it on a line under it (as on Applications). -->
               <td>
                 <div class="cell-stack">
-                  <span class="status-pill" [class]="row.status.toLowerCase().replace(/\s+/g, '-')">{{
-                    row.status
+                  <!-- The real status and its colour from the one status map (ED-33), as on Applications. -->
+                  <span class="status-pill" [class]="statusTone('application', row.lifecycleStatus || row.status)">{{
+                    statusLabel('application', row.lifecycleStatus || row.status)
                   }}</span>
                   <span class="cell-sub" [title]="row.officer">{{ row.officer }}</span>
                 </div>
@@ -326,9 +325,7 @@
     </div>
 
     <p class="table-footer">
-      Showing {{ filteredApplications().length }} Application{{
-        filteredApplications().length === 1 ? '' : 's'
-      }}
+      Showing {{ plural(filteredApplications().length, 'application') }}
     </p>
   </section>
 

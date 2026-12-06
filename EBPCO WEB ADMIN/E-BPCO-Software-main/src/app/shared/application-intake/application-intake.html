@@ -61,7 +61,7 @@
           </label>
           <label class="field">
             <span class="field-label"
-              >Middle name&nbsp;<span class="field-meta-inline">(if any)</span></span
+              >Middle name&nbsp;<span class="field-meta-inline">(optional)</span></span
             >
             <input
               type="text"
@@ -87,6 +87,16 @@
             @if (showStepErrors() && !applicant.lastName.trim()) {
               <span class="field-error">Last name is required.</span>
             }
+          </label>
+          <!-- Its own select (API change 4): "Jr." typed into the last name was saved as part of it. -->
+          <label class="field">
+            <span class="field-label">Suffix&nbsp;<span class="field-meta-inline">(if any)</span></span>
+            <select [(ngModel)]="applicant.suffix" name="applicantSuffix">
+              <option value="">None</option>
+              @for (s of nameSuffixes; track s) {
+                <option [value]="s">{{ s }}</option>
+              }
+            </select>
           </label>
           <label class="field">
             <span class="field-label"
@@ -126,7 +136,7 @@
                   [disabled]="sendingCode() || !applicant.email.trim()"
                   (click)="sendVerificationCode()"
                 >
-                  {{ sendingCode() ? 'Sending…' : (codeSent() ? 'Resend code' : 'Send code') }}
+                  {{ sendingCode() ? 'Sending…' : (codeSent() ? 'Resend Code' : 'Send Code') }}
                 </button>
               }
             </div>
@@ -201,7 +211,7 @@
               #applicantMobileInput
               type="text"
               inputmode="numeric"
-              maxlength="11"
+              maxlength="16"
               required
               aria-required="true"
               [ngModel]="applicant.mobileNumber"
@@ -364,7 +374,7 @@
                 <span class="field-hint">Where the work is, in {{ placeName() }}. Filed as the project location.</span>
               }
               <button type="button" class="link-btn property-copy" (click)="useApplicantAddress()">
-                Same as the applicant’s address
+                Same as the Applicant’s Address
               </button>
             </div>
             <label class="field">
@@ -937,17 +947,17 @@
               </div>
               <div>
                 <dt>Mobile</dt>
-                <dd>{{ mobileValidation().normalized || '—' }}</dd>
+                <dd>{{ formatMobile(mobileValidation().normalized) }}</dd>
               </div>
               @if (applicant.landlineNumber) {
                 <div>
                   <dt>Landline</dt>
-                  <dd>{{ landlineValidation().normalized }}</dd>
+                  <dd>{{ formatLandline(landlineValidation().normalized) }}</dd>
                 </div>
               }
               <div>
                 <dt>Address</dt>
-                <dd>{{ applicant.addressLine }}, Barangay {{ applicant.barangay || '—' }}{{ addressTailSuffix() }}</dd>
+                <dd>{{ reviewAddress(applicant.addressLine, applicant.barangay) }}</dd>
               </div>
             </dl>
           </section>
@@ -957,7 +967,7 @@
               <dl>
                 <div>
                   <dt>Property</dt>
-                  <dd>{{ property.addressLine }}, Barangay {{ property.barangay || '—' }}{{ addressTailSuffix() }}</dd>
+                  <dd>{{ reviewAddress(property.addressLine, property.barangay) }}</dd>
                 </div>
                 <div>
                   <dt>Business</dt>
@@ -985,7 +995,7 @@
                 </div>
                 <div>
                   <dt>Address</dt>
-                  <dd>{{ business.addressLine }}, Barangay {{ business.barangay || '—' }}{{ addressTailSuffix() }}</dd>
+                  <dd>{{ reviewAddress(business.addressLine, business.barangay) }}</dd>
                 </div>
                 <div>
                   <dt>Owner/Representative</dt>
@@ -997,7 +1007,7 @@
                 </div>
                 <div>
                   <dt>Date registered</dt>
-                  <dd>{{ business.dateRegistered || '—' }}</dd>
+                  <dd>{{ formatDate(business.dateRegistered) }}</dd>
                 </div>
               </dl>
             </section>
@@ -1033,7 +1043,7 @@
               }
               <div>
                 <dt>Date received</dt>
-                <dd>{{ applicationInfo.dateReceived }}</dd>
+                <dd>{{ formatDate(applicationInfo.dateReceived) }}</dd>
               </div>
               <div>
                 <dt>Assigned office</dt>
@@ -1048,7 +1058,7 @@
                 <dd id="intake-review-receive-by">
                   @if (receiveBy === 'delivery') {
                     Delivery by courier to {{ deliveryAddress.recipientName || '—' }}
-                    ({{ deliveryAddress.recipientMobile || '—' }}), {{ deliveryAddressLine() }}
+                    ({{ formatMobile(deliveryAddress.recipientMobile) }}), {{ deliveryAddressLine() }}
                   } @else {
                     Pick up at the office
                   }

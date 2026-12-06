@@ -1,5 +1,5 @@
 import { EvaluationDecision, EvaluationQueueRow } from '../../core/api/staff-evaluations.api';
-import { buildEvalRows, buildEvalTypeCards, submittedDay } from './evaluations-data';
+import { STAGE_TABS, buildEvalRingStats, buildEvalRows, buildEvalTypeCards, submittedDay } from './evaluations-data';
 
 function makeRow(overrides: Partial<EvaluationQueueRow> = {}): EvaluationQueueRow {
   return {
@@ -115,5 +115,32 @@ describe('Evaluations: the submitted day is the Manila day (30 Nov 2026)', () =>
   });
   it('keeps a plain day as it is', () => {
     expect(submittedDay('2026-11-30')).toBe('2026-11-30');
+  });
+});
+
+// Standards round (6 Dec 2026): the stored words, and the sorted name for exports.
+describe('Evaluations: one word per status (ED-35) and the sorted name (API change 5)', () => {
+  const passed = makeRow({
+    applicationId: 'A-1', nextStage: 'Zoning',
+    evaluations: [{ id: 'E-1', stage: 'Initial', result: 'Passed', remarks: null, evaluatedAt: '2026-11-30T03:00:00Z' }],
+  });
+
+  it('says "Passed", never "Accepted", for a stage that passed', () => {
+    const [row] = buildEvalRows([passed], 'initial');
+    expect(row.status).toBe('Passed');
+    expect(buildEvalRingStats([passed], 'initial').map((s) => s.label)).toContain('Passed');
+    expect(buildEvalRingStats([passed], 'initial').map((s) => s.label)).not.toContain('Accepted');
+  });
+
+  it('names the returned tab "Revision Required", never "Returned"', () => {
+    expect(STAGE_TABS.map((t) => t.label)).toEqual(['Under Review', 'Revision Required', 'Passed']);
+  });
+
+  it('keeps the display name and exports the sorted one, falling back for an older server', () => {
+    const [sorted] = buildEvalRows([makeRow({ applicantName: 'Juan S. Dela Cruz Jr.', applicantNameSort: 'Dela Cruz, Juan S. Jr.' })], 'initial');
+    expect(sorted.applicant).toBe('Juan S. Dela Cruz Jr.');
+    expect(sorted.applicantSort).toBe('Dela Cruz, Juan S. Jr.');
+    const [older] = buildEvalRows([makeRow({ applicantName: 'Raul Villanueva' })], 'initial');
+    expect(older.applicantSort).toBe('Raul Villanueva');
   });
 });

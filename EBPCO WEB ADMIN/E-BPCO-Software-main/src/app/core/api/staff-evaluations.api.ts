@@ -34,7 +34,10 @@ export interface EvaluationQueueRow {
   readonly referenceNumber: string;
   readonly permitType: string;
   readonly lifecycleStatus: string;
+  /** "Juan S. Dela Cruz Jr." — shown as is. */
   readonly applicantName: string;
+  /** "Dela Cruz, Juan S. Jr.": for sorting and exports (API change 5). Absent from an older server. */
+  readonly applicantNameSort?: string;
   /** Whether the applicant's account has a profile photo — see `QueueRow.applicantHasPhoto`. */
   readonly applicantHasPhoto?: boolean;
   readonly businessId: string | null;

@@ -24,6 +24,7 @@ import { RequirementDocument, documentsFor, requirementsFor } from './requiremen
 import { departmentName } from './department.model';
 import { expandFormat } from '../lgu/number-format';
 import { lguBarangaysNow, lguName, lguPrintedProvince, lguProvinceName, lguSettingsNow } from '../lgu/lgu-state';
+import { formatDate as houseDate, formatDateTime } from '../format/date';
 
 // ---- Deterministic PRNG ----------------------------------------------------
 // So the seeded dataset (and every count an admin sees) stays stable across
@@ -171,8 +172,9 @@ function pickWeighted<T>(rand: () => number, choices: [T, number][]): T {
   return choices[choices.length - 1][0];
 }
 
+/** "Nov 4, 2026", the house date (EV-07), in Manila — was the browser's "04 Nov 2026". */
 function formatDate(d: Date): string {
-  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  return houseDate(d);
 }
 
 function addHours(base: Date, hours: number): Date {
@@ -415,7 +417,7 @@ function buildApplicationBundle(
     role: 'Applicant',
     action: 'Submitted application',
     timestampValue: cursor,
-    timestamp: formatDate(cursor),
+    timestamp: formatDateTime(cursor),
     remarks: null,
   });
 
@@ -497,7 +499,7 @@ function buildApplicationBundle(
       role: 'Evaluator',
       action: 'Zoning evaluation: Revision Required',
       timestampValue: cursor,
-      timestamp: formatDate(cursor),
+      timestamp: formatDateTime(cursor),
       remarks: 'Revision requested — see evaluation remarks.',
     });
     cursor = addHours(cursor, 30);
@@ -508,7 +510,7 @@ function buildApplicationBundle(
       role: 'Applicant',
       action: 'Resubmitted revised site development plan',
       timestampValue: cursor,
-      timestamp: formatDate(cursor),
+      timestamp: formatDateTime(cursor),
       remarks: null,
     });
   }
@@ -547,7 +549,7 @@ function buildApplicationBundle(
         role: 'Evaluator',
         action: `${stage} evaluation: ${result}`,
         timestampValue: cursor,
-        timestamp: formatDate(cursor),
+        timestamp: formatDateTime(cursor),
         remarks: needsRemarks ? 'Revision requested — see evaluation remarks.' : null,
       });
     }
@@ -589,7 +591,7 @@ function buildApplicationBundle(
       role: 'Approving Officer',
       action: `Permit ${permitNumber} generated`,
       timestampValue: cursor,
-      timestamp: formatDate(cursor),
+      timestamp: formatDateTime(cursor),
       remarks: null,
     });
     if (pos.permitReleaseStatus === 'Released') {
@@ -610,7 +612,7 @@ function buildApplicationBundle(
         role: 'Releasing Officer',
         action: `Permit ${permitNumber} released`,
         timestampValue: cursor,
-        timestamp: formatDate(cursor),
+        timestamp: formatDateTime(cursor),
         remarks: null,
       });
     }

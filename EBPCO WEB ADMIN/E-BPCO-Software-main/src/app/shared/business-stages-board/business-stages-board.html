@@ -65,7 +65,7 @@
                   [class.active]="barangayFilter() === option"
                   (click)="selectBarangay(option)"
                 >
-                  {{ option === 'All' ? 'All Barangays' : 'Barangay ' + option }}
+                  {{ option === 'All' ? 'All barangays' : 'Brgy. ' + option }}
                 </button>
               }
             </div>
@@ -225,8 +225,8 @@
         <thead>
           <tr>
             <th>Citizen / Business</th>
-            <th>Application ID</th>
-            <th>Permit Type</th>
+            <th>Application no.</th>
+            <th>Permit type</th>
             <th>Location</th>
             <th>Status</th>
             <th>Action</th>
@@ -246,15 +246,16 @@
               <td>{{ app.permitType }}</td>
               <td>{{ app.location }}</td>
               <td>
-                <span class="status-pill" [class]="app.status.toLowerCase().replace(' ', '-')">{{
-                  app.status
+                <!-- The real status and its colour from the one status map (ED-33), as on Applications. -->
+                <span class="status-pill" [class]="statusTone('application', app.lifecycleStatus || app.status)">{{
+                  statusLabel('application', app.lifecycleStatus || app.status)
                 }}</span>
               </td>
               <td (click)="$event.stopPropagation()">
                 <button
                   type="button"
                   class="icon-btn"
-                  [attr.aria-label]="'View application ' + app.id"
+                  [attr.aria-label]="'View application ' + (app.referenceNumber ?? app.id)"
                   (click)="select(app)"
                 >
                   <app-icon name="eye" [size]="15" />
@@ -280,7 +281,7 @@
 
     <button type="button" class="list-view-all" (click)="viewAllInApplications()">
       <app-icon name="logs" [size]="14" />
-      <span>View all in Applications</span>
+      <span>View All in Applications</span>
       <app-icon name="chevron-right" [size]="13" />
     </button>
   } @else {
@@ -292,7 +293,7 @@
               <app-icon [name]="column.icon" [size]="14" />
             </span>
             <span class="stage-name">{{ column.label }}</span>
-            <span class="stage-count" [class]="column.dotClass">{{ column.apps.length }}</span>
+            <span class="stage-count" [class]="column.dotClass">{{ formatCount(column.apps.length) }}</span>
           </div>
 
           <div class="stage-divider" [class]="column.dotClass" aria-hidden="true"></div>
@@ -340,7 +341,7 @@
               (click)="viewAll(column.status)"
             >
               <app-icon [name]="column.footerIcon" [size]="13" />
-              <span>View all {{ column.apps.length }}</span>
+              <span>View All {{ formatCount(column.apps.length) }}</span>
               <app-icon name="chevron-right" [size]="13" />
             </button>
           }

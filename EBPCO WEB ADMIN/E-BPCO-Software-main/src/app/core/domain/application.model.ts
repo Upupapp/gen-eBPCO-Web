@@ -10,6 +10,9 @@ import {
 } from './status.model';
 import { ApplicationAction, PermitType } from './permit.model';
 import { DeliverySummary, ReceiveBy } from './delivery.model';
+import { lguBarangaysNow } from '../lgu/lgu-state';
+import { barangayIn } from './property-address';
+import { bareBarangay } from '../format/address';
 
 // Re-exported so existing imports of `AppStatus`/`ApplicationRecord` from
 // this file keep working through the migration.
@@ -67,10 +70,23 @@ export interface ApplicationRecord {
   /** The lot owner a residential application names when the applicant is not the owner; null otherwise. */
   propertyOwner?: string | null;
   applicantId: string;
+  /** The display name, "Juan S. Dela Cruz Jr." (the server's `applicantName`). */
   applicant: string;
+  /**
+   * "Dela Cruz, Juan S. Jr.": the name in sorted form, for sorting and CSV
+   * exports (API change 5, standards round 6 Dec 2026). Absent from an older
+   * server and on local-demo rows; callers fall back to `applicant`.
+   */
+  applicantNameSort?: string;
   /** From the server's queue row: whether the applicant's account has a profile photo. Undefined on local-demo rows. */
   applicantHasPhoto?: boolean;
   location: string;
+  /**
+   * The site's barangay, one of the 34 (API change 11, ED-12), when the
+   * server sends it as its own field; absent today and on local-demo rows,
+   * where `barangayOf` reads it from `location`.
+   */
+  siteBarangay?: string | null;
   /**
    * The PUBLISHED permit name, or `null` when the portal cannot name it.
    *
@@ -210,32 +226,38 @@ export function withProjectedFields<
   };
 }
 
+/** The list's own spelling of a barangay typed in any case or spacing, or null when it is not one of the LGU's barangays (LGU settings). */
+function listedBarangay(name: string): string | null {
+  const folded = name.replace(/\s+/g, ' ').trim().toLowerCase();
+  return lguBarangaysNow().find((barangay) => barangay.toLowerCase() === folded) ?? null;
+}
+
 /**
- * Bare barangay name (e.g. "Poblacion") from a record's `location` display
- * string — the one place that mapping happens, so the Business Stages
- * board's Barangay filter and the intake form's location field never
- * diverge on how they derive it.
+ * Bare barangay name (e.g. "Poblacion") of an application's site — the one
+ * place that mapping happens, so the Business Stages board's Barangay filter
+ * and every other reader agree.
  *
- * A bare "Barangay Poblacion" string was the only shape this originally
- * handled (prefix-stripped below), with everything else falling back to
- * "whatever comes after the last comma" on the theory that a real street
- * address always ends "..., Barangay". That theory was never actually
- * true of this app's own real intake: `application-intake.ts`'s
- * `buildOnBehalfInput`/`submit` both write
- * `` `${addressLine}, Barangay ${barangay}, <city>, <province>` `` — FOUR
- * comma segments, with the barangay second and the *last* segment being
- * the province. The last-comma fallback was silently
- * extracting the province for every real, staff-encoded application, which
- * matches no barangay of the LGU — the Business Application
- * Stages board's own Barangay filter, and the Applications detail's
- * barangay column value pasted into it, both always came up empty (found
- * live 2026-09-25). Fixed by finding the literal "Barangay X" marker
- * wherever it falls in the string, not by assuming a fixed segment count.
+ * In order (standards round 6 Dec 2026, ED-12):
+ * 1. `siteBarangay`, when the server sends the site's barangay as its own
+ *    field (API change 11);
+ * 2. the "Barangay X" / "Brgy. X" marker in `location`, wherever it falls —
+ *    the intake writes "street, Barangay X, <city>, <province>";
+ * 3. the one barangay of the LGU (its settings) `location` names
+ *    (`barangayIn`), for a citizen-typed or imported address with no marker
+ *    ("Purok 2, Aguila, San Jose").
+ * Never the last comma part: that read the province or the city for every
+ * citizen-filed and imported application, so none ever matched a barangay.
+ * '' when the site names none (or more than one), so nothing is guessed.
  */
-export function barangayOf(app: Pick<ApplicationRecord, 'location'>): string {
-  const raw = app.location.trim();
-  const marker = /\bBarangay\s+([^,]+)/i.exec(raw);
-  if (marker?.[1]) return marker[1].trim();
-  const lastComma = raw.lastIndexOf(',');
-  return (lastComma === -1 ? raw : raw.slice(lastComma + 1)).trim();
+export function barangayOf(app: Pick<ApplicationRecord, 'location'> & { readonly siteBarangay?: string | null }): string {
+  const site = bareBarangay(app.siteBarangay);
+  if (site !== '') return listedBarangay(site) ?? site;
+  const raw = (app.location ?? '').trim();
+  const marker = /(?:^|[^a-z])(?:barangay|brgy\.?)\s+([^,]+)/i.exec(raw);
+  if (marker?.[1]) {
+    const named = marker[1].trim();
+    // "Barangay Hall, Cogon" names a building, not a barangay: the list decides.
+    return listedBarangay(named) ?? barangayIn(raw) ?? named;
+  }
+  return barangayIn(raw) ?? '';
 }

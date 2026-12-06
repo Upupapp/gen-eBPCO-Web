@@ -126,7 +126,7 @@ describe('ApplicationStore — getApplicationContext (business/project resolutio
     }
   });
 
-  it('falls back to the legacy businessName, then to "Not provided" — never to the applicant name — when no real Business resolves', () => {
+  it('falls back to the legacy businessName, then to "—" — never to the applicant name — when no real Business resolves', () => {
     const applicant = store.applicants()[0];
     const record = store.create(
       {
@@ -177,7 +177,7 @@ describe('ApplicationStore — getApplicationContext (business/project resolutio
       'Administrator',
     );
     const ctx2 = store.getApplicationContext(record2.id)!;
-    expect(ctx2.businessLabel).toBe('Not provided');
+    expect(ctx2.businessLabel).toBe('—');
     expect(ctx2.businessLabel).not.toBe(ctx2.applicant);
   });
 });

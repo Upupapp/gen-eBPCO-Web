@@ -17,6 +17,8 @@ export function regionLabel(): string {
   if (region.short && region.name && region.short !== region.name) return `${region.short} (${region.name})`;
   return region.short || region.name || 'Not set';
 }
+import { EMPTY } from '../../core/format/empty';
+import { formatMobile } from '../../core/format/phone';
 
 export type { AppStatus };
 
@@ -193,7 +195,7 @@ export interface AppDetail {
   /**
    * What the application says about the work — the site, and the answers
    * filed on its `form`. Every field is `null` when the record does not hold
-   * it; the template renders that as "Not on file", never as a sample value.
+   * it; the template renders that as "—", never as a sample value.
    * This section used to be a lot area, a floor area and a floor count that
    * no route had ever sent — "150 sqm" on every application in the system.
    */
@@ -268,7 +270,7 @@ function formText(form: Readonly<Record<string, unknown>> | undefined, key: stri
 // fabricated one. `business` is likewise optional (and resolved by the
 // caller via ApplicationStore.getBusiness, never by matching on the
 // applicant's name) — falls back to the application's own denormalized
-// businessName, then to 'Not provided', per getApplicationContext's rule.
+// businessName, then to "—" (the one empty value on screens, standards round).
 //
 // `realContact` is the applicant's own account contact info from
 // `GET /staff/applications/:id` (`applicantEmail`/`applicantMobile`) — the
@@ -279,8 +281,9 @@ function formText(form: Readonly<Record<string, unknown>> | undefined, key: stri
 // display name, lowercased, stripped of spaces, plus "@gmail.com") and a
 // hardcoded fake phone number whenever that happened — real data existed
 // one call away and a made-up value was shown instead. Priority is real API
-// data, then the local mock record, then an honest "not on file" rather
-// than ever inventing a value again.
+// data, then the local mock record, then an honest "—" rather than ever
+// inventing a value again (standards round 6 Dec 2026: "—" is the one empty
+// value on screens; "Not on file" is for papers).
 //
 // `barangay` had the identical defect until this same fix was extended to
 // it: it fell back to `row.location.replace(/^Barangay\s+/i, '')` — the
@@ -306,7 +309,7 @@ export function buildDetailFor(
   /**
    * The rest of `GET /staff/applications/:id` this view reads: the filed
    * `form`, the applicant's full address, and the linked Business's own row.
-   * Absent for a local-demo row, whose sections then read "Not on file".
+   * Absent for a local-demo row, whose sections then read "—".
    */
   real?: {
     form?: Readonly<Record<string, unknown>>;
@@ -328,7 +331,7 @@ export function buildDetailFor(
   const businessName = real?.business?.name || business?.name
     || (row.businessName && row.businessName !== NOT_SENT ? row.businessName : '');
   const businessLabel = businessName
-    || (applyingAs === 'residential' ? RESIDENTIAL_LABEL : row.businessName || 'Not provided');
+    || (applyingAs === 'residential' ? RESIDENTIAL_LABEL : row.businessName || EMPTY);
   const form = real?.form;
   const filedAtCounter = form?.['filedAtCounter'];
   return {
@@ -338,8 +341,9 @@ export function buildDetailFor(
     propertyOwner: applyingAs === 'residential' ? (real?.propertyOwner ?? row.propertyOwner ?? null) : null,
     occupancy: occupancyLabelOf(form),
     region: regionLabel(),
-    email: realContact?.email || applicant?.email || 'Not on file',
-    phone: realContact?.mobile || applicant?.mobileNumber || 'Not on file',
+    email: realContact?.email || applicant?.email || EMPTY,
+    // "0917 123 4567" whatever shape it was stored in (EV-18).
+    phone: formatMobile(realContact?.mobile || applicant?.mobileNumber),
     lastUpdated: row.dateSubmitted,
     // The account's own `email_verified_at` when the server supplied the
     // contact; the local mock only for a local-demo row. No mobile
@@ -349,7 +353,7 @@ export function buildDetailFor(
         ? verifiedContact(realContact.emailVerifiedAt)
         : unverifiedContact())
       : (applicant?.emailVerification ?? unverifiedContact()),
-    barangay: realAddress?.barangay || applicant?.barangay || 'Not on file',
+    barangay: realAddress?.barangay || applicant?.barangay || EMPTY,
     meta: {
       dateSubmitted: row.dateSubmitted,
       referenceNumber: row.referenceNumber || row.id,

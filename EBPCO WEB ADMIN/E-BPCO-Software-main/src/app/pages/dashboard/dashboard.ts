@@ -1,5 +1,24 @@
 import { PRIVATE_INDIVIDUAL, applicantLabel } from '../../core/domain/applicant-label';
 import { ListDatePipe } from '../../shared/utils/list-date.pipe';
+import { formatDate, manilaDay, manilaToday } from '../../core/format/date';
+import { formatCount } from '../../core/format/money';
+import { plural, pluralWord } from '../../core/format/plural';
+import { StatusColour, statusColour, statusLabel, statusTone } from '../../core/status/status-map';
+
+/**
+ * The chart marks for the status map's five colours (_tokens.scss $chart-*,
+ * validated for colour-blind separation): a donut slice is a mark, not a
+ * chip, so it takes the vivid chart tone of the same colour name.
+ */
+const CHART_HEX: Record<StatusColour, string> = {
+  grey: '#9297a3',
+  blue: '#2563eb',
+  amber: '#f59e0b',
+  green: '#16a34a',
+  red: '#dc2626',
+};
+
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 import { Component, computed, effect, signal, inject, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -136,6 +155,11 @@ const STAGE_DISPLAY_LABEL = EVALUATION_STAGE_TITLES;
 export class Dashboard {
   /** "Applying as": the business, or "Private individual" (design review, 4 Nov 2026). */
   protected readonly applicantLabel = applicantLabel;
+  /** House shapes (standards round 6 Dec 2026): "1,234", "3 applications", the status map's label and chip colour. */
+  protected readonly formatCount = formatCount;
+  protected readonly plural = plural;
+  protected readonly statusLabel = statusLabel;
+  protected readonly statusTone = statusTone;
   private readonly store = inject(ApplicationStore);
   /**
    * Permits imported from the Municipality's registers (migration 069). Owner,
@@ -243,7 +267,7 @@ export class Dashboard {
 
   /** "All time" (or the tile's own note), saying how many came from before eBPCO when any did. */
   private withImported(note: string, count: number): string {
-    return count > 0 ? `${note} · ${count.toLocaleString()} from before eBPCO` : note;
+    return count > 0 ? `${note} · ${formatCount(count)} from before eBPCO` : note;
   }
 
   protected readonly statCards = computed<StatCardData[]>(() => [
@@ -252,7 +276,7 @@ export class Dashboard {
       tone: 'info',
       illustration: 'applications',
       label: 'Total applications',
-      value: String(this.store.totalApplications() + this.imported.permits()),
+      value: formatCount(this.store.totalApplications() + this.imported.permits()),
       trend: monthlyTrend(this.store.totalApplicationsMonthly(), true),
       footnote: this.withImported('All time', this.imported.permits()),
     },
@@ -263,7 +287,7 @@ export class Dashboard {
       // Not "Under Review": that word is the board's column and the Applications tile, which count every open
       // application (payment and approval too), so the two read 17 and 16 side by side (live check, 4 Nov 2026).
       label: 'In evaluation',
-      value: String(this.store.pendingUnderReview()),
+      value: formatCount(this.store.pendingUnderReview()),
       trend: monthlyTrend(this.store.pendingUnderReviewMonthly(), false),
       footnote: 'In Under Evaluation, before fee',
     },
@@ -272,7 +296,7 @@ export class Dashboard {
       tone: 'violet',
       illustration: 'payments',
       label: 'Payments awaiting verification',
-      value: String(this.store.paymentsAwaitingVerification()),
+      value: formatCount(this.store.paymentsAwaitingVerification()),
       trend: monthlyTrend(this.store.paymentsAwaitingVerificationMonthly(), false),
       footnote: 'Submitted, not yet verified',
     },
@@ -281,7 +305,7 @@ export class Dashboard {
       tone: 'success',
       illustration: 'success',
       label: 'Approved',
-      value: String(this.store.approvedTotal() + this.importedApproved()),
+      value: formatCount(this.store.approvedTotal() + this.importedApproved()),
       trend: monthlyTrend(this.store.approvedMonthly(), true),
       footnote: this.withImported('Approved through Completed', this.importedApproved()),
     },
@@ -290,7 +314,7 @@ export class Dashboard {
       tone: 'success',
       illustration: 'permit',
       label: 'Ready for Release',
-      value: String(this.store.readyForRelease()),
+      value: formatCount(this.store.readyForRelease()),
       trend: monthlyTrend(this.store.readyForReleaseMonthly(), true),
       // Signed and at the desk; a permit just generated is "Awaiting Preparation" in the Release queue, not counted here.
       footnote: 'Signed and waiting at the release desk',
@@ -339,11 +363,16 @@ export class Dashboard {
       }
     }
     approved += this.importedApproved();
+    // Colours from the one status map (ED-33, standards round 6 Dec 2026):
+    // Revision Required is amber here as on every chip (it was violet), so
+    // the mixed "Pending" slice — many statuses, none of them one colour —
+    // is grey. Labels in sentence case; status names keep their own (ED-35:
+    // "Revision Required", never "Return").
     return [
-      { label: 'For Evaluation', value: forEvaluation, color: '#2563eb' },
-      { label: 'Approved', value: approved, color: '#16a34a' },
-      { label: 'Return', value: returned, color: '#7c3aed' },
-      { label: 'Pending', value: pending, color: '#f59e0b' },
+      { label: 'In evaluation', value: forEvaluation, color: CHART_HEX[statusColour('application', 'Under Evaluation')] },
+      { label: 'Approved', value: approved, color: CHART_HEX[statusColour('application', 'Approved')] },
+      { label: statusLabel('application', 'Revision Required'), value: returned, color: CHART_HEX[statusColour('application', 'Revision Required')] },
+      { label: 'Pending', value: pending, color: CHART_HEX.grey },
     ];
   });
 
@@ -387,28 +416,33 @@ export class Dashboard {
    */
   protected readonly overviewChart = computed<{ series: AreaSeriesInput[]; xLabels: string[] }>(() => {
     const apps = this.store.applications();
-    const now = new Date();
+    // Manila months (ED-23): an application filed at 1 AM on the 1st
+    // belongs to that month, whatever time zone the browser is set to.
+    const [thisYear, thisMonth] = manilaToday().split('-').map(Number);
     const months = Array.from({ length: 12 }, (_, i) => {
-      const d = new Date(now.getFullYear(), now.getMonth() - (11 - i), 1);
-      return { year: d.getFullYear(), month: d.getMonth(), label: d.toLocaleDateString('en-US', { month: 'short' }) };
+      const index = thisYear * 12 + (thisMonth - 1) - (11 - i);
+      const year = Math.floor(index / 12);
+      const month = index % 12;
+      return { year, month, label: MONTH_SHORT[month] };
     });
+    const monthKey = (year: number, month: number) => `${year}-${String(month + 1).padStart(2, '0')}`;
     const inMonth = (a: ApplicationRecord, year: number, month: number) =>
-      a.dateValue.getFullYear() === year && a.dateValue.getMonth() === month;
+      !Number.isNaN(a.dateValue.getTime()) && manilaDay(a.dateValue).slice(0, 7) === monthKey(year, month);
     const importedByMonth = this.imported.byMonth();
     return {
       series: [
         {
-          name: 'New Applications',
+          name: 'New applications',
           color: '#2563eb',
           values: months.map(({ year, month }) => apps.filter((a) => inMonth(a, year, month)).length),
         },
         {
-          name: 'Approved Applications',
+          name: 'Approved applications',
           color: '#f59e0b',
           // Plus permits imported from before eBPCO, by the month they were issued.
           values: months.map(({ year, month }) =>
             apps.filter((a) => inMonth(a, year, month) && coarseStatus(a.lifecycleStatus) === 'Approved').length
-              + (importedByMonth.get(`${year}-${String(month + 1).padStart(2, '0')}`) ?? 0),
+              + (importedByMonth.get(monthKey(year, month)) ?? 0),
           ),
         },
       ],
@@ -532,15 +566,17 @@ export class Dashboard {
   );
 
   protected readonly stageSummaryLabel = computed(() => {
+    // The noun agrees with the count beside it ("1 evaluation passed", never "1 evaluations").
+    const n = this.stageTotal();
     switch (this.stageResultFilter()) {
       case 'Pending':
-        return 'applications pending evaluation';
+        return `${pluralWord(n, 'application')} pending evaluation`;
       case 'Passed':
-        return 'evaluations passed';
+        return `${pluralWord(n, 'evaluation')} passed`;
       case 'Revision Required':
-        return 'evaluations need revision';
+        return n === 1 ? 'evaluation needs revision' : 'evaluations need revision';
       case 'Rejected':
-        return 'evaluations rejected';
+        return `${pluralWord(n, 'evaluation')} rejected`;
       default:
         // NOT "applications" — the unfiltered total is every Passed/
         // Revision-Required/Rejected/Pending DECISION across every stage
@@ -550,7 +586,7 @@ export class Dashboard {
         // operational backlog on a deployment where every application had
         // already finished evaluation days ago — the true "how many are
         // stuck right now" question is what the Pending filter answers.
-        return 'evaluation decisions recorded across all stages';
+        return `evaluation ${pluralWord(n, 'decision')} recorded across all stages`;
     }
   });
 
@@ -598,7 +634,8 @@ export class Dashboard {
           businessName: a.businessName,
           stage: a.evaluationStage as EvaluationStage,
           since: a.dateValue.getTime(),
-          submittedLabel: a.dateSubmitted,
+          // "Nov 4, 2026" (a real row's dateSubmitted is the bare day).
+          submittedLabel: formatDate(a.dateSubmitted),
         }));
     const now = Date.now();
     const dayMs = 24 * 60 * 60 * 1000;
@@ -616,7 +653,7 @@ export class Dashboard {
         return {
           severity,
           color,
-          text: `${w.applicant}'s application is waiting at ${STAGE_DISPLAY_LABEL[w.stage]} for ${days} day${days === 1 ? '' : 's'}`,
+          text: `${w.applicant}'s application is waiting at ${STAGE_DISPLAY_LABEL[w.stage]} for ${plural(days, 'day')}`,
           agoLabel: w.submittedLabel,
           applicationId: w.applicationId,
           businessId: w.businessId,
@@ -652,7 +689,7 @@ export class Dashboard {
         since,
         submittedLabel: Number.isNaN(submitted)
           ? 'on an unrecorded date'
-          : new Date(submitted).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' }),
+          : formatDate(new Date(submitted)),
       }];
     });
   }
@@ -734,19 +771,20 @@ export class Dashboard {
     }
     downloadCsv(
       'recent-applications',
+      // The application no., never the internal id (EV-12); the applicant in
+      // sorted form (API change 5); sentence-case headers.
       rows.map((row) => ({
-        'Application ID': row.id,
-        Applicant: row.applicant,
-        'Business ID': row.businessId,
+        'Application no.': row.referenceNumber || row.id,
+        Applicant: row.applicantNameSort ?? row.applicant,
         'Applying as': applicantLabel(row),
         Location: row.location,
         Type: row.type,
-        'Date Submitted': row.dateSubmitted,
+        'Date submitted': row.dateSubmitted,
         Officer: row.officer,
-        Status: row.status,
+        Status: statusLabel('application', row.lifecycleStatus || row.status),
       })),
     );
-    this.toast.success(`Exported ${rows.length} row${rows.length === 1 ? '' : 's'}.`);
+    this.toast.success(`Exported ${plural(rows.length, 'row')}.`);
   }
 
   protected exportQueueReport(): void {
@@ -758,12 +796,12 @@ export class Dashboard {
     downloadCsv(
       'permit-queue-report',
       rows.map((row) => ({
-        'Permit Type': row.label,
+        'Permit type': row.label,
         Total: row.total,
         ...Object.fromEntries(row.segments.map((s) => [s.label, s.value])),
       })),
     );
-    this.toast.success(`Exported ${rows.length} row${rows.length === 1 ? '' : 's'}.`);
+    this.toast.success(`Exported ${plural(rows.length, 'row')}.`);
   }
 
   protected goToAllApplications(): void {

@@ -1,5 +1,7 @@
 import { assignedToLabel } from '../../core/domain/responsibility';
 import { manilaDay } from '../../core/format/date';
+import { formatCount } from '../../core/format/money';
+import { statusTone, toneOf } from '../../core/status/status-map';
 import { KpiIllustration, KpiTone } from '../../shared/kpi-card/kpi-card';
 import { requirementsFor } from '../../core/domain/requirements-catalog';
 import { departmentName } from '../../core/domain/department.model';
@@ -26,7 +28,22 @@ export type EvalTypeKey = 'initial' | 'zoning' | 'fire' | 'obo' | 'final';
 // stage still shows here, under this stage's own Passed tab, rather than
 // disappearing the moment it advances.
 export type Stage = 'under-review' | 'returned' | 'passed';
-export type RowStatus = 'Accepted' | 'Under Review' | 'Revision Required';
+// The evaluation's own words (ED-35, standards round 6 Dec 2026): a stage is
+// "Passed" (its stored result), never "Accepted"; a returned application is
+// "Revision Required" (its lifecycle status), never "Returned".
+export type RowStatus = 'Passed' | 'Under Review' | 'Revision Required';
+
+/**
+ * The chip colour of a row's status: Revision Required from the one status
+ * map (amber, like everywhere else); Passed green and Under Review blue, the
+ * map's colours for a decision made and work in progress. The map has no
+ * evaluation family, so the two are named here rather than slugified into
+ * classes the map does not know.
+ */
+export function rowStatusTone(status: RowStatus): string {
+  if (status === 'Revision Required') return statusTone('application', status);
+  return toneOf(status === 'Passed' ? 'green' : 'blue');
+}
 
 export interface EvalTypeCard {
   key: EvalTypeKey;
@@ -40,9 +57,12 @@ export interface EvalTypeCard {
 
 export interface EvalRow {
   id: string;
-  /** The permit reference (E-BPCO-2026-000059) an applicant quotes; shown under the id. */
+  /** The application no. (E-BPCO-2026-000059) an applicant quotes; the internal id is never shown (EV-12). */
   referenceNumber: string;
+  /** "Juan S. Dela Cruz Jr." — shown. */
   applicant: string;
+  /** "Dela Cruz, Juan S. Jr." — for sorting and the CSV (API change 5); the display name from an older server. */
+  applicantSort: string;
   applicantHasPhoto?: boolean;
   businessId: string;
   businessName: string;
@@ -122,7 +142,7 @@ const CARD_META: Omit<EvalTypeCard, 'count'>[] = [
 export const STAGE_STATUS: Record<Stage, RowStatus> = {
   'under-review': 'Under Review',
   returned: 'Revision Required',
-  passed: 'Accepted',
+  passed: 'Passed',
 };
 
 function hasPassedStage(row: EvaluationQueueRow, appStage: EvaluationStage): boolean {
@@ -174,6 +194,7 @@ export function buildEvalRows(rows: EvaluationQueueRow[], stageKey: EvalTypeKey)
       id: r.applicationId,
       referenceNumber: r.referenceNumber ?? '',
       applicant: r.applicantName,
+      applicantSort: r.applicantNameSort ?? r.applicantName,
       applicantHasPhoto: r.applicantHasPhoto === true,
       businessId: r.businessId ?? '',
       businessName: r.businessName ?? '—',
@@ -221,8 +242,8 @@ export function buildEvalRingStats(
       // claim about the table's own row count, and the two numbers
       // disagreeing (e.g. 3 here, 1 row showing under "Under Review") looked
       // like a bug rather than two different, both-correct scopes.
-      label: cardTitle ? `Total in ${cardTitle}` : 'Total Applications',
-      value: String(scoped.length),
+      label: cardTitle ? `Total in ${cardTitle}` : 'Total applications',
+      value: formatCount(scoped.length),
       icon: 'logs',
       tone: 'info',
       illustration: 'applications',
@@ -236,7 +257,7 @@ export function buildEvalRingStats(
     },
     {
       label: 'Revision Required',
-      value: String(revisionRequired),
+      value: formatCount(revisionRequired),
       icon: 'alert-triangle',
       tone: 'danger',
       illustration: 'critical',
@@ -246,7 +267,7 @@ export function buildEvalRingStats(
     },
     {
       label: 'Under Review',
-      value: String(underReview),
+      value: formatCount(underReview),
       icon: 'clock',
       tone: 'warning',
       illustration: 'pending',
@@ -255,8 +276,8 @@ export function buildEvalRingStats(
       support: `${Math.round((underReview / total) * 100)}% of all applications`,
     },
     {
-      label: 'Accepted',
-      value: String(accepted),
+      label: 'Passed',
+      value: formatCount(accepted),
       icon: 'check-circle',
       tone: 'success',
       illustration: 'success',
@@ -269,7 +290,7 @@ export function buildEvalRingStats(
 
 export const STAGE_TABS: { key: Stage; label: string; icon: string }[] = [
   { key: 'under-review', label: 'Under Review', icon: 'eye' },
-  { key: 'returned', label: 'Returned', icon: 'alert-triangle' },
+  { key: 'returned', label: 'Revision Required', icon: 'alert-triangle' },
   { key: 'passed', label: 'Passed', icon: 'check-circle' },
 ];
 

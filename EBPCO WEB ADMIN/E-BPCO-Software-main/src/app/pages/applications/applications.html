@@ -104,7 +104,7 @@
             (click)="importOpen.set(true)"
           >
             <app-icon name="imports" [size]="15" />
-            Import records
+            Import Records
           </button>
         }
         @if (canCreate()) {
@@ -156,7 +156,7 @@
         <app-icon name="alert-triangle" [size]="16" />
         <span>The queue could not be loaded, so no applications are shown. {{ message }}</span>
         <button type="button" class="queue-retry" (click)="load()" [disabled]="loading()">
-          Try again
+          Try Again
         </button>
       </div>
     }
@@ -190,25 +190,21 @@
               <td (click)="$event.stopPropagation()">
                 <input
                   type="checkbox"
-                  [attr.aria-label]="'Select application ' + row.id"
+                  [attr.aria-label]="'Select application ' + (row.referenceNumber || row.id)"
                   [checked]="isSelected(row)"
                   (change)="toggleRowSelected(row)"
                 />
               </td>
               <!--
-                `id` stays primary — routes, selection and every aria label use
-                it. The permit reference sits under it because that is the
-                number an applicant quotes; the server sends it and this cell
-                showed the internal id instead, because ApplicationRecord did
-                not declare the field.
+                The application no. (E-BPCO-YYYY-NNNNNN) is the number an
+                applicant quotes. The internal id is never printed under it
+                (standards round 6 Dec 2026, EV-12): routes and selection still
+                use it, out of sight. A local-demo row's id is its reference.
               -->
               <!-- Seven columns, so nothing sits under the pinned Action column at
                    1440px: the permit type is a line under the reference. -->
               <td class="id-cell">
                 {{ row.referenceNumber || row.id }}
-                @if (row.referenceNumber) {
-                  <span class="id-reference">{{ row.id }}</span>
-                }
                 <span class="cell-sub" [title]="row.type">{{ row.type }}</span>
               </td>
               <td>
@@ -236,7 +232,7 @@
                   lifecycleStatus directly instead of touching that shared type.
                 -->
                 @if (row.lifecycleStatus === 'Draft') {
-                  <span class="status-pill neutral">Draft</span>
+                  <span class="status-pill" [class]="statusTone('application', 'Draft')">Draft</span>
                 } @else {
                   <span class="status-pill" [class]="pillClass(row)">{{
                     pillLabel(row)
@@ -266,7 +262,7 @@
                     <button
                       type="button"
                       class="icon-btn edit"
-                      [attr.aria-label]="'Continue application ' + row.id"
+                      [attr.aria-label]="'Continue application ' + (row.referenceNumber || row.id)"
                       (click)="openContinue(row)"
                     >
                       <app-icon name="edit" [size]="15" />
@@ -277,7 +273,7 @@
                     <button
                       type="button"
                       class="icon-btn view"
-                      [attr.aria-label]="'View application ' + row.id"
+                      [attr.aria-label]="'View application ' + (row.referenceNumber || row.id)"
                       title="View — read-only"
                       (click)="openDetail(row)"
                     >
@@ -287,7 +283,7 @@
                       <button
                         type="button"
                         class="icon-btn edit"
-                        [attr.aria-label]="'Edit application ' + row.id"
+                        [attr.aria-label]="'Edit application ' + (row.referenceNumber || row.id)"
                         title="Edit — work on this application"
                         (click)="openEdit(row)"
                       >
@@ -299,7 +295,7 @@
                     <button
                       type="button"
                       class="icon-btn archive"
-                      [attr.aria-label]="'Archive application ' + row.id"
+                      [attr.aria-label]="'Archive application ' + (row.referenceNumber || row.id)"
                       title="Archive — set aside, kept on record, restorable"
                       (click)="requestDelete(row)"
                     >
@@ -344,7 +340,7 @@
     <div class="detail-title">
       <h1>{{ detail.meta.referenceNumber || detail.row.id }}</h1>
       @if (detail.row.lifecycleStatus === 'Draft') {
-        <span class="status-pill neutral">Draft</span>
+        <span class="status-pill" [class]="statusTone('application', 'Draft')">Draft</span>
       } @else {
         <span class="status-pill" [class]="pillClass(detail.row)">{{ pillLabel(detail.row) }}</span>
       }
@@ -496,11 +492,11 @@
         </button>
       } @else if (work().mayTake) {
         <button type="button" class="btn-outline" [disabled]="assigning()" (click)="assign(session.accountId())">
-          Take it
+          Take It
         </button>
       } @else if (work().mine) {
         <button type="button" class="btn-outline" [disabled]="assigning()" (click)="assign(null)">
-          Hand back to the team
+          Hand Back to the Team
         </button>
       }
     </div>
@@ -585,7 +581,7 @@
           }
           <div>
             <dt>City/Municipality</dt>
-            <dd>{{ detail.applicantAddress.city ?? 'Not on file' }}</dd>
+            <dd>{{ detail.applicantAddress.city ?? '—' }}</dd>
           </div>
           <div>
             <dt>Region</dt>
@@ -694,7 +690,7 @@
           [class.active]="detailTab() === 'permit'"
           (click)="selectDetailTab('permit')"
         >
-          Permit Result
+          Permit result
         </button>
         <button
           type="button"
@@ -953,7 +949,7 @@
                       <span class="source-title">{{ src.title }}</span>
                     }
                     <span class="source-meta"
-                      >{{ src.jurisdiction }} · as of {{ src.effectiveDate }}</span
+                      >{{ src.jurisdiction }} · as of {{ formatDate(src.effectiveDate) }}</span
                     >
                   </li>
                 }
@@ -1172,7 +1168,7 @@
                       (click)="changeReceiveByOpen.set(true)"
                     >
                       <app-icon name="edit" [size]="14" />
-                      Change how it is received
+                      Change How It Is Received
                     </button>
                   </div>
                 }
@@ -1180,7 +1176,7 @@
             </div>
             @if (permitResult(); as permit) {
               <div class="permit-result-panel" [class.released]="releaseResult()">
-                <span class="status-pill approved">
+                <span class="status-pill" [class]="statusTone('application', releaseResult() ? 'Released' : 'Approved')">
                   {{ releaseResult() ? 'Released' : 'Approved' }}
                 </span>
                 <h3>{{ finalDocumentName() }}</h3>
@@ -1191,7 +1187,7 @@
                   </div>
                   <div>
                     <dt>Issued</dt>
-                    <dd>{{ formatDocDate(permit.issuedDate) }}</dd>
+                    <dd>{{ formatDate(permit.issuedDate) }}</dd>
                   </div>
                   <div>
                     <dt>Valid until</dt>
@@ -1214,11 +1210,11 @@
                     </div>
                     <div>
                       <dt>Release method</dt>
-                      <dd>{{ release.releaseMethod }}</dd>
+                      <dd>{{ choiceLabel('releaseMethod', release.releaseMethod) }}</dd>
                     </div>
                     <div>
                       <dt>Released on</dt>
-                      <dd>{{ release.releasedAt }}</dd>
+                      <dd>{{ formatDate(release.releasedAt) }}</dd>
                     </div>
                   </dl>
                 } @else {
@@ -1365,7 +1361,7 @@
     <div class="detail-title">
       <h1>{{ detail.meta.referenceNumber || detail.row.id }}</h1>
       @if (detail.row.lifecycleStatus === 'Draft') {
-        <span class="status-pill neutral">Draft</span>
+        <span class="status-pill" [class]="statusTone('application', 'Draft')">Draft</span>
       } @else {
         <span class="status-pill" [class]="pillClass(detail.row)">{{ pillLabel(detail.row) }}</span>
       }
@@ -1454,7 +1450,7 @@
       } @else {
         <dl class="info-header-contact">
           <div><dt>Location</dt><dd>{{ detail.row.location || '—' }}</dd></div>
-          <div><dt>Mobile</dt><dd>{{ detail.phone || '—' }}</dd></div>
+          <div><dt>Mobile</dt><dd>{{ detail.phone }}</dd></div>
           <div><dt>Email</dt><dd>{{ detail.email || '—' }}</dd></div>
         </dl>
       }
@@ -1465,7 +1461,7 @@
          edit, and a second "Edit Profile" beside them read as a third; it
          returns when either of those closes the form. -->
     <div class="info-header-actions">
-      <span class="last-updated">Last updated: {{ detail.lastUpdated }}</span>
+      <span class="last-updated">Last updated: {{ detail.lastUpdated | listDate }}</span>
       @if (editing() && !editingProfile()) {
         <button type="button" class="btn-primary" (click)="startEditProfile()">
           <app-icon name="edit" [size]="15" />Edit Profile
@@ -1483,14 +1479,13 @@
         </button>
         @if (openSection() === 'meta') {
           <div class="accordion-body">
-            <label for="reference-number">Reference number</label>
+            <!-- One number, the one an applicant quotes (EV-12): the internal id is never shown. -->
+            <label for="reference-number">Application no.</label>
             <input id="reference-number" type="text" disabled [value]="detail.meta.referenceNumber" />
-            <label for="application-id">Application ID</label>
-            <input id="application-id" type="text" disabled [value]="detail.meta.applicationId" />
             <label for="date-submitted">Date submitted</label>
-            <input id="date-submitted" type="text" disabled [value]="detail.meta.dateSubmitted" />
+            <input id="date-submitted" type="text" disabled [value]="formatDate(detail.meta.dateSubmitted)" />
             <label for="permit-type">Permit type</label>
-            <input id="permit-type" type="text" disabled [value]="detail.meta.permitType ?? 'Not on file'" />
+            <input id="permit-type" type="text" disabled [value]="detail.meta.permitType ?? '—'" />
             <label for="transaction-type">Application type</label>
             <input id="transaction-type" type="text" disabled [value]="detail.meta.applicationAction" />
             @if (detail.meta.applicationAction !== 'New' && detail.meta.renewsPermitNumber) {
@@ -1505,7 +1500,7 @@
               <input id="prior-permit-claim" type="text" disabled [value]="detail.meta.priorPermitClaim" />
             }
             <label for="current-status">Current status</label>
-            <input id="current-status" type="text" disabled [value]="detail.meta.lifecycleStatus" />
+            <input id="current-status" type="text" disabled [value]="statusLabel('application', detail.meta.lifecycleStatus)" />
           </div>
         }
       </div>
@@ -1523,14 +1518,14 @@
             <label for="project-location">Project location</label>
             <textarea id="project-location" disabled rows="2">{{ detail.project.location }}</textarea>
             <label for="scope-of-work">Scope of work</label>
-            <textarea id="scope-of-work" disabled rows="3" [class.not-on-file]="!detail.project.scopeOfWork">{{ detail.project.scopeOfWork ?? 'Not on file' }}</textarea>
+            <textarea id="scope-of-work" disabled rows="3" [class.not-on-file]="!detail.project.scopeOfWork">{{ detail.project.scopeOfWork ?? '—' }}</textarea>
             <label for="professional-in-charge">Professional in charge</label>
-            <input id="professional-in-charge" type="text" disabled [class.not-on-file]="!detail.project.professionalName" [value]="detail.project.professionalName ?? 'Not on file'" />
+            <input id="professional-in-charge" type="text" disabled [class.not-on-file]="!detail.project.professionalName" [value]="detail.project.professionalName ?? '—'" />
             <label for="prc-number">PRC license no.</label>
-            <input id="prc-number" type="text" disabled [class.not-on-file]="!detail.project.prcNumber" [value]="detail.project.prcNumber ?? 'Not on file'" />
+            <input id="prc-number" type="text" disabled [class.not-on-file]="!detail.project.prcNumber" [value]="detail.project.prcNumber ?? '—'" />
             @if (detail.project.dateReceived) {
-              <label for="date-received">Date Received at Counter</label>
-              <input id="date-received" type="text" disabled [value]="detail.project.dateReceived" />
+              <label for="date-received">Date received at the counter</label>
+              <input id="date-received" type="text" disabled [value]="formatDate(detail.project.dateReceived)" />
             }
           </div>
         }
@@ -1569,11 +1564,11 @@
               <input id="occupancy" type="text" disabled [value]="detail.occupancy" />
             }
             <label for="applicant-type">Applicant type</label>
-            <input id="applicant-type" type="text" disabled [class.not-on-file]="!detail.filing.applicantType" [value]="detail.filing.applicantType ?? 'Not on file'" />
+            <input id="applicant-type" type="text" disabled [class.not-on-file]="!detail.filing.applicantType" [value]="detail.filing.applicantType ?? '—'" />
             <label for="owner-representative">Owner / authorized representative</label>
-            <input id="owner-representative" type="text" disabled [class.not-on-file]="!detail.filing.ownerOrRepresentative" [value]="detail.filing.ownerOrRepresentative ?? 'Not on file'" />
+            <input id="owner-representative" type="text" disabled [class.not-on-file]="!detail.filing.ownerOrRepresentative" [value]="detail.filing.ownerOrRepresentative ?? '—'" />
             <label for="landline-number">Landline</label>
-            <input id="landline-number" type="text" disabled [class.not-on-file]="!detail.filing.landlineNumber" [value]="detail.filing.landlineNumber ?? 'Not on file'" />
+            <input id="landline-number" type="text" disabled [class.not-on-file]="!detail.filing.landlineNumber" [value]="detail.filing.landlineNumber ?? '—'" />
           </div>
         }
       </div>
@@ -1604,9 +1599,9 @@
             <label for="applicant-mobile">Mobile</label>
             <input id="applicant-mobile" type="text" disabled [value]="detail.phone" />
             <label for="applicant-street">House no. / street</label>
-            <input id="applicant-street" type="text" disabled [class.not-on-file]="!detail.applicantAddress.street" [value]="detail.applicantAddress.street ?? 'Not on file'" />
+            <input id="applicant-street" type="text" disabled [class.not-on-file]="!detail.applicantAddress.street" [value]="detail.applicantAddress.street ?? '—'" />
             <label for="applicant-barangay">Barangay</label>
-            <input id="applicant-barangay" type="text" disabled [class.not-on-file]="!detail.applicantAddress.barangay" [value]="detail.applicantAddress.barangay ?? 'Not on file'" />
+            <input id="applicant-barangay" type="text" disabled [class.not-on-file]="!detail.applicantAddress.barangay" [value]="detail.applicantAddress.barangay ?? '—'" />
             <label for="applicant-city">City / Municipality, Province</label>
             <input
               id="applicant-city"
@@ -1616,7 +1611,7 @@
               [value]="applicantCityProvince(detail)"
             />
             <label for="applicant-postal">Postal code</label>
-            <input id="applicant-postal" type="text" disabled [class.not-on-file]="!detail.applicantAddress.postalCode" [value]="detail.applicantAddress.postalCode ?? 'Not on file'" />
+            <input id="applicant-postal" type="text" disabled [class.not-on-file]="!detail.applicantAddress.postalCode" [value]="detail.applicantAddress.postalCode ?? '—'" />
           </div>
         }
       </div>
@@ -1635,17 +1630,17 @@
               <label for="business-name">Registered name</label>
               <input id="business-name" type="text" disabled [value]="biz.name" />
               <label for="business-trade-name">Trade name</label>
-              <input id="business-trade-name" type="text" disabled [class.not-on-file]="!biz.tradeName" [value]="biz.tradeName ?? 'Not on file'" />
+              <input id="business-trade-name" type="text" disabled [class.not-on-file]="!biz.tradeName" [value]="biz.tradeName ?? '—'" />
               <label for="business-category">Category</label>
               <input id="business-category" type="text" disabled [value]="biz.category" />
               <label for="business-address">Business address</label>
-              <textarea id="business-address" disabled rows="2">{{ biz.street }}, Barangay {{ biz.barangay }}, {{ biz.city }}, {{ biz.province }}</textarea>
+              <textarea id="business-address" disabled rows="2">{{ addressLine(biz) }}</textarea>
               <label for="business-registration">Registration / reference no.</label>
               <input id="business-registration" type="text" disabled [value]="biz.registrationNumber" />
               <label for="business-date-registered">Date registered</label>
-              <input id="business-date-registered" type="text" disabled [value]="biz.dateRegistered" />
+              <input id="business-date-registered" type="text" disabled [value]="formatDate(biz.dateRegistered)" />
               <label for="business-status">Status</label>
-              <input id="business-status" type="text" disabled [value]="biz.status" />
+              <input id="business-status" type="text" disabled [value]="statusLabel('business', biz.status)" />
             } @else {
               <p class="not-on-file-note">No business is linked to this application.</p>
             }

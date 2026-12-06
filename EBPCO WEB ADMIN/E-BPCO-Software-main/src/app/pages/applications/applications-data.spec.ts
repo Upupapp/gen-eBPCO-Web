@@ -46,7 +46,7 @@ describe('buildDetailFor: the applicant\'s real address, not a guess from the si
     expect(detail.barangay).toBe('Lalayat');
   });
 
-  it('says "Not on file" rather than guessing from the construction site\'s barangay', () => {
+  it('says "—" rather than guessing from the construction site\'s barangay', () => {
     // A real, server-created application: no local mock Applicant record
     // resolves, and the backend has nothing on file for this citizen yet.
     const detail = buildDetailFor(
@@ -58,7 +58,7 @@ describe('buildDetailFor: the applicant\'s real address, not a guess from the si
     );
 
     expect(detail.barangay).not.toBe('Sabang');
-    expect(detail.barangay).toBe('Not on file');
+    expect(detail.barangay).toBe('—');
   });
 
   it('still falls back to the local mock record when no real address was fetched at all', () => {

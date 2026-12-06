@@ -95,10 +95,16 @@ export interface QueueRow {
    * from an older server.
    */
   readonly propertyOwner?: string | null;
+  /** "Juan S. Dela Cruz Jr." — shown as is. */
   readonly applicantName: string;
+  /** "Dela Cruz, Juan S. Jr.": for sorting and exports (API change 5). Absent from an older server. */
+  readonly applicantNameSort?: string;
   /** Whether the applicant's account has a profile photo on file — the flag, never the bytes. Absent from an older server. */
   readonly applicantHasPhoto?: boolean;
   readonly location: string | null;
+  /** The site's barangay (one of the 34) and street/purok (API change 11), if a server ever lists them; absent today. */
+  readonly siteBarangay?: string | null;
+  readonly siteStreet?: string | null;
   readonly submittedAt: string | null;
   /** When this application last reached Released, Completed, or Rejected — see `ApplicationRecord.completedAt`. */
   readonly completedAt?: string | null;
@@ -240,6 +246,14 @@ export interface ApplicationBusiness {
 export interface ApplicationGeneratedPermit {
   readonly permitNumber: string;
   readonly issuedDate: string;
+  /**
+   * The Manila day it was issued (YYYY-MM-DD, standards round 6 Dec 2026, API
+   * change 13): screens show it as "Dec 6, 2026". Absent from an older server,
+   * which sends only `issuedDate`.
+   */
+  readonly issuedOn?: string | null;
+  /** "December 6, 2026", as papers print it (API change 18). Absent from an older server. */
+  readonly issuedOnText?: string | null;
   readonly scope: string;
   readonly conditions: readonly string[] | null;
   readonly expiresOn?: string | null;
@@ -388,7 +402,10 @@ export interface FileOnBehalfInput {
     /** Kept on a new applicant record, as the citizen sign-up keeps it. */
     middleName?: string;
     lastName: string;
+    /** Jr., Sr., II, III, IV or V (API change 4); left out when none is chosen. */
+    suffix?: string;
     email: string;
+    /** 09XXXXXXXXX (the server accepts any PH shape and stores this one). */
     mobileNumber?: string;
     /** The applicant's OWN address — kept on a new applicant record; the server leaves a returning applicant's alone. */
     street?: string;
@@ -413,6 +430,14 @@ export interface FileOnBehalfInput {
   /** The unverified alternative to `renewsPermitNumber`, for a permit that predates eBPCO. Give one or the other, never both. */
   priorPermitClaim?: string | null;
   location?: string;
+  /**
+   * The site's barangay (one of the 34) and street/purok (API change 11,
+   * ED-12), sent beside `location`: a server that knows them builds the
+   * location text itself and keeps the barangay in its own column; an older
+   * one reads `location` alone.
+   */
+  siteBarangay?: string;
+  siteStreet?: string;
   /** Free-form answers kept on the application (`applications.form`), the same place the citizen wizard puts its scope of work. */
   form?: Record<string, unknown>;
   /** Files at Draft instead of Submitted — a real, resumable row with a real reference number, just not yet filed. */
@@ -643,6 +668,9 @@ export class StaffApplicationsApi {
     applicationId: string,
     patch: {
       location?: string | null;
+      /** The site's barangay (one of the 34) and street/purok (API change 11); the server builds `location` from them. */
+      siteBarangay?: string | null;
+      siteStreet?: string | null;
       form?: Record<string, unknown>;
       permitType?: string;
       applicationAction?: ApplicationAction;
@@ -998,8 +1026,11 @@ function toRecord(row: QueueRow): ApplicationRecord {
     propertyOwner: row.propertyOwner ?? null,
     applicantId: '',
     applicant: row.applicantName,
+    // Sorted form for sorting/CSV (API change 5); absent from an older server.
+    ...(row.applicantNameSort ? { applicantNameSort: row.applicantNameSort } : {}),
     applicantHasPhoto: row.applicantHasPhoto === true,
     location: row.location ?? NOT_SENT,
+    ...(row.siteBarangay ? { siteBarangay: row.siteBarangay } : {}),
     permitType: publishedPermitType(row),
     // What the server called it, verbatim — including `Business Permit`, a
     // twentieth value the office does not publish and the legacy flow still

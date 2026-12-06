@@ -1,5 +1,10 @@
 import { applicantLabel } from '../../core/domain/applicant-label';
-import { formatDateTime, manilaDay } from '../../core/format/date';
+import { formatDate, formatDateTime, formatTime, manilaToday } from '../../core/format/date';
+import { formatCount } from '../../core/format/money';
+import { plural } from '../../core/format/plural';
+import { formatMobile } from '../../core/format/phone';
+import { choiceLabel, statusLabel, statusTone } from '../../core/status/status-map';
+import { addressLine } from '../../core/format/address';
 import { Component, DestroyRef, EffectRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
@@ -175,19 +180,6 @@ interface LifecyclePhase {
 }
 
 
-/**
- * A calendar date the server sends as `YYYY-MM-DD` (a document's issue or
- * expiry date, as printed on it). Parsed as a local date on purpose: `new
- * Date('2026-08-01')` is midnight UTC, which in Manila is already the 1st but
- * west of Greenwich would print as 31 July.
- */
-function formatDate(ymd: string | null | undefined): string {
-  if (!ymd) return '—';
-  const [y, m, d] = ymd.split('-').map(Number);
-  if (!y || !m || !d) return ymd;
-  return new Date(y, m - 1, d).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
-}
-
 const STATUS_OPTIONS: AppStatus[] = ['Approved', 'Under Review', 'Rejected'];
 
 /**
@@ -324,18 +316,28 @@ export class Applications {
    * the coarse group; the word is where it actually is.
    */
   protected pillLabel(row: { status: string; lifecycleStatus: string }): string {
-    return row.lifecycleStatus || row.status;
+    return statusLabel('application', row.lifecycleStatus || row.status);
   }
 
   /**
-   * The pill's colour: the status word it shows, slugified ("Revision
-   * Required" → `revision-required`), which the house status → tone map
-   * (shared/styles/_mixins.scss) colours — so a status is the same colour here
-   * as on every other screen, Out for Delivery (migration 070) included.
+   * The pill's colour from the one status map (GET /public/status-map,
+   * standards round 6 Dec 2026), so a status is the same colour here as on
+   * every other screen and in the Citizen Portal and the app.
    */
   protected pillClass(row: { status: string; lifecycleStatus: string }): string {
-    return this.pillLabel(row).toLowerCase().replace(/\s+/g, '-');
+    return statusTone('application', row.lifecycleStatus || row.status);
   }
+  /** The chip class of any lifecycle status (a Draft, a timeline hop). */
+  protected readonly statusTone = statusTone;
+  protected readonly statusLabel = statusLabel;
+  /** "Picked up by the holder", from the status map's releaseMethod choices. */
+  protected readonly choiceLabel = choiceLabel;
+  /** "Rizal St, Brgy. Aguila, San Jose, Batangas": a screen address (EV-19). */
+  protected addressLine(parts: { street?: string | null; barangay?: string | null; city?: string | null; province?: string | null }): string {
+    return addressLine(parts, 'list');
+  }
+  /** "0917 123 4567", or "—" (standards round: every mobile one shape). */
+  protected readonly formatMobile = formatMobile;
   /** The list's business line: the business, or "Residential" for a residential application (migration 067). */
   protected readonly businessCellLabel = businessCellLabel;
   protected formatDocDate = formatDocDate;
@@ -812,9 +814,9 @@ export class Applications {
       return { label: phase.label, state };
     });
   });
-  /** A status as the shared tone map's class ("Under Evaluation" → under-evaluation). */
+  /** A lifecycle status's chip class from the one status map ("Under Evaluation" → tone-blue). */
   protected statusSlug(status: string | null | undefined): string {
-    return (status ?? '').toLowerCase().replace(/\s+/g, '-');
+    return statusTone('application', status);
   }
   protected readonly offSequenceStatus = computed<ApplicationLifecycleStatus | null>(() => {
     const row = this.selectedRow();
@@ -846,7 +848,7 @@ export class Applications {
             event: e.toStatus,
             // One date format (round 2): "Nov 3, 2026", and the time beside it.
             date: validDate ? formatListDate(occurred) : e.occurredAt,
-            time: validDate ? occurred.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '',
+            time: validDate ? formatTime(occurred, '') : '',
             from: e.fromStatus ?? null,
             to: e.toStatus,
             // Who moved it, and as what (QA TC-02): an auditor reading the
@@ -865,12 +867,13 @@ export class Applications {
     const events = this.store.getAuditTrail(row.id);
     return events
       .map((e: AuditEvent, i: number) => {
-        const [date, time] = e.timestamp.split(',').map((s) => s.trim());
+        // The moment itself, in the house shapes (EV-07), not the stored text.
+        const valid = !Number.isNaN(e.timestampValue.getTime());
         return {
           num: String(i + 1).padStart(2, '0'),
           event: e.action,
-          date: date ?? e.timestamp,
-          time: time ?? '',
+          date: valid ? formatDate(e.timestampValue) : e.timestamp,
+          time: valid ? formatTime(e.timestampValue, '') : '',
           detail: e.remarks ? `${e.remarks} — ${e.actor} (${e.role})` : `${e.actor} (${e.role})`,
         };
       })
@@ -961,7 +964,7 @@ export class Applications {
     return [
       {
         label: 'Approved',
-        value: String(approved),
+        value: formatCount(approved),
         icon: 'check-circle',
         tone: 'success',
         illustration: 'success',
@@ -970,7 +973,7 @@ export class Applications {
       },
       {
         label: 'Under Review',
-        value: String(under),
+        value: formatCount(under),
         icon: 'clock',
         tone: 'warning',
         illustration: 'pending',
@@ -979,7 +982,7 @@ export class Applications {
       },
       {
         label: 'Rejected',
-        value: String(rejected),
+        value: formatCount(rejected),
         icon: 'x-circle',
         tone: 'danger',
         illustration: 'critical',
@@ -988,7 +991,7 @@ export class Applications {
       },
       {
         label: 'Total applications',
-        value: String(rows.length),
+        value: formatCount(rows.length),
         icon: 'logs',
         tone: 'info',
         illustration: 'applications',
@@ -1180,7 +1183,8 @@ export class Applications {
     const real = this.realDetail()?.permit;
     if (real) {
       return {
-        permitNumber: real.permitNumber, issuedDate: real.issuedDate,
+        // The Manila day (API change 13) where the server sends it.
+        permitNumber: real.permitNumber, issuedDate: real.issuedOn ?? real.issuedDate,
         // Recorded since server migration 064 (QA TC-04); a permit issued
         // before it has none, and the panel says so rather than guessing.
         expiryDate: real.expiresOn ?? null,
@@ -1400,7 +1404,10 @@ export class Applications {
   protected generatePermitExpiresOn = '';
   protected generatePermitApprovingOfficial = '';
   protected generatePermitApprovingOffice = '';
-  protected readonly todayIso = manilaDay();
+  /** Today in Manila time, asked each time (ED-23): a value kept from page load went stale after midnight. */
+  protected get todayIso(): string {
+    return manilaToday();
+  }
   protected readonly generatePermitError = signal('');
   protected readonly generatingPermit = signal(false);
 
@@ -1805,7 +1812,7 @@ export class Applications {
         succeededIds.add(row.id);
       } else {
         const message = result.kind === 'unavailable' ? 'this deployment cannot cancel it yet' : result.message;
-        failures.push(`${row.applicant} (${row.id}): ${message}`);
+        failures.push(`${row.applicant} (${row.referenceNumber || row.id}): ${message}`);
       }
     }
 
@@ -1835,17 +1842,22 @@ export class Applications {
 
   // ---- Export -------------------------------------------------------------
 
+  /**
+   * One CSV row. Standards round (6 Dec 2026): the application no. an
+   * applicant quotes (never the internal id, EV-12), the applicant in sorted
+   * form "Dela Cruz, Juan S. Jr." (API change 5; the display name from an
+   * older server), sentence-case headers, and the real status's label.
+   */
   private appCsvRow(row: AppRow) {
     return {
-      'Application ID': row.id,
-      Applicant: row.applicant,
-      'Business ID': row.businessId,
+      'Application no.': row.referenceNumber || row.id,
+      Applicant: row.applicantNameSort ?? row.applicant,
       'Applying as': applicantLabel(row),
       Location: row.location,
       Type: row.type,
-      'Date Submitted': row.dateSubmitted,
+      'Date submitted': row.dateSubmitted,
       Officer: row.officer,
-      Status: row.status,
+      Status: this.pillLabel(row),
     };
   }
 
@@ -1871,13 +1883,13 @@ export class Applications {
       'applications',
       rows.map((row) => this.appCsvRow(row)),
     );
-    this.toast.success(`Exported ${rows.length} application${rows.length === 1 ? '' : 's'}.`);
+    this.toast.success(`Exported ${plural(rows.length, 'application')}.`);
   }
 
   protected exportDetail(): void {
     const row = this.selectedRow();
     if (!row) return;
-    downloadCsv(`application-${row.id}`, [this.appCsvRow(row)]);
+    downloadCsv(`application-${row.referenceNumber || row.id}`, [this.appCsvRow(row)]);
     this.toast.success('Exported.');
   }
 
@@ -2025,12 +2037,12 @@ export class Applications {
   // is removed rather than left fake.
 
   protected readonly editingProfile = signal(false);
-  /** "City, Province" from whichever of the two the applicant's record holds; "Not on file" when neither. */
+  /** "City, Province" from whichever of the two the applicant's record holds; "—" when neither. */
   protected applicantCityProvince(detail: AppDetail): string {
     const parts = [detail.applicantAddress.city, detail.applicantAddress.province].filter(
       (part): part is string => !!part,
     );
-    return parts.length > 0 ? parts.join(', ') : 'Not on file';
+    return parts.length > 0 ? parts.join(', ') : '—';
   }
 
   protected profileEditLocation = '';

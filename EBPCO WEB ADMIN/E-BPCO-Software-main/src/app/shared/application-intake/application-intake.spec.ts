@@ -516,6 +516,8 @@ describe('ApplicationIntake — filing goes through the real backend', () => {
     expect(fileOnBehalfCalls[0].applicant).toMatchObject({
       firstName: 'Juan', lastName: 'Dela Cruz', street: 'Purok 1, Rizal Street', barangay: SAMPLE_TEST_BARANGAYS[0],
     });
+    // No suffix chosen: none sent (API change 4), so an older server is not sent a field it does not know.
+    expect('suffix' in fileOnBehalfCalls[0].applicant).toBe(false);
     expect(fileOnBehalfCalls[0].business?.registrationNumber).toBe('DTI-2026-0001');
     expect(fileOnBehalfCalls[0].form).toMatchObject({
       scopeOfWork: 'General merchandise retail.', ownerOrRepresentative: 'Juan Dela Cruz', applicantType: 'Individual',
@@ -589,6 +591,21 @@ describe('ApplicationIntake — filing goes through the real backend', () => {
     expect(fileOnBehalfCalls[0].form).toMatchObject({ applyingAs: 'business' });
     expect(fileOnBehalfCalls[0].form?.['propertyOwner']).toBeUndefined();
     expect(fileOnBehalfCalls[0].location).toBe(`123 Rizal Street, Barangay ${SAMPLE_TEST_BARANGAYS[0]}, ${TEST_TAIL}`);
+    // ED-12 / API change 11: the site's barangay and street travel as their own fields too.
+    expect(fileOnBehalfCalls[0].siteBarangay).toBe(SAMPLE_TEST_BARANGAYS[0]);
+    expect(fileOnBehalfCalls[0].siteStreet).toBe('123 Rizal Street');
+  });
+
+  it('sends the chosen suffix as its own field (API change 4)', async () => {
+    setup({ kind: 'done', applicationId: 'APP-1', referenceNumber: 'E-BPCO-2026-000099', applicantId: 'APL-9' });
+    component.applicant.middleName = 'Santos';
+    component.applicant.suffix = 'Jr.';
+
+    await component.submit();
+
+    expect(fileOnBehalfCalls[0].applicant).toMatchObject({
+      firstName: 'Juan', middleName: 'Santos', lastName: 'Dela Cruz', suffix: 'Jr.',
+    });
   });
 });
 
@@ -670,7 +687,7 @@ describe('ApplicationIntake — Applying As', () => {
     expect(component.currentStep()).toBe('application');
   });
 
-  it('"Same as the applicant’s address" copies the applicant’s own address onto the property', () => {
+  it('"Same as the Applicant’s Address" copies the applicant’s own address onto the property', () => {
     mount();
     component.applyingAs = 'residential';
     component.useApplicantAddress();
@@ -701,6 +718,8 @@ describe('ApplicationIntake — Applying As', () => {
     expect('business' in sent).toBe(false);
     expect('businessId' in sent).toBe(false);
     expect(sent.location).toBe(`Purok 4, Mabini Street, Barangay ${SAMPLE_TEST_BARANGAYS[1]}, ${TEST_TAIL}`);
+    expect(sent.siteBarangay).toBe(SAMPLE_TEST_BARANGAYS[1]);
+    expect(sent.siteStreet).toBe('Purok 4, Mabini Street');
     expect(sent.form).toMatchObject({
       applyingAs: 'residential',
       ownerOrRepresentative: null,

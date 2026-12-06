@@ -6,7 +6,7 @@ import { ApplicationStore } from '../../core/domain/application-store';
 import { ApplicationRecord } from '../../core/domain/application.model';
 import { Applicant } from '../../core/domain/applicant.model';
 import { LguSettings } from '../../core/lgu/lgu-settings';
-import { lguAddressTail, lguSettingsNow } from '../../core/lgu/lgu-state';
+import { lguAddressTail, lguBarangaysNow, lguSettingsNow } from '../../core/lgu/lgu-state';
 import { expandFormat } from '../../core/lgu/number-format';
 import { REAL_CATEGORY_OPTIONS } from '../../core/domain/business-categories';
 import { ApplicationAction, FILEABLE_PERMIT_TYPES, PermitType } from '../../core/domain/permit.model';
@@ -39,7 +39,10 @@ import {
   STAFF_DELIVERY_FEE_NOTE, DeliveryAddressDraft, ReceiveBy, addressDraftFrom, addressFromDraft, addressLine, addressProblem,
   emptyAddressDraft, localMobile,
 } from '../../core/domain/delivery.model';
-import { manilaDay } from '../../core/format/date';
+import { formatDate, manilaDay, manilaYear } from '../../core/format/date';
+import { NAME_SUFFIXES } from '../../core/format/person-name';
+import { formatLandline, formatMobile } from '../../core/format/phone';
+import { addressLine as formatAddressLine } from '../../core/format/address';
 
 const BUSINESS_CATEGORIES = REAL_CATEGORY_OPTIONS;
 const APPLICANT_TYPES: NonNullable<Applicant['applicantType']>[] = [
@@ -126,6 +129,12 @@ export function sitePattern(): RegExp {
 export function parseSiteLine(location: string): { readonly street: string; readonly barangay: string } | null {
   const site = sitePattern().exec(location);
   return site === null ? null : { street: site[1], barangay: site[2] };
+}
+
+/** A barangay name in the list's own spelling, or '' when it is not one of the LGU's barangays (LGU settings; a draft's text the select cannot show). */
+function listedBarangay(name: string | null | undefined): string {
+  const folded = (name ?? '').replace(/^(brgy\.?|barangay)\s+/i, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  return lguBarangaysNow().find((barangay) => barangay.toLowerCase() === folded) ?? '';
 }
 
 /** "a Sign Permit", "an Interior Design Permit" — the same article the server's own refusal uses. */
@@ -265,10 +274,16 @@ export class ApplicationIntake {
     this.business.ownerOrRepresentative = str('ownerOrRepresentative');
 
     if (this.applyingAs === 'residential') {
+      // The site's own fields when the server lists them (API change 11),
+      // else the location text read back.
+      const siteBarangay = listedBarangay(summary.siteBarangay);
       const site = parseSiteLine(summary.location ?? '');
-      if (site) {
+      if (siteBarangay !== '') {
+        this.property.addressLine = summary.siteStreet ?? site?.street ?? '';
+        this.property.barangay = siteBarangay;
+      } else if (site) {
         this.property.addressLine = site.street;
-        this.property.barangay = site.barangay;
+        this.property.barangay = listedBarangay(site.barangay) || site.barangay;
       }
       // A draft saved before the 2026-10-28 ruling may still carry
       // `form.propertyOwner`. It is not read back: the applicant files for
@@ -313,8 +328,6 @@ export class ApplicationIntake {
   protected readonly barangays = this.lgu.barangays;
   /** The LGU and its province in hints; a neutral phrase before an LGU is set up. */
   protected readonly placeName = computed(() => this.lgu.addressTail() || 'the LGU this portal serves');
-  /** ", <LGU>, <province>" after a barangay on the review step. */
-  protected readonly addressTailSuffix = computed(() => (this.lgu.addressTail() === '' ? '' : ', ' + this.lgu.addressTail()));
   /** Example permit numbers, in this LGU's own permit number format. */
   protected readonly permitNumberExample = computed(() =>
     expandFormat(this.lgu.numberFormats().permit, { prefix: 'BP', shortCode: this.lgu.shortCode(), year: new Date().getFullYear() - 1, seq: 123 }));
@@ -332,8 +345,19 @@ export class ApplicationIntake {
   protected readonly mobileExample = MOBILE_FORMAT_EXAMPLE;
   protected readonly landlineExample = computed(() => landlineFormatExample());
 
-  /** Belt-and-suspenders alongside hasSaneYear()'s own check below: a native `<input type="date">`'s year segment does not reliably stay capped at 4 digits while typing, so this bounds the picker itself rather than relying on it alone. */
-  protected readonly maxDocumentDate = `${new Date().getFullYear() + 50}-12-31`;
+  /** Belt-and-suspenders alongside hasSaneYear()'s own check below: a native `<input type="date">`'s year segment does not reliably stay capped at 4 digits while typing, so this bounds the picker itself rather than relying on it alone. The year is Manila's (ED-23), not the browser's. */
+  protected readonly maxDocumentDate = `${manilaYear() + 50}-12-31`;
+
+  /** The suffix select: None ('') or Jr., Sr., II, III, IV, V (API change 4). */
+  protected readonly nameSuffixes = NAME_SUFFIXES;
+  /** "0917 123 4567" on the Review step (EV-18). */
+  protected readonly formatMobile = formatMobile;
+  protected readonly formatLandline = formatLandline;
+  protected readonly formatDate = formatDate;
+  /** "Purok 1, Brgy. Aguila, San Jose, Batangas" (the LGU's own city and province): a screen address (EV-19); the stored location keeps "Barangay X". */
+  protected reviewAddress(street: string, barangay: string): string {
+    return formatAddressLine({ street, barangay, city: this.lgu.lguName(), province: this.lgu.printedProvince() ?? '' }, 'list');
+  }
 
   private todayInput(): string {
     return manilaDay();
@@ -347,6 +371,8 @@ export class ApplicationIntake {
     firstName: '',
     middleName: '',
     lastName: '',
+    /** '' is None; sent only when one is chosen, so an older strict server is not sent a field it does not know. */
+    suffix: '',
     applicantType: 'Individual' as Applicant['applicantType'],
     email: '',
     mobileNumber: '',
@@ -578,8 +604,9 @@ export class ApplicationIntake {
     return departmentById(req.responsibleDepartmentId) ?? null;
   }
 
+  /** Every part as typed, middle name in full and the suffix last ("Juan Santos Dela Cruz Jr."), so the officer checks what will be saved. */
   protected fullName(): string {
-    return [this.applicant.firstName, this.applicant.middleName, this.applicant.lastName]
+    return [this.applicant.firstName, this.applicant.middleName, this.applicant.lastName, this.applicant.suffix]
       .map((part) => part.trim())
       .filter(Boolean)
       .join(' ');
@@ -891,7 +918,9 @@ export class ApplicationIntake {
   }
 
   private static readonly MIN_DOCUMENT_YEAR = 1900;
-  private static readonly MAX_DOCUMENT_YEAR = new Date().getFullYear() + 50;
+  // Manila's year (ED-23); read when the class loads, like before — a tab
+  // open across New Year is still 49 years inside the cap.
+  private static readonly MAX_DOCUMENT_YEAR = manilaYear() + 50;
 
   /**
    * A native `<input type="date">`'s year segment does not reliably cap at
@@ -941,13 +970,13 @@ export class ApplicationIntake {
   }
 
   /**
-   * Digits only, capped at 11 — the field used to accept anything typed
+   * Digits only, capped at 12 — the field used to accept anything typed
    * (letters, unlimited length), leaving `mobileValidation()`'s error the
    * only thing catching it, and only once the encoder tried to move on
-   * (found live 2026-09-20). `validateMobileNumber` still separately
-   * accepts a typed `+63`/spaces/hyphens and normalizes them, but a
-   * walk-in encoder almost always types the plain local 09XXXXXXXXX form,
-   * so narrowing what CAN be typed to that costs nothing real.
+   * (found live 2026-09-20). Twelve, not eleven (API change 8, standards
+   * round 6 Dec 2026): a pasted "+63 917 123 4567" keeps all of 639171234567
+   * instead of losing its last digit, and `validateMobileNumber` turns it
+   * into the stored 09171234567.
    *
    * `.value` is set directly, not left to `[ngModel]`'s own re-render —
    * same reasoning as the citizen portal's own `onMobileNumberInput`
@@ -957,7 +986,7 @@ export class ApplicationIntake {
    * on, so the field would keep showing what was typed, letters included.
    */
   protected onMobileNumberInput(value: string, input: HTMLInputElement): void {
-    this.applicant.mobileNumber = value.replace(/\D/g, '').slice(0, 11);
+    this.applicant.mobileNumber = value.replace(/\D/g, '').slice(0, 12);
     input.value = this.applicant.mobileNumber;
   }
 
@@ -1147,6 +1176,8 @@ export class ApplicationIntake {
         firstName: this.applicant.firstName.trim(),
         middleName: this.applicant.middleName.trim() || undefined,
         lastName: this.applicant.lastName.trim(),
+        // API change 4: only when chosen (None sends nothing).
+        ...(this.applicant.suffix ? { suffix: this.applicant.suffix } : {}),
         email: this.emailValidation().normalized,
         mobileNumber: this.mobileValidation().normalized || undefined,
         street: this.applicant.addressLine.trim(),
@@ -1173,6 +1204,7 @@ export class ApplicationIntake {
       priorPermitClaim: this.needsRelatedPermit() && this.applicationInfo.priorPermitClaim.trim()
         ? this.applicationInfo.priorPermitClaim.trim() : null,
       location: this.siteLocation(),
+      ...this.siteParts(),
       form: this.buildForm(),
       saveAsDraft,
     };
@@ -1183,6 +1215,22 @@ export class ApplicationIntake {
     return this.isResidential()
       ? siteLine(this.property.addressLine, this.property.barangay)
       : siteLine(this.business.addressLine, this.business.barangay);
+  }
+
+  /**
+   * The same site as its two parts (API change 11, ED-12): the barangay from
+   * the 34-name select and the street / purok box. Sent beside `location`
+   * so the server keeps the barangay in its own column and the Businesses
+   * board's filter reads it instead of guessing from the text. Nothing is
+   * sent for a part not yet chosen (a half-filled draft).
+   */
+  private siteParts(): { siteBarangay?: string; siteStreet?: string } {
+    const site = this.isResidential() ? this.property : this.business;
+    const street = site.addressLine.trim();
+    return {
+      ...(site.barangay ? { siteBarangay: site.barangay } : {}),
+      ...(street ? { siteStreet: street } : {}),
+    };
   }
 
   // The answers that have no column of their own, kept on the application's
@@ -1223,6 +1271,7 @@ export class ApplicationIntake {
       priorPermitClaim: this.needsRelatedPermit() && this.applicationInfo.priorPermitClaim.trim()
         ? this.applicationInfo.priorPermitClaim.trim() : null,
       location: this.siteLocation(),
+      ...this.siteParts(),
       form: this.buildForm(),
     };
   }

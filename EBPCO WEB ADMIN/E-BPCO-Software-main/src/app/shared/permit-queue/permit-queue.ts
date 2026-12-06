@@ -1,6 +1,7 @@
 import { StackedBarSegment } from '../stacked-bar-chart/stacked-bar-chart';
 import { ApplicationRecord } from '../../core/domain/application.model';
 import { ALL_PERMIT_TYPES, RETIRED_PERMIT_TYPES } from '../../core/domain/permit.model';
+import { formatCount } from '../../core/format/money';
 
 // Validated status palette (dataviz skill validate_palette.js — CVD
 // separation, lightness band, and chroma floor all PASS for this trio).
@@ -55,7 +56,7 @@ export function buildPermitQueueRows(
       segments,
       tooltip: segments
         .map(
-          (s) => `${s.label}: ${s.value} (${total > 0 ? Math.round((s.value / total) * 100) : 0}%)`,
+          (s) => `${s.label}: ${formatCount(s.value)} (${total > 0 ? Math.round((s.value / total) * 100) : 0}%)`,
         )
         .join(' · '),
     };

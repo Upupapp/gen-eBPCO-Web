@@ -151,9 +151,12 @@ export function canTransition(
   return VALID_TRANSITIONS[from]?.includes(to) ?? false;
 }
 
-// Explicit mapping to mobile's coarser 7-value ApplicationStatus, so the
-// two apps' vocabularies are documented as the same record viewed at two
-// levels of detail rather than silently redefined.
+// Explicit mapping to the applicant's coarser ApplicationStatus (the
+// server's `applicantStatus`, the status map's applicantStatus family), so
+// the two vocabularies are documented as the same record viewed at two
+// levels of detail rather than silently redefined. Eight values since the
+// standards round (6 Dec 2026, API change 2): an expired application reads
+// "Expired" to the citizen, no longer "Rejected".
 export const LIFECYCLE_TO_MOBILE_LABEL: Record<ApplicationLifecycleStatus, string> = {
   Draft: 'Draft',
   Submitted: 'Submitted',
@@ -174,7 +177,7 @@ export const LIFECYCLE_TO_MOBILE_LABEL: Record<ApplicationLifecycleStatus, strin
   Completed: 'Ready for Release',
   Rejected: 'Rejected',
   Cancelled: 'Rejected',
-  Expired: 'Rejected',
+  Expired: 'Expired',
 };
 
 // Coarse 3-value projection several existing table/board/stat-card

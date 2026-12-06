@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { BusinessStagesBoard } from './business-stages-board';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { barangayOf } from '../../core/domain/application.model';
-import { SAMPLE_TEST_BARANGAYS, installSampleLgu, resetLgu } from '../../core/lgu/lgu-settings.testing';
+import { SAMPLE_TEST_BARANGAYS, SAMPLE_TEST_SETTINGS, installSampleLgu, resetLgu } from '../../core/lgu/lgu-settings.testing';
 
 beforeEach(() => installSampleLgu());
 afterEach(() => resetLgu());
@@ -149,5 +149,40 @@ describe('BusinessStagesBoard — combined filtering', () => {
     if (!emptyStage) return; // this barangay happens to touch every stage — nothing to assert
     component.selectStageFilter(emptyStage);
     expect(component.totalCount()).toBe(0);
+  });
+});
+
+// ED-12 (standards round 6 Dec 2026): the site barangay comes from its own
+// field, else the "Barangay X" marker, else the one name of the LGU's list
+// (its settings) the address holds — never the last comma part, which read
+// the province for every citizen-filed and imported application.
+describe('barangayOf', () => {
+  const TAIL = `${SAMPLE_TEST_SETTINGS.lgu!.name}, ${SAMPLE_TEST_SETTINGS.lgu!.province!.name}`;
+
+  it('reads the "Barangay X" marker the intake writes', () => {
+    expect(barangayOf({ location: `Rizal St, Barangay Aguila, ${TAIL}` })).toBe('Aguila');
+  });
+
+  it("finds one of the LGU's barangays in a citizen-typed address with no marker", () => {
+    expect(barangayOf({ location: `Purok 2, Calansayan, ${TAIL}` })).toBe('Calansayan');
+    expect(barangayOf({ location: `purok 1, bagong pook, ${SAMPLE_TEST_SETTINGS.lgu!.name.toLowerCase()}` })).toBe('Bagong Pook');
+  });
+
+  it('reads a barangay whose own name holds the word "Barangay"', () => {
+    expect(barangayOf({ location: `Purok 1, Poblacion Barangay II, ${TAIL}` })).toBe('Poblacion Barangay II');
+  });
+
+  it('never takes the province or town as the barangay', () => {
+    expect(barangayOf({ location: TAIL })).toBe('');
+    expect(barangayOf({ location: '' })).toBe('');
+  });
+
+  it('prefers the site barangay field when the server sends one, in the spelling of the list', () => {
+    expect(barangayOf({ location: TAIL, siteBarangay: 'Brgy. dagatan' })).toBe('Dagatan');
+  });
+
+  it('follows the LGU: a barangay of another LGU is not found in an address with no marker', () => {
+    resetLgu();
+    expect(barangayOf({ location: `Purok 2, Calansayan, ${TAIL}` })).toBe('');
   });
 });

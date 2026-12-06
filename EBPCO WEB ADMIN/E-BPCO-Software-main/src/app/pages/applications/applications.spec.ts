@@ -74,7 +74,7 @@ describe('Applications — a failed queue load is visible on the list', () => {
 
     const retry = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
-    ).filter((b) => b.textContent?.includes('Try again'));
+    ).filter((b) => b.textContent?.includes('Try Again'));
     expect(retry.length).toBe(1);
   }, MOUNT_BUDGET);
 
@@ -88,7 +88,7 @@ describe('Applications — a failed queue load is visible on the list', () => {
     expect(TestBed.inject(ApplicationStore).applications()).toEqual([]);
   }, MOUNT_BUDGET);
 
-  it('renders the permit reference beside the id', async () => {
+  it('renders the application no., never the internal id under it (EV-12)', async () => {
     const row = {
       id: 'SRV-1', referenceNumber: 'BP-2026-0042',
       businessId: '', businessName: '—', applicantId: '', applicant: 'Raul Villanueva',
@@ -105,10 +105,10 @@ describe('Applications — a failed queue load is visible on the list', () => {
     fixture.detectChanges();
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    // Both: the id is the identity routes and aria labels use, the reference is
-    // what an applicant quotes.
-    expect(text).toContain('SRV-1');
+    // The reference is what an applicant quotes; the id stays out of sight
+    // (routes and selection still use it).
     expect(text).toContain('BP-2026-0042');
+    expect(text).not.toContain('SRV-1');
   }, MOUNT_BUDGET);
 
   it('shows no error when the queue loads', async () => {

@@ -17,7 +17,7 @@
         class="eval-step"
         [class]="'tone-' + card.tone"
         (click)="openCard(card)"
-        [attr.aria-label]="card.title + ': ' + card.count + ' applications. ' + card.description"
+        [attr.aria-label]="card.title + ': ' + plural(card.count, 'application') + '. ' + card.description"
       >
         <div class="eval-step-top">
           <span class="eval-step-number" aria-hidden="true">{{
@@ -236,7 +236,7 @@
           <span class="eval-step-dot"></span>
         </div>
 
-        <p class="eval-step-value">{{ card.count }}</p>
+        <p class="eval-step-value">{{ formatCount(card.count) }}</p>
         <p class="eval-step-label">{{ card.title }}</p>
         <p class="eval-step-description">{{ card.description }}</p>
       </button>
@@ -346,14 +346,14 @@
         <thead>
           <tr>
             <th><input type="checkbox" aria-label="Select all applications in this stage" /></th>
-            <th>APPLICATION ID</th>
-            <th>APPLICANT NAME</th>
-            <th>TYPE</th>
-            <th>REVIEWING DEPARTMENT</th>
-            <th>DATE SUBMITTED</th>
-            <th>ASSIGNED TO</th>
-            <th>STATUS</th>
-            <th>ACTION</th>
+            <th>Application no.</th>
+            <th>Applicant name</th>
+            <th>Type</th>
+            <th>Reviewing department</th>
+            <th>Date submitted</th>
+            <th>Assigned to</th>
+            <th>Status</th>
+            <th>Action</th>
           </tr>
         </thead>
         <tbody>
@@ -361,14 +361,10 @@
             <!-- Rows with buttons inside are not buttons themselves (nested controls): the click is for the mouse, the row's own button for the keyboard. -->
             <tr class="row-clickable" (click)="openRecord(row)">
               <td (click)="$event.stopPropagation()">
-                  <input type="checkbox" [attr.aria-label]="'Select ' + row.id" />
+                  <input type="checkbox" [attr.aria-label]="'Select ' + (row.referenceNumber || 'this application')" />
                 </td>
-              <td class="id-cell">
-                {{ row.referenceNumber || row.id }}
-                @if (row.referenceNumber) {
-                  <span class="id-reference">{{ row.id }}</span>
-                }
-              </td>
+              <!-- The application no. only; the internal id is never printed (EV-12). -->
+              <td class="id-cell">{{ row.referenceNumber || '—' }}</td>
               <td>
                 <div class="identity-cell">
                   <app-avatar [name]="row.applicant" [size]="30" [photoUrl]="photos.urlFor(row.id, row.applicantHasPhoto)()" />
@@ -385,7 +381,7 @@
               <td class="date">{{ row.dateSubmitted | listDate }}</td>
               <td>{{ row.officer }}</td>
               <td>
-                <span class="status-pill" [class]="row.status.toLowerCase().replace(/ /g, '-')">{{
+                <span class="status-pill" [class]="rowStatusTone(row.status)">{{
                   row.status
                 }}</span>
               </td>
@@ -394,7 +390,7 @@
                   <button
                     type="button"
                     class="review-btn"
-                    [attr.aria-label]="'Review application ' + row.id"
+                    [attr.aria-label]="'Review application ' + (row.referenceNumber || 'this application')"
                     (click)="openRecord(row)"
                   >
                     Review
@@ -405,7 +401,7 @@
                       class="icon-btn more small"
                       cdkOverlayOrigin
                       #rowMenuOrigin="cdkOverlayOrigin"
-                      [attr.aria-label]="'More actions for application ' + row.id"
+                      [attr.aria-label]="'More actions for application ' + (row.referenceNumber || 'this application')"
                       aria-haspopup="menu"
                       [attr.aria-expanded]="openRowMenuId() === row.id"
                       (click)="toggleRowMenu(row)"
@@ -426,7 +422,7 @@
                       <div
                         class="overlay-menu-panel"
                         role="menu"
-                        [attr.aria-label]="'More actions for application ' + row.id"
+                        [attr.aria-label]="'More actions for application ' + (row.referenceNumber || 'this application')"
                       >
                         <button
                           type="button"
@@ -519,9 +515,9 @@
     {{ recordBackLabel() }}
   </button>
   <div class="detail-head">
-    <h1>{{ row.referenceNumber || row.id }}</h1>
+    <h1>{{ row.referenceNumber || '—' }}</h1>
     <div class="header-actions">
-      <span class="status-pill" [class]="row.status.toLowerCase().replace(/ /g, '-')">{{
+      <span class="status-pill" [class]="rowStatusTone(row.status)">{{
         row.status
       }}</span>
     </div>
@@ -535,7 +531,7 @@
 
       <div class="record-info">
         <h2>{{ row.applicant }}</h2>
-        <span class="status-pill" [class]="row.status.toLowerCase().replace(/ /g, '-')">{{
+        <span class="status-pill" [class]="rowStatusTone(row.status)">{{
           row.status
         }}</span>
 
@@ -557,16 +553,16 @@
           }
           <div>
             <dt>Location</dt>
-            <dd>{{ recordApplication()?.location || 'Not provided' }}</dd>
+            <dd>{{ recordApplication()?.location || '—' }}</dd>
           </div>
           @if (recordApplicant(); as applicant) {
             <div>
               <dt>Email</dt>
-              <dd>{{ applicant.email || 'Not provided' }}</dd>
+              <dd>{{ applicant.email || '—' }}</dd>
             </div>
             <div>
               <dt>Mobile</dt>
-              <dd>{{ applicant.mobileNumber || 'Not provided' }}</dd>
+              <dd>{{ formatMobile(applicant.mobileNumber) }}</dd>
             </div>
           }
           <div>
@@ -583,11 +579,11 @@
       <div class="record-footer">
         <div>
           <strong>{{ row.dateSubmitted | listDate }}</strong>
-          <span>Date Submitted</span>
+          <span>Date submitted</span>
         </div>
         <div>
-          <strong>{{ row.referenceNumber || row.id }}</strong>
-          <span>{{ row.referenceNumber ? 'Reference Number' : 'Application ID' }}</span>
+          <strong>{{ row.referenceNumber || '—' }}</strong>
+          <span>Application no.</span>
         </div>
       </div>
     </div>
@@ -616,7 +612,7 @@
         </div>
       }
 
-      <h3>Evaluation Stage</h3>
+      <h3>Evaluation stage</h3>
       <ul class="status-timeline">
         @for (step of recordEvaluationSteps(); track step.stage) {
           <li
@@ -640,7 +636,7 @@
         }
       </ul>
 
-      <h3>Assigned To</h3>
+      <h3>Assigned to</h3>
       <div class="officer-row">
         <app-avatar [name]="row.officer" [size]="34" />
         <div>

@@ -19,6 +19,9 @@ import {
 } from './document.model';
 import { EvaluationRecord } from './evaluation.model';
 import { AuditEvent } from './audit.model';
+// House date shapes (standards round 6 Dec 2026, EV-07): "Nov 4, 2026" and
+// "Nov 4, 2026 · 4:00 PM" in Manila, never the browser's "04 Nov 2026".
+import { formatDate, formatDateTime } from '../format/date';
 import { AppNotification } from './notification.model';
 
 function addMonths(date: Date, months: number): Date {
@@ -220,8 +223,9 @@ export class ApplicationStore {
    * multi-business owners). `businessLabel` resolves in this order: the
    * real linked `Business.name` -> the application's own denormalized
    * `businessName` (a legacy display fallback for a stale/unresolvable
-   * businessId) -> the literal string 'Not provided'. It never falls
-   * back to the applicant's name.
+   * businessId) -> "—", the one empty value on screens (standards round
+   * 6 Dec 2026; it read 'Not provided'). It never falls back to the
+   * applicant's name.
    */
   getApplicationContext(applicationId: string):
     | {
@@ -238,7 +242,7 @@ export class ApplicationStore {
     const app = this.getById(applicationId);
     if (!app) return undefined;
     const business = this.getBusiness(app.businessId);
-    const businessLabel = business?.name || app.businessName || 'Not provided';
+    const businessLabel = business?.name || app.businessName || '—';
     return {
       applicationId: app.id,
       applicant: app.applicant,
@@ -412,11 +416,7 @@ export class ApplicationStore {
         role,
         action,
         timestampValue: now,
-        timestamp: now.toLocaleDateString('en-GB', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-        }),
+        timestamp: formatDateTime(now),
         remarks,
       },
     ]);
@@ -541,11 +541,7 @@ export class ApplicationStore {
         departmentId,
         remarks: remarks ?? null,
         evaluatedAtValue: now,
-        evaluatedAt: now.toLocaleDateString('en-GB', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-        }),
+        evaluatedAt: formatDate(now),
       },
     ]);
 
@@ -849,11 +845,7 @@ export class ApplicationStore {
         claimantName,
         releaseMethod,
         releasedAtValue: now,
-        releasedAt: now.toLocaleDateString('en-GB', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-        }),
+        releasedAt: formatDate(now),
       },
     ]);
     this._applications.update((rows) =>
@@ -953,11 +945,7 @@ export class ApplicationStore {
       ...business,
       id,
       dateRegisteredValue: now,
-      dateRegistered: now.toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      }),
+      dateRegistered: formatDate(now),
     };
     this._businesses.update((rows) => [...rows, created]);
     return created;
@@ -981,7 +969,7 @@ export class ApplicationStore {
       verifiedAtValue: status === 'Verified' ? now : null,
       verifiedAt:
         status === 'Verified'
-          ? now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+          ? formatDate(now)
           : null,
     };
     this._applicants.update((rows) =>
@@ -1088,11 +1076,7 @@ export class ApplicationStore {
       label,
       fileName,
       uploadedAtValue: now,
-      uploadedAt: now.toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      }),
+      uploadedAt: formatDate(now),
       status: 'Submitted',
       issuingOffice: meta.issuingOffice ?? null,
       issueDateValue: meta.issueDate ? new Date(meta.issueDate) : null,
@@ -1162,11 +1146,7 @@ export class ApplicationStore {
               ...d,
               fileName,
               uploadedAtValue: now,
-              uploadedAt: now.toLocaleDateString('en-GB', {
-                day: '2-digit',
-                month: 'short',
-                year: 'numeric',
-              }),
+              uploadedAt: formatDate(now),
               status: 'Submitted',
               remarks: null,
               history: [...d.history, historyEntry],
@@ -1245,18 +1225,10 @@ export class ApplicationStore {
       applicationId,
       permitNumber,
       issuedDateValue: now,
-      issuedDate: now.toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      }),
+      issuedDate: formatDate(now),
       expiryDateValue,
       expiryDate: expiryDateValue
-        ? expiryDateValue.toLocaleDateString('en-GB', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-          })
+        ? formatDate(expiryDateValue)
         : null,
       approvingOfficial: actor,
       approvingOffice: departmentName(req.responsibleDepartmentId),

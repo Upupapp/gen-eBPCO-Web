@@ -18,7 +18,15 @@ import { ToastService } from '../toast/toast.service';
 import { StaffApplicationsApi } from '../../core/api/staff-applications.api';
 import { QueueLoader } from '../../core/domain/queue-loader';
 import { LguSettings } from '../../core/lgu/lgu-settings';
-import { manilaDay } from '../../core/format/date';
+import { formatMonthDay, manilaDayOf, manilaToday } from '../../core/format/date';
+import { formatCount } from '../../core/format/money';
+import { statusLabel, statusTone } from '../../core/status/status-map';
+
+/** A YYYY-MM-DD day moved by `days` (calendar arithmetic in UTC, so no time zone shifts it). */
+function shiftDay(day: string, days: number): string {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
 
 type StageFilterKey = 'All' | EvaluationStage;
 
@@ -113,21 +121,28 @@ export class BusinessStagesBoard {
     return applicantLabel(app);
   }
 
+  // Filter choices in sentence case, as every other filter in the portal
+  // ("All statuses", "All permit types"); buttons keep Title Case.
   protected readonly presetOptions: PresetOption[] = [
-    { value: 'all', label: 'All Businesses' },
-    { value: 'week', label: 'This Week' },
-    { value: 'month', label: 'This Month' },
-    { value: 'last7', label: 'Last 7 Days' },
-    { value: 'last30', label: 'Last 30 Days' },
-    { value: 'custom', label: 'Custom Range' },
+    { value: 'all', label: 'All businesses' },
+    { value: 'week', label: 'This week' },
+    { value: 'month', label: 'This month' },
+    { value: 'last7', label: 'Last 7 days' },
+    { value: 'last30', label: 'Last 30 days' },
+    { value: 'custom', label: 'Custom range' },
   ];
+  /** "1,234" on the column counts (EV-28). */
+  protected readonly formatCount = formatCount;
+  /** The real status's label and chip colour from the one status map (ED-33). */
+  protected readonly statusLabel = statusLabel;
+  protected readonly statusTone = statusTone;
 
   // Filters by which permit-evaluation stage a business currently belongs
   // to (Initial/Zoning/Fire Safety/OBO/Final Approval) — the same stage
   // set the Evaluations page's pipeline cards use — so a stage column can
   // be narrowed down to, say, only the businesses currently at OBO.
   protected readonly stageFilterOptions: StageFilterOption[] = [
-    { value: 'All', label: 'All Permit Stages' },
+    { value: 'All', label: 'All permit stages' },
     ...EVALUATION_STAGE_ORDER.map((stage) => ({ value: stage, label: EVALUATION_STAGE_TITLES[stage] })),
   ];
 
@@ -145,7 +160,7 @@ export class BusinessStagesBoard {
   // this has no effect there — it only narrows the List view's own
   // flattened table down to one status at a time.
   protected readonly listStatusFilterOptions: ListStatusFilterOption[] = [
-    { value: 'All', label: 'All Statuses' },
+    { value: 'All', label: 'All statuses' },
     { value: 'Under Review', label: 'Under Review' },
     { value: 'Approved', label: 'Approved' },
     { value: 'Rejected', label: 'Rejected' },
@@ -171,7 +186,7 @@ export class BusinessStagesBoard {
   protected readonly selectedListStatusFilterLabel = computed(
     () =>
       this.listStatusFilterOptions.find((option) => option.value === this.listStatusFilter())
-        ?.label ?? 'All Statuses',
+        ?.label ?? 'All statuses',
   );
 
   protected readonly loading = signal(false);
@@ -185,9 +200,9 @@ export class BusinessStagesBoard {
   protected readonly stageFilterOpen = signal(false);
   protected readonly stageFilter = signal<StageFilterKey>('All');
 
-  private readonly today = new Date();
-  protected readonly customStart = signal<string>(this.toInputDate(this.addDays(this.today, -6)));
-  protected readonly customEnd = signal<string>(this.toInputDate(this.today));
+  // Manila days (ED-23), as YYYY-MM-DD: the last 7 days by default.
+  protected readonly customStart = signal<string>(shiftDay(manilaToday(), -6));
+  protected readonly customEnd = signal<string>(manilaToday());
   protected readonly draftStart = signal<string>(this.customStart());
   protected readonly draftEnd = signal<string>(this.customEnd());
 
@@ -254,10 +269,10 @@ export class BusinessStagesBoard {
 
   protected readonly selectedPresetLabel = computed(() => {
     if (this.preset() === 'custom') {
-      return `${this.formatShort(this.customStart())} – ${this.formatShort(this.customEnd())}`;
+      return `${formatMonthDay(this.customStart(), '')} – ${formatMonthDay(this.customEnd(), '')}`;
     }
     return (
-      this.presetOptions.find((option) => option.value === this.preset())?.label ?? 'All Businesses'
+      this.presetOptions.find((option) => option.value === this.preset())?.label ?? 'All businesses'
     );
   });
 
@@ -278,7 +293,7 @@ export class BusinessStagesBoard {
   protected readonly selectedStageFilterLabel = computed(
     () =>
       this.stageFilterOptions.find((option) => option.value === this.stageFilter())?.label ??
-      'All Permit Stages',
+      'All permit stages',
   );
 
   // ---- Barangay filter ----------------------------------------------------
@@ -310,7 +325,8 @@ export class BusinessStagesBoard {
   }
 
   protected readonly selectedBarangayLabel = computed(() =>
-    this.barangayFilter() === 'All' ? 'All Barangays' : `Barangay ${this.barangayFilter()}`,
+    // "Brgy. X" in a list (EV-19); "Barangay X" is for papers.
+    this.barangayFilter() === 'All' ? 'All barangays' : `Brgy. ${this.barangayFilter()}`,
   );
 
   // The full applicant/business/ID/permit-type/date detail this note
@@ -319,42 +335,37 @@ export class BusinessStagesBoard {
   // per "preserve the full information in the accessible label or
   // tooltip."
   protected noteAriaLabel(app: ApplicationRecord): string {
-    return `View application ${app.id} for ${app.applicant}, ${this.businessLine(app)}, ${app.permitType}, draggable to another stage`;
+    return `View application ${app.referenceNumber ?? app.id} for ${app.applicant}, ${this.businessLine(app)}, ${app.permitType}, draggable to another stage`;
   }
 
   // 'all' is handled directly in `columns()` (skips date filtering
   // entirely) rather than here, since there's no finite Date range that
   // means "every business regardless of submission date."
-  private readonly range = computed<{ start: Date; end: Date }>(() => {
-    const now = this.today;
+  //
+  // Manila days, as YYYY-MM-DD (ED-23, standards round 6 Dec 2026): the
+  // browser's own midnight put an application filed at 1 AM Manila time in
+  // the day (and the week or month) before, and "today" read once at page
+  // load went stale after midnight. Asked afresh on every recompute.
+  private range(): { start: string; end: string } {
+    const today = manilaToday();
     switch (this.preset()) {
-      case 'month': {
-        return { start: new Date(now.getFullYear(), now.getMonth(), 1), end: this.endOfDay(now) };
-      }
+      case 'month':
+        return { start: `${today.slice(0, 8)}01`, end: today };
       case 'last7':
-        return { start: this.startOfDay(this.addDays(now, -6)), end: this.endOfDay(now) };
+        return { start: shiftDay(today, -6), end: today };
       case 'last30':
-        return { start: this.startOfDay(this.addDays(now, -29)), end: this.endOfDay(now) };
-      case 'custom': {
-        const start = this.customStart()
-          ? this.startOfDay(new Date(this.customStart()))
-          : this.startOfDay(now);
-        const end = this.customEnd()
-          ? this.endOfDay(new Date(this.customEnd()))
-          : this.endOfDay(now);
-        return { start, end };
-      }
+        return { start: shiftDay(today, -29), end: today };
+      case 'custom':
+        return { start: this.customStart() || today, end: this.customEnd() || today };
       case 'week':
       default: {
-        const day = now.getDay();
-        const diffToMonday = day === 0 ? 6 : day - 1;
-        return {
-          start: this.startOfDay(this.addDays(now, -diffToMonday)),
-          end: this.endOfDay(now),
-        };
+        const [y, m, d] = today.split('-').map(Number);
+        const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+        const diffToMonday = weekday === 0 ? 6 : weekday - 1;
+        return { start: shiftDay(today, -diffToMonday), end: today };
       }
     }
-  });
+  }
 
   protected readonly columns = computed<StageColumn[]>(() => {
     const apps = this.allApplications();
@@ -363,7 +374,10 @@ export class BusinessStagesBoard {
         ? apps
         : (() => {
             const { start, end } = this.range();
-            return apps.filter((app) => app.dateValue >= start && app.dateValue <= end);
+            return apps.filter((app) => {
+              const day = manilaDayOf(app.dateValue);
+              return day !== null && day >= start && day <= end;
+            });
           })();
     const stage = this.stageFilter();
     const inStage =
@@ -545,31 +559,4 @@ export class BusinessStagesBoard {
     return `${degrees.toFixed(2)}deg`;
   }
 
-  private startOfDay(date: Date): Date {
-    const copy = new Date(date);
-    copy.setHours(0, 0, 0, 0);
-    return copy;
-  }
-
-  private endOfDay(date: Date): Date {
-    const copy = new Date(date);
-    copy.setHours(23, 59, 59, 999);
-    return copy;
-  }
-
-  private addDays(date: Date, days: number): Date {
-    const copy = new Date(date);
-    copy.setDate(copy.getDate() + days);
-    return copy;
-  }
-
-  private toInputDate(date: Date): string {
-    return manilaDay(date);
-  }
-
-  private formatShort(iso: string): string {
-    if (!iso) return '';
-    const date = new Date(iso);
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  }
 }

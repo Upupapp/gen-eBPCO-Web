@@ -1,5 +1,8 @@
 import { applicantLabel } from '../../core/domain/applicant-label';
 import { formatDateTime } from '../../core/format/date';
+import { formatMobile } from '../../core/format/phone';
+import { plural } from '../../core/format/plural';
+import { formatCount } from '../../core/format/money';
 import { ListDatePipe } from '../../shared/utils/list-date.pipe';
 import { workStateFor } from '../../core/domain/teams';
 import { Component, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
@@ -48,6 +51,7 @@ import {
   EvalRow,
   Stage,
   EVAL_KEY_TO_APP_STAGE,
+  rowStatusTone,
 } from './evaluations-data';
 
 /**
@@ -132,6 +136,12 @@ export class Evaluations implements OnInit {
    */
   protected readonly capabilities = inject(Capabilities);
   protected readonly formatDateTime = formatDateTime;
+  /** "0917 123 4567", or "—" (EV-18). */
+  protected readonly formatMobile = formatMobile;
+  protected readonly plural = plural;
+  protected readonly formatCount = formatCount;
+  /** A row's status chip colour (Passed green, Under Review blue, Revision Required amber). */
+  protected readonly rowStatusTone = rowStatusTone;
   private readonly session = inject(SessionService);
 
   /**
@@ -879,7 +889,7 @@ export class Evaluations implements OnInit {
   // queue is reloaded after a successful decision rather than patched
   // locally, so the row's stage/tab always reflects what the server actually
   // recorded, not what this page assumed would happen.
-  /** Surfaces a `record` refusal — e.g. Advance Stage on a row that's genuinely Rejected/Revision Required (every row in the "Returned" tab is), which the server refuses rather than silently force-passing. */
+  /** Surfaces a `record` refusal — e.g. Advance Stage on a row that's genuinely Rejected/Revision Required (every row in the "Revision Required" tab is), which the server refuses rather than silently force-passing. */
   protected readonly actionError = signal<string | null>(null);
 
   protected async advanceStage(row: EvalRow): Promise<void> {
@@ -958,16 +968,19 @@ export class Evaluations implements OnInit {
 
   // ---- Export -------------------------------------------------------------
 
+  /**
+   * One CSV row (standards round 6 Dec 2026): the application no. only, never
+   * the internal id (EV-12); the applicant in sorted form "Dela Cruz, Juan S.
+   * Jr." (API change 5); sentence-case headers.
+   */
   private evalCsvRow(row: EvalRow) {
     return {
-      'Application ID': row.id,
-      'Reference Number': row.referenceNumber,
-      Applicant: row.applicant,
-      'Business ID': row.businessId,
+      'Application no.': row.referenceNumber,
+      Applicant: row.applicantSort,
       'Applying as': applicantLabel(row),
       Type: row.type,
-      'Reviewing Department': row.department,
-      'Date Submitted': row.dateSubmitted,
+      'Reviewing department': row.department,
+      'Date submitted': row.dateSubmitted,
       Officer: row.officer,
       Status: row.status,
       Stage: this.stageTabs.find((t) => t.key === row.stage)?.label ?? row.stage,
@@ -986,7 +999,7 @@ export class Evaluations implements OnInit {
       'evaluations',
       rows.map((row) => this.evalCsvRow(row)),
     );
-    this.toast.success(`Exported ${rows.length} row${rows.length === 1 ? '' : 's'}.`);
+    this.toast.success(`Exported ${plural(rows.length, 'row')}.`);
   }
 
   protected exportAll(): void {
@@ -1000,14 +1013,14 @@ export class Evaluations implements OnInit {
       'all-evaluations',
       rows.map((row) => this.evalCsvRow(row)),
     );
-    this.toast.success(`Exported ${rows.length} row${rows.length === 1 ? '' : 's'}.`);
+    this.toast.success(`Exported ${plural(rows.length, 'row')}.`);
     this.closeMenu();
   }
 
   protected exportDetail(): void {
     const row = this.selectedRow();
     if (!row) return;
-    downloadCsv(`evaluation-${row.id}`, [this.evalCsvRow(row)]);
+    downloadCsv(`evaluation-${row.referenceNumber || row.id}`, [this.evalCsvRow(row)]);
     this.toast.success('Exported.');
   }
 }
