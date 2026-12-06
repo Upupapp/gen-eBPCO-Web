@@ -90,6 +90,11 @@ const SESSION_REQUIRED = {
   '/settings': 'authGuard + staff:administer',
   '/teams': 'authGuard',
   '/applications/:id/edit': 'authGuard + needs a record to exist',
+  // The provider's console screens (PR #1), children of /platform; this table
+  // reads them without the prefix. They need a platform session, which only the
+  // provider's own sign-in creates.
+  '/tenants/new': 'platform session (/platform/tenants/new)',
+  '/tenants/:slug': 'platform session + needs a tenant to exist (/platform/tenants/:slug)',
 };
 const CONFIGS = [
   { name: 'desktop', engine: 'chromium', width: 1280, height: 900 },
