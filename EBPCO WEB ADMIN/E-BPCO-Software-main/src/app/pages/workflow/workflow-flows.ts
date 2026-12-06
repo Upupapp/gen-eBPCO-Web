@@ -23,7 +23,7 @@ interface SectionResult {
 
 function buildApplicantIntake(b: FlowBuilder, includeStart: boolean): SectionResult {
   const start = includeStart ? b.start() : undefined;
-  const login = b.process('Login / Register', 'Mobile');
+  const login = b.process('Sign In / Register', 'Mobile');
   const dashboard = b.process('View Dashboard', 'Mobile');
   const clickStart = b.process("Click 'Start New Application'", 'Mobile');
   const initApp = b.process('Initialize New Application', 'System');

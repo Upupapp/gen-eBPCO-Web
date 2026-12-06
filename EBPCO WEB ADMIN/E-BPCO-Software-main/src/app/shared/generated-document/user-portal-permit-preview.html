@@ -39,7 +39,7 @@
         </div>
         <div class="num-dates">
           <span>{{ L.applicationNo }}: <strong>{{ documentRef() }}</strong></span>
-          <span>{{ L.dateIssued }}: <strong>{{ formatDocDate(permit()?.issuedDate) }}</strong></span>
+          <span>{{ L.dateIssued }}: <strong>{{ issuedOnText() }}</strong></span>
           <span>{{ L.validUntil }}: <strong data-testid="permit-valid-until">{{ permit() ? validUntil(a.permitType, permit()!.expiryDate) : 'Not yet assigned' }}</strong></span>
         </div>
       </div>
@@ -91,7 +91,7 @@
           </div>
           <div>
             <dt>{{ L.dateApplied }}</dt>
-            <dd>{{ formatDocDate(a.dateSubmitted, 'Pending') }}</dd>
+            <dd>{{ formatPaperDate(a.dateSubmitted, 'Pending') }}</dd>
           </div>
           @if (occupancy(); as occupancyLabel) {
             <div style="grid-column: 1 / -1;">

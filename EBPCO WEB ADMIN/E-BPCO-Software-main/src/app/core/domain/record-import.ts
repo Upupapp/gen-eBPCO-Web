@@ -1,3 +1,5 @@
+import { manilaYear } from '../format/date';
+
 /**
  * Records before eBPCO (ebpco-api migration 069): reading the Municipality's
  * own registers -- the permits it issued and the businesses it registered
@@ -128,8 +130,8 @@ export const PERMIT_FIELDS: readonly ImportField[] = [
     aliases: ['Valid Until', 'Validity', 'Expiry', 'Expiry Date', 'Expiration', 'Expiration Date', 'Valid To', 'Expires'],
   },
   {
-    key: 'orNumber', label: 'O.R. No.', required: false, example: '7654321',
-    aliases: ['OR No', 'OR Number', 'O.R. Number', 'OR #', 'Official Receipt', 'Official Receipt No', 'Resibo'],
+    key: 'orNumber', label: 'OR No.', required: false, example: '7654321',
+    aliases: ['O.R. No.', 'OR No', 'OR Number', 'O.R. Number', 'OR #', 'Official Receipt', 'Official Receipt No', 'Resibo'],
   },
   {
     key: 'amountPaid', label: 'Amount Paid', required: false, example: '2500.00',
@@ -513,7 +515,8 @@ const MONTHS: Readonly<Record<string, number>> = {
 /** A two-digit year as the century it most likely is: not after this year. */
 function fullYear(year: number): number {
   if (year >= 100) return year;
-  const thisYear = new Date().getFullYear() % 100;
+  // This year in Manila, not the browser's zone (ED-23).
+  const thisYear = manilaYear() % 100;
   return year <= thisYear ? 2000 + year : 1900 + year;
 }
 

@@ -2,7 +2,8 @@
 // library — every one renders an honest placeholder rather than blank or
 // fabricated text when a value isn't available yet.
 
-import { formatDate } from '../../core/format/date';
+import { formatDate, paperDate } from '../../core/format/date';
+import { formatPeso } from '../../core/format/money';
 
 export const PLACEHOLDER_PENDING = 'Pending';
 export const PLACEHOLDER_NOT_ASSIGNED = 'Not yet assigned';
@@ -20,9 +21,18 @@ export function formatDocDate(value: string | null | undefined, placeholder: str
   return formatDate(value, placeholder);
 }
 
+/**
+ * A date as a printed paper says it ("December 6, 2026"; owner decision
+ * EV-21, 6 Dec 2026): permits, Orders of Payment and receipts. Screens keep
+ * `formatDocDate` ("Dec 6, 2026").
+ */
+export function formatPaperDate(value: string | Date | null | undefined, placeholder: string = PLACEHOLDER_NOT_ASSIGNED): string {
+  return paperDate(value, placeholder);
+}
+
+/** "₱1,234.00" (the house formatter); "Pending" while there is no amount yet. */
 export function formatPHP(centavos: number | null | undefined): string {
-  if (centavos === null || centavos === undefined) return PLACEHOLDER_PENDING;
-  return `₱${(centavos / 100).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return formatPeso(centavos, PLACEHOLDER_PENDING);
 }
 
 export function displayOrPlaceholder(

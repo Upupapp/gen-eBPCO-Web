@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { Icon } from '../icon/icon';
 import { RecordsSummaryStore } from '../../core/domain/records-summary-store';
+import { formatCount } from '../../core/format/money';
 
 /**
  * The Dashboard's "Records before eBPCO" card (ebpco-api migration 069): what
@@ -22,6 +23,7 @@ export class RecordsSummaryCard {
 
   /** Hidden (null) for an officer the server does not answer, or a server without the feature. */
   protected readonly summary = this.records.summary;
+  protected readonly formatCount = formatCount;
 
   constructor() {
     void this.records.refresh();

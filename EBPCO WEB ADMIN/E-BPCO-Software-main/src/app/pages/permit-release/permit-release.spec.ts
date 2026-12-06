@@ -188,7 +188,7 @@ describe('Permit release', () => {
     expect(el.textContent).not.toContain('match your search');
     const button = (name: string) =>
       [...el.querySelectorAll('button')].find((b) => b.textContent?.includes(name)) as HTMLButtonElement | undefined;
-    expect(button('Print permits')?.disabled).toBe(true);
+    expect(button('Print Permits')?.disabled).toBe(true);
     expect(button('Export')?.disabled).toBe(true);
     expect((el.querySelector('input[aria-label="Select all permit releases"]') as HTMLInputElement).disabled).toBe(true);
   });
@@ -410,7 +410,7 @@ describe('Permit Types — checklist editor: actions and hard copies', () => {
 
     const dialog = el.querySelector('#document-dialog')!;
     expect(dialog.getAttribute('role')).toBe('dialog');
-    expect(dialog.querySelector('h2')?.textContent?.trim()).toBe('Edit document');
+    expect(dialog.querySelector('h2')?.textContent?.trim()).toBe('Edit Document');
     expect(dialog.querySelector('#doc-dialog-subtitle')?.textContent).toContain('Building Permit · New applications');
     expect(el.querySelector('table input')).toBeNull();
     const copies = dialog.querySelector<HTMLInputElement>('#doc-dialog-copies')!;
@@ -439,7 +439,7 @@ describe('Permit Types — checklist editor: actions and hard copies', () => {
     fixture.detectChanges();
 
     const dialog = el.querySelector('#document-dialog')!;
-    expect(dialog.querySelector('h2')?.textContent?.trim()).toBe('Add document');
+    expect(dialog.querySelector('h2')?.textContent?.trim()).toBe('Add Document');
     const name = dialog.querySelector<HTMLInputElement>('#doc-dialog-name')!;
     name.value = 'certified true copy of oct/tct';
     name.dispatchEvent(new Event('input'));
@@ -635,13 +635,13 @@ describe('Permit release — delivery by courier', () => {
 
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-  it('shows how each permit is received in the queue: Pick up, or Delivery and the city', () => {
+  it('shows how each permit is received in the queue, in the status map receiveBy words, with the city', () => {
     const { fixture } = open();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Receive by');
     const cells = [...el.querySelectorAll('.receive-by')].map((cell) => cell.textContent?.trim());
-    expect(cells).toContain(`Delivery · ${TOWN}`);
-    expect(cells).toContain('Pick up');
+    expect(cells).toContain(`Delivery by courier · ${TOWN}`);
+    expect(cells).toContain('Pick up at the office');
   });
 
   it('sends a delivery by courier without a release preparation, recording the courier typed after Other', async () => {
@@ -689,12 +689,12 @@ describe('Permit release — delivery by courier', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('#delivery-recipient')?.textContent).toContain('Juan Dela Cruz');
-    expect(el.querySelector('#delivery-mobile')?.textContent).toContain('09171234567');
+    expect(el.querySelector('#delivery-mobile')?.textContent).toContain('0917 123 4567');
     expect(el.querySelector('#delivery-address')?.textContent)
-      .toContain(`Purok 2, Rizal St., Barangay Sabang, ${TOWN}, ${PROVINCE}`);
+      .toContain(`Purok 2, Rizal St., Brgy. Sabang, ${TOWN}, ${PROVINCE}`);
     expect(el.querySelector('#delivery-landmark')?.textContent).toContain('Blue gate');
     expect(el.querySelector('#delivery-timeline')?.textContent).toContain('Delivery requested');
-    expect(el.querySelector('#send-by-courier-btn')?.textContent).toContain('Send by courier');
+    expect(el.querySelector('#send-by-courier-btn')?.textContent).toContain('Send by Courier');
   });
 
   it('records the delivery with its optional proof reference', async () => {

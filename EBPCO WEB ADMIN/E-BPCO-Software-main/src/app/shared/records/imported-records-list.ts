@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Icon } from '../icon/icon';
 import { ImportedBadge } from './imported-badge';
 import { formatYmd } from './records-format';
+import { formatCount } from '../../core/format/money';
 import { ApplicationRecord } from '../../core/domain/application.model';
 import { StaffApplicationsApi } from '../../core/api/staff-applications.api';
 
@@ -33,6 +34,7 @@ export class ImportedRecordsList {
   readonly importClicked = output<void>();
 
   protected readonly formatYmd = formatYmd;
+  protected readonly formatCount = formatCount;
   protected readonly rows = signal<readonly ApplicationRecord[]>([]);
   protected readonly nextCursor = signal<string | null>(null);
   protected readonly loading = signal(false);

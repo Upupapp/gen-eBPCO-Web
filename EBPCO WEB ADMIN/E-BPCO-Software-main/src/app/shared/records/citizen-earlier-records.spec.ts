@@ -56,12 +56,12 @@ describe('CitizenEarlierRecords — unlink per register person', () => {
     const el = fixture.nativeElement as HTMLElement;
 
     const buttons = [...el.querySelectorAll<HTMLButtonElement>('.er-group-foot button')];
-    expect(buttons.map((b) => b.textContent?.trim())).toEqual(['Unlink all 3', 'Unlink']);
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual(['Unlink All 3', 'Unlink']);
 
     buttons[0]!.click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     fixture.detectChanges();
-    expect(el.textContent).toContain('Unlink these 3 records?');
+    expect(el.textContent).toContain('Unlink These 3 Records?');
 
     const component = fixture.componentInstance as unknown as { unlink(reason: string): Promise<void> };
     void component.unlink('Same name, different person');

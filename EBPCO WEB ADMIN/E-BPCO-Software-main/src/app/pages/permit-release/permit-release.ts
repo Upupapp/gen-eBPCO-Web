@@ -41,15 +41,19 @@ import { CapitalizeNameDirective } from '../../shared/utils/capitalize-name.dire
 import { DeliveryCard } from '../../shared/delivery/delivery-card';
 import { PermitDeliveryApi } from '../../core/api/permit-delivery.api';
 import {
-  COURIERS, DeliverySummary, DeliveryView, OTHER_COURIER, ReceiveBy, canDispatch, closeState, courierName,
+  COURIERS, DeliverySummary, DeliveryView, OTHER_COURIER, ReceiveBy, addressLine, canDispatch, closeState, courierName,
   formatDay, manilaToday, receiveByLabel,
 } from '../../core/domain/delivery.model';
+import { formatCount, formatPeso } from '../../core/format/money';
+import { formatMobile } from '../../core/format/phone';
+import { plural } from '../../core/format/plural';
+import { choiceLabel, statusTone } from '../../core/status/status-map';
 
 type PermitReleaseTab = 'release' | 'permit-types';
 
+/** "₱1,234.00" (the house formatter); a fee with no fixed amount reads "Requires assessor input". */
 function formatPHP(centavos: number | null): string {
-  if (centavos === null) return 'Requires assessor input';
-  return `₱${(centavos / 100).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return formatPeso(centavos, 'Requires assessor input');
 }
 
 /**
@@ -102,8 +106,10 @@ interface ReleaseRow {
   /** Migration 070: picked up at the office, or delivered by courier (and where the delivery stands). */
   receiveBy: ReceiveBy;
   delivery: DeliverySummary | null;
-  /** "Pick up", or "Delivery · <city>". */
+  /** "Pick up at the office", or "Delivery by courier · <city>" (the status map's receiveBy words). */
   receiveByLabel: string;
+  /** "Dela Cruz, Juan S. Jr.": the server's applicantNameSort, else the display name; what an export lists. */
+  applicantSort: string;
   approvalStatus: string;
   paymentStatus: string;
   permitStage: PermitStage;
@@ -156,6 +162,23 @@ interface RingStat {
 export class PermitRelease implements OnInit {
   /** "Applying as": the business, or "Private individual" (design review, 4 Nov 2026). */
   protected readonly applicantLabel = applicantLabel;
+  protected readonly plural = plural;
+  protected readonly formatCount = formatCount;
+  protected readonly formatMobile = formatMobile;
+  protected readonly choiceLabel = choiceLabel;
+  /** The courier's address as running text: "Purok 2, Brgy. Poblacion, <city>, <province> <ZIP>" (EV-19). */
+  protected readonly deliveryAddressLine = addressLine;
+
+  /**
+   * The queue status chip's colour, from the status map: the release desk's
+   * own family where it has the word ("Awaiting Preparation" is the release
+   * record's Not Ready), the application's for Out for Delivery.
+   */
+  protected displayTone(row: ReleaseRow): string {
+    if (row.displayStatus === 'Awaiting Preparation') return statusTone('release', 'Not Ready');
+    if (row.displayStatus === 'Out for Delivery') return statusTone('application', 'Out for Delivery');
+    return statusTone('release', row.displayStatus);
+  }
   private readonly store = inject(ApplicationStore);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
@@ -365,7 +388,7 @@ export class PermitRelease implements OnInit {
     const rules = this.paymentConfig.feeRulesForPermitType(type).map((e) => e.rule);
     if (rules.length === 0) return 'No fees set yet';
     const fixed = rules.map((r) => r.flatAmountCentavos).filter((c): c is number => c !== null);
-    const count = `${rules.length} fee${rules.length === 1 ? '' : 's'}`;
+    const count = plural(rules.length, 'fee');
     return fixed.length === rules.length && !rules.some((r) => r.requiresAssessorInput)
       ? `${count} · ${formatPHP(fixed.reduce((a, b) => a + b, 0))} in all`
       : `${count} · assessed per application`;
@@ -772,6 +795,7 @@ export class PermitRelease implements OnInit {
           id: app.id,
           referenceNumber: app.referenceNumber ?? '',
           applicant: app.applicant,
+          applicantSort: app.applicantNameSort?.trim() || app.applicant,
           applicantHasPhoto: app.applicantHasPhoto,
           businessId: app.businessId,
           businessName: app.businessName,
@@ -804,7 +828,7 @@ export class PermitRelease implements OnInit {
     return [
       {
         label: 'Awaiting Preparation',
-        value: String(awaiting),
+        value: formatCount(awaiting),
         icon: 'clock',
         tone: 'warning',
         illustration: 'prep',
@@ -814,7 +838,7 @@ export class PermitRelease implements OnInit {
       },
       {
         label: 'Ready for Release',
-        value: String(ready),
+        value: formatCount(ready),
         icon: 'clock',
         tone: 'info',
         illustration: 'permit',
@@ -824,7 +848,7 @@ export class PermitRelease implements OnInit {
       },
       {
         label: 'Out for Delivery',
-        value: String(outForDelivery),
+        value: formatCount(outForDelivery),
         icon: 'truck',
         tone: 'violet',
         illustration: 'delivery',
@@ -834,7 +858,7 @@ export class PermitRelease implements OnInit {
       },
       {
         label: 'Released',
-        value: String(released),
+        value: formatCount(released),
         icon: 'check-circle',
         tone: 'success',
         illustration: 'success',
@@ -878,7 +902,7 @@ export class PermitRelease implements OnInit {
       pct: 0,
       isTotal: true,
       support: processingDays.length > 0
-        ? `Submission to release, across ${processingDays.length} released permit${processingDays.length === 1 ? '' : 's'} with a recorded release date`
+        ? `Submission to release, across ${plural(processingDays.length, 'released permit')} with a recorded release date`
         : 'No released permit here yet has a recorded release date to measure from',
       // A sparkline needs 2+ points to read as a line rather than a single
       // dot — kpi-card itself already refuses to render one below that.
@@ -973,18 +997,19 @@ export class PermitRelease implements OnInit {
 
   private releaseCsvRow(row: ReleaseRow) {
     return {
-      'Application ID': row.id,
-      'Reference Number': row.referenceNumber,
-      Applicant: row.applicant,
+      // "Application no." is the reference an applicant quotes; the internal id is never shown under it (EV-12).
+      'Application no.': row.referenceNumber || '—',
+      // Exports list people by the sorted name ("Dela Cruz, Juan S. Jr.").
+      Applicant: row.applicantSort,
       'Business ID': row.businessId,
       'Applying as': applicantLabel(row),
       Location: row.city,
       Type: row.type,
-      'Receive By': row.receiveByLabel,
-      'Approval Status': row.approvalStatus,
-      'Payment Status': row.paymentStatus,
-      'Permit Status': row.displayStatus,
-      'Permit Number': row.permitNumber,
+      'Receive by': row.receiveByLabel,
+      'Approval status': row.approvalStatus,
+      'Payment status': row.paymentStatus,
+      'Permit status': row.displayStatus,
+      'Permit no.': row.permitNumber,
     };
   }
 
@@ -1000,7 +1025,7 @@ export class PermitRelease implements OnInit {
       'permit-releases',
       rows.map((row) => this.releaseCsvRow(row)),
     );
-    this.toast.success(`Exported ${rows.length} row${rows.length === 1 ? '' : 's'}.`);
+    this.toast.success(`Exported ${plural(rows.length, 'row')}.`);
   }
 
   protected exportSelected(): void {
@@ -1014,7 +1039,7 @@ export class PermitRelease implements OnInit {
       'permit-releases-selected',
       rows.map((row) => this.releaseCsvRow(row)),
     );
-    this.toast.success(`Exported ${rows.length} row${rows.length === 1 ? '' : 's'}.`);
+    this.toast.success(`Exported ${plural(rows.length, 'row')}.`);
   }
 
   // ---- Print (preview-only; nothing is generated here — see Applications'
@@ -1240,7 +1265,7 @@ export class PermitRelease implements OnInit {
         this.toast.success(`Permit released to ${claimant}.`);
         this.actionNotice.set({
           applicationId: row.id,
-          text: `Permit released to ${claimant} (${this.releaseMethod}). The application is now Completed and the applicant has been notified.`,
+          text: `Permit released to ${claimant} (${choiceLabel('releaseMethod', this.releaseMethod).toLowerCase()}). The application is now Completed and the applicant has been notified.`,
         });
       } else {
         const releasedTransition = result.lifecycleStatus === 'Released'

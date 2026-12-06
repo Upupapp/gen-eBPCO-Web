@@ -50,7 +50,7 @@
             <div><dt>Email</dt><dd>{{ e }}</dd></div>
           }
           @if (detail().applicantMobile; as mobile) {
-            <div><dt>Mobile</dt><dd>{{ mobile }}</dd></div>
+            <div><dt>Mobile</dt><dd>{{ formatMobile(mobile) }}</dd></div>
           }
         </dl>
         <p class="records-muted">They see this permit on their account under “Issued before eBPCO”.</p>
@@ -58,7 +58,7 @@
           <div class="actions">
             <button type="button" class="btn-outline" [disabled]="working()" (click)="linking.set(true)">
               <app-icon name="users" [size]="14" />
-              See matches
+              See Matches
             </button>
             <button type="button" class="btn-outline danger" [disabled]="working()" (click)="unlinking.set(true)">
               <app-icon name="slash" [size]="14" />
@@ -76,7 +76,7 @@
           <div class="actions">
             <button type="button" class="btn-primary" (click)="linking.set(true)">
               <app-icon name="user-check" [size]="14" />
-              Link to an account
+              Link to an Account
             </button>
           </div>
         }
@@ -95,7 +95,7 @@
 
   @if (unlinking()) {
     <app-confirm-dialog
-      title="Unlink this permit?"
+      title="Unlink This Permit?"
       message="It goes back to the person the register names, linked to no account, and the citizen no longer sees it. Refused while an application filed in eBPCO rests on it (a renewal)."
       confirmLabel="Unlink"
       tone="danger"

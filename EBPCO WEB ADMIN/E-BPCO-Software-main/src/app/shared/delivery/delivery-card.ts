@@ -4,6 +4,8 @@ import { Icon } from '../icon/icon';
 import {
   DeliveryView, ReceiveBy, addressLine, deliveryStatusLabel, deliveryStatusTone, deliveryTimeline,
 } from '../../core/domain/delivery.model';
+import { formatMobile } from '../../core/format/phone';
+import { choiceLabel } from '../../core/status/status-map';
 
 /**
  * How the applicant receives the permit (migration 070): picked up at the
@@ -38,4 +40,7 @@ export class DeliveryCard {
   protected readonly label = deliveryStatusLabel;
   protected readonly tone = deliveryStatusTone;
   protected readonly addressLine = addressLine;
+  protected readonly formatMobile = formatMobile;
+  // "Pick up at the office" / "Delivery by courier": the status map's receiveBy words (ED-17).
+  protected readonly choiceLabel = choiceLabel;
 }

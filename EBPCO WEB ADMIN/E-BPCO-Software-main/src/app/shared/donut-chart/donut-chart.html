@@ -26,7 +26,7 @@
       >
         <!-- Native tooltip on hover/focus — shows the number regardless of
              whether the always-visible on-arc % labels (showLabels) are on. -->
-        <title>{{ arc.label }}: {{ arc.value }} ({{ round(arc.pct * 100) }}%)</title>
+        <title>{{ arc.label }}: {{ formatTotal(arc.value) }} ({{ round(arc.pct * 100) }}%)</title>
       </circle>
     }
   </g>

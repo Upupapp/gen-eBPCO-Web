@@ -73,7 +73,7 @@ describe('UserPortalPermitPreview — the verification QR link', () => {
     if (text.includes('QR verification unavailable')) {
       // The permit is issued; the address is simply unknown. Reporting "not yet
       // issued" here would be false.
-      expect(text).toContain('has not been told the User Portal address');
+      expect(text).toContain('has not been told the Citizen Portal address');
     }
   }, MOUNT_BUDGET);
 
@@ -302,8 +302,9 @@ describe('UserPortalPermitPreview — the owner as the permit was issued', () =>
     const { rows, applicant } = await ownerRows({});
     expect(rows).toEqual([
       ['Owner / Permittee name', applicant || 'Not on file'],
-      ['Contact number', '09998887777'],
-      ['Address', `3 Mabini St., Tugtug, ${TOWN}, ${PROVINCE}`],
+      // The profile's mobile as a paper prints it, and "Barangay X" (EV-18, EV-19).
+      ['Contact number', '0999 888 7777'],
+      ['Address', `3 Mabini St., Barangay Tugtug, ${TOWN}, ${PROVINCE}`],
     ]);
   }, MOUNT_BUDGET);
 });

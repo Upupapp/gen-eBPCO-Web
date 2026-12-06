@@ -1,6 +1,9 @@
-import { formatDateTime } from '../../core/format/date';
+import { formatTime, paperDate } from '../../core/format/date';
+import { formatPeso } from '../../core/format/money';
+import { formatMobile } from '../../core/format/phone';
+import { pluralWord } from '../../core/format/plural';
+import { choiceLabel } from '../../core/status/status-map';
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ApplicationStore } from '../../core/domain/application-store';
 import { AssessmentStore } from '../../core/domain/assessment-store';
@@ -16,7 +19,7 @@ import {
   StaffApplicationsApi,
 } from '../../core/api/staff-applications.api';
 import { FeeLine, FEE_LINES } from '../../core/api/staff-payments.api';
-import { formatDocDate } from '../generated-document/doc-format';
+import { PLACEHOLDER_NOT_ASSIGNED, PLACEHOLDER_NOT_ON_FILE, formatPaperDate } from '../generated-document/doc-format';
 import { NOT_RECORDED, permitValidityText } from '../../core/domain/permit-validity';
 
 export type SampleDocumentKind =
@@ -45,10 +48,9 @@ const RECEIPT_LINE_LABELS: Record<FeeLine, string> = {
   others: 'Other Fees',
 };
 
-
+/** "₱1,234.00" (the house formatter); a fee with no amount yet reads "Requires assessor input". */
 function formatPHP(centavos: number | null): string {
-  if (centavos === null) return 'Requires assessor input';
-  return `₱${(centavos / 100).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return formatPeso(centavos, 'Requires assessor input');
 }
 
 const ONES = [
@@ -91,9 +93,9 @@ function pesosToWords(pesos: number): string {
 function amountInWords(centavos: number): string {
   const pesos = Math.floor(centavos / 100);
   const cents = Math.round(centavos % 100);
-  const pesosPart = `${pesosToWords(pesos)} Peso${pesos === 1 ? '' : 's'}`;
+  const pesosPart = `${pesosToWords(pesos)} ${pluralWord(pesos, 'Peso')}`;
   if (cents === 0) return pesosPart;
-  return `${pesosPart} and ${threeDigitsToWords(cents)} Centavo${cents === 1 ? '' : 's'}`;
+  return `${pesosPart} and ${threeDigitsToWords(cents)} ${pluralWord(cents, 'Centavo')}`;
 }
 
 /**
@@ -121,7 +123,7 @@ function amountInWords(centavos: number): string {
  */
 @Component({
   selector: 'app-document-preview',
-  imports: [DecimalPipe],
+  imports: [],
   templateUrl: './document-preview.html',
   styleUrl: './document-preview.scss',
 })
@@ -155,7 +157,14 @@ export class DocumentPreview {
   readonly transactionId = input<string | null>(null);
   readonly closed = output<void>();
 
-  protected readonly formatDateTime = formatDateTime;
+  // Papers print dates as "December 6, 2026" (owner decision EV-21, 6 Dec
+  // 2026): Orders of Payment, receipts and the permit alike.
+  protected readonly formatPaperDate = formatPaperDate;
+  protected readonly formatPHP = formatPHP;
+  protected readonly formatMobile = formatMobile;
+  protected readonly choiceLabel = choiceLabel;
+  protected readonly notOnFile = PLACEHOLDER_NOT_ON_FILE;
+  protected readonly notAssigned = PLACEHOLDER_NOT_ASSIGNED;
 
   // Superseded 2026-09-27 (owner: "fix all bugs"): "SAMPLE — NOT AN OFFICIAL
   // RECEIPT" sat over a document titled "Official Receipt" once the Cashier
@@ -165,12 +174,11 @@ export class DocumentPreview {
   protected receiptWatermarkText(): string {
     return this.hasOfficialReceipt() ? 'ELECTRONIC COPY' : 'NOT YET VERIFIED';
   }
-  protected readonly formatDocDate = formatDocDate;
   protected readonly notRecorded = NOT_RECORDED;
 
-  /** "Valid Until": the date; a Certificate of Occupancy's "No fixed expiry (…)"; otherwise "Not recorded". */
+  /** "Valid Until": the paper's date; a Certificate of Occupancy's "No fixed expiry (…)"; otherwise "Not recorded". */
   protected validUntil(permitType: string | null | undefined, expiryDate: string | null | undefined): string {
-    return permitValidityText(permitType, expiryDate, (date) => formatDocDate(date));
+    return permitValidityText(permitType, expiryDate, (date) => formatPaperDate(date));
   }
 
   // ---- Real backend data, for the 'official-receipt' kind only -----------
@@ -247,11 +255,11 @@ export class DocumentPreview {
     const row = this.row();
     return row ? this.store.getBusiness(row.businessId) : undefined;
   });
-  /** The real linked Business's name -> the application's own denormalized businessName (legacy fallback) -> 'Not provided'. Never the applicant's name — mirrors ApplicationStore.getApplicationContext's fallback rule. */
+  /** The real linked Business's name -> the application's own denormalized businessName (legacy fallback) -> the papers' "Not on file". Never the applicant's name — mirrors ApplicationStore.getApplicationContext's fallback rule. */
   protected readonly businessLabel = computed(() => {
     const row = this.row();
-    if (!row) return 'Not provided';
-    return this.business()?.name || row.businessName || 'Not provided';
+    if (!row) return PLACEHOLDER_NOT_ON_FILE;
+    return this.business()?.name || row.businessName || PLACEHOLDER_NOT_ON_FILE;
   });
   protected readonly requirements = computed(() => {
     const row = this.row();
@@ -352,8 +360,11 @@ export class DocumentPreview {
     return order ? amountInWords(order.totalCentavos) : '';
   });
 
-  /** "Nov 4, 2026 · 4:00 PM", as every document footer ("November 4, 2026 at 9:29 PM" before). */
-  protected readonly generatedOn = formatDateTime(new Date());
+  /** "December 6, 2026 at 4:00 PM": a paper's date (EV-21), and the time this copy was drawn. */
+  protected readonly generatedOn = (() => {
+    const now = new Date();
+    return `${paperDate(now)} at ${formatTime(now)}`;
+  })();
 
   protected readonly title = computed(() => {
     if (this.kind() === 'official-receipt' && !this.hasOfficialReceipt()) {

@@ -8,7 +8,7 @@
     (click)="$event.stopPropagation()"
   >
     <button type="button" class="modal-close" aria-label="Close" (click)="cancelled.emit()">&#10005;</button>
-    <h2 id="receive-by-dialog-title">How will the applicant receive the permit?</h2>
+    <h2 id="receive-by-dialog-title">How Will the Applicant Receive the Permit?</h2>
     @if (subtitle()) {
       <p class="modal-hint">{{ subtitle() }}</p>
     }
@@ -26,7 +26,7 @@
             (change)="choose('pickup')"
           />
           <span class="choice-text">
-            <strong>Pick up at the office</strong>
+            <strong>{{ choiceLabel('receiveBy', 'pickup') }}</strong>
             <small>Claimed at the issuing office when it is ready.</small>
           </span>
         </label>
@@ -40,7 +40,7 @@
             (change)="choose('delivery')"
           />
           <span class="choice-text">
-            <strong>Delivery by courier</strong>
+            <strong>{{ choiceLabel('receiveBy', 'delivery') }}</strong>
             <small>{{ feeNote }}</small>
           </span>
         </label>

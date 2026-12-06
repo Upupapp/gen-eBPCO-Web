@@ -1,6 +1,6 @@
 <app-topbar
   title="Permit Release"
-  [crumb]="activeTab() === 'release' && view() === 'detail' ? (selectedRow()?.referenceNumber || selectedRow()?.id || null) : null"
+  [crumb]="activeTab() === 'release' && view() === 'detail' ? (selectedRow()?.referenceNumber || '—') : null"
   searchPlaceholder="Search by reference or name"
   [searchTerm]="searchTerm()"
   (searchChange)="searchTerm.set($event); onSearchChange()"
@@ -75,17 +75,17 @@
             [attr.title]="readyToPrint() === 0 ? 'No permits are ready for release right now' : null"
           >
             <app-icon name="printer" [size]="15" />
-            Print permits
+            Print Permits
           </button>
         </div>
       </div>
 
       @if (selectedIds().size > 0) {
         <div class="bulk-bar">
-          <span>{{ selectedIds().size }} selected</span>
+          <span>{{ formatCount(selectedIds().size) }} selected</span>
           <button type="button" class="btn-outline" (click)="exportSelected()">
             <app-icon name="download" [size]="14" />
-            Export selected
+            Export Selected
           </button>
         </div>
       }
@@ -119,7 +119,7 @@
                 <td (click)="$event.stopPropagation()">
                   <input
                     type="checkbox"
-                    [attr.aria-label]="'Select permit release ' + row.id"
+                    [attr.aria-label]="'Select permit release ' + (row.referenceNumber || row.applicant)"
                     [checked]="isSelected(row)"
                     (change)="toggleRowSelected(row)"
                   />
@@ -136,14 +136,11 @@
                 <button
                   type="button"
                   class="id-open"
-                  [attr.aria-label]="'View permit release for ' + (row.referenceNumber || row.id) + ', ' + row.applicant"
+                  [attr.aria-label]="'View permit release for ' + (row.referenceNumber || 'the application') + ', ' + row.applicant"
                   (click)="openDetail(row)"
                 >
-                  {{ row.referenceNumber || row.id }}
+                  {{ row.referenceNumber || '—' }}
                 </button>
-                @if (row.referenceNumber) {
-                  <span class="id-reference">{{ row.id }}</span>
-                }
                 <span class="cell-sub" [title]="row.type">{{ row.type }}</span>
               </td>
                 <td>
@@ -172,11 +169,7 @@
                      every row in this queue, so they are a line under it. -->
                 <td>
                   <div class="cell-stack">
-                    <span
-                      class="status-pill"
-                      [class]="row.displayStatus.toLowerCase().replace(/\s+/g, '-')"
-                      >{{ row.displayStatus }}</span
-                    >
+                    <span class="status-pill" [class]="displayTone(row)">{{ row.displayStatus }}</span>
                     <!-- "Awaiting Preparation" is the queue's bucket; the line under it matches the
                          application's own status ("Permit Generated"), so the two can be told apart as one. -->
                     @if (row.permitStage === 'Permit Generated') {
@@ -191,7 +184,7 @@
                     <button
                       type="button"
                       class="icon-btn view"
-                      [attr.aria-label]="'Preview permit for ' + row.id"
+                      [attr.aria-label]="'Preview permit for ' + (row.referenceNumber || row.applicant)"
                       title="Preview permit"
                       (click)="previewPermit(row)"
                     >
@@ -201,7 +194,7 @@
                       <button
                         type="button"
                         class="icon-btn"
-                        [attr.aria-label]="'Prepare release for ' + row.id"
+                        [attr.aria-label]="'Prepare release for ' + (row.referenceNumber || row.applicant)"
                         title="Prepare release"
                         (click)="requestPrepareRelease(row)"
                       >
@@ -212,7 +205,7 @@
                       <button
                         type="button"
                         class="icon-btn release"
-                        [attr.aria-label]="'Release permit for ' + row.id"
+                        [attr.aria-label]="'Release permit for ' + (row.referenceNumber || row.applicant)"
                         title="Release"
                         (click)="requestRelease(row)"
                       >
@@ -223,7 +216,7 @@
                       <button
                         type="button"
                         class="icon-btn deliver"
-                        [attr.aria-label]="'Send by courier for ' + row.id"
+                        [attr.aria-label]="'Send by courier for ' + (row.referenceNumber || row.applicant)"
                         title="Send by courier"
                         (click)="requestDispatch(row)"
                       >
@@ -234,7 +227,7 @@
                       <button
                         type="button"
                         class="icon-btn deliver"
-                        [attr.aria-label]="'Mark delivered for ' + row.id"
+                        [attr.aria-label]="'Mark delivered for ' + (row.referenceNumber || row.applicant)"
                         title="Mark delivered"
                         (click)="requestMarkDelivered(row)"
                       >
@@ -269,15 +262,13 @@
   } @else if (view() === 'detail' && selectedRow(); as row) {
     <button type="button" class="btn-back" (click)="backToList()">
       <app-icon name="arrow-left" [size]="16" />
-      Back to list
+      Back to List
     </button>
     <!-- One status on the page: the chip after the H1 (the shared tone map). -->
     <div class="detail-head">
       <div class="detail-title">
-        <h1>{{ row.referenceNumber || row.id }}</h1>
-        <span class="status-pill" [class]="row.displayStatus.toLowerCase().replace(/\s+/g, '-')">{{
-          row.displayStatus
-        }}</span>
+        <h1>{{ row.referenceNumber || '—' }}</h1>
+        <span class="status-pill" [class]="displayTone(row)">{{ row.displayStatus }}</span>
       </div>
     </div>
 
@@ -316,7 +307,7 @@
               <dd>{{ row.paymentStatus }}</dd>
             </div>
             <div>
-              <dt>Permit number</dt>
+              <dt>Permit no.</dt>
               <dd>{{ row.permitNumber }}</dd>
             </div>
           </dl>
@@ -387,11 +378,11 @@
           <div class="release-action-row">
             <button type="button" class="btn-outline" (click)="previewPermit(row)">
               <app-icon name="file-check" [size]="15" />
-              Preview permit
+              Preview Permit
             </button>
             <button type="button" class="btn-outline" (click)="previewReceipt(row)">
               <app-icon name="wallet" [size]="15" />
-              View receipt
+              View Receipt
             </button>
           </div>
         </div>
@@ -408,7 +399,7 @@
               @if (canSendByCourier(row)) {
                 <button type="button" class="btn-primary" id="send-by-courier-btn" (click)="requestDispatch(row)">
                   <app-icon name="truck" [size]="15" />
-                  Send by courier
+                  Send by Courier
                 </button>
               }
               @if (row.permitStage === 'Permit Generated') {
@@ -418,7 +409,7 @@
                   (click)="requestPrepareRelease(row)"
                 >
                   <app-icon name="edit" [size]="15" />
-                  Prepare release
+                  Prepare Release
                 </button>
               } @else {
                 <button
@@ -427,7 +418,7 @@
                   (click)="requestRelease(row)"
                 >
                   <app-icon name="send" [size]="15" />
-                  Mark as released
+                  Mark as Released
                 </button>
               }
             </div>
@@ -441,7 +432,7 @@
               @if (canMarkDelivered(row)) {
                 <button type="button" class="btn-primary" id="mark-delivered-btn" (click)="requestMarkDelivered(row)">
                   <app-icon name="check-circle" [size]="15" />
-                  Mark delivered
+                  Mark Delivered
                 </button>
               }
               @if (closeDeliveryState(row); as close) {
@@ -455,14 +446,14 @@
                     (click)="requestCloseDelivery(row)"
                   >
                     <app-icon name="check-circle" [size]="15" />
-                    Close delivery
+                    Close Delivery
                   </button>
                 }
               }
               @if (canMarkReturned(row)) {
                 <button type="button" class="btn-outline" id="mark-returned-btn" (click)="requestMarkReturned(row)">
                   <app-icon name="refresh" [size]="15" />
-                  Mark returned
+                  Mark Returned
                 </button>
               }
             </div>
@@ -492,9 +483,9 @@
           &#10005;
         </button>
         <div class="modal-head">
-          <h2>Prepare release — {{ target.permitNumber }}</h2>
+          <h2>Prepare Release — {{ target.permitNumber }}</h2>
           <p class="modal-hint">
-            {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ applicantLabel(target) }}
+            {{ target.referenceNumber || '—' }} — {{ target.applicant }} · {{ applicantLabel(target) }}
           </p>
         </div>
         <form class="create-form" (ngSubmit)="confirmPrepareRelease()">
@@ -539,9 +530,9 @@
           &#10005;
         </button>
         <div class="modal-head">
-          <h2>Release permit {{ target.permitNumber }}</h2>
+          <h2>Release Permit {{ target.permitNumber }}</h2>
           <p class="modal-hint">
-            {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ applicantLabel(target) }}
+            {{ target.referenceNumber || '—' }} — {{ target.applicant }} · {{ applicantLabel(target) }}
           </p>
         </div>
         @if (releaseDeliveryWarning(target); as warning) {
@@ -558,14 +549,15 @@
           <label>
             Release method
             <select [(ngModel)]="releaseMethod" name="releaseMethod">
-              <option value="Physical Claim">Physical Claim</option>
-              <option value="Authorized Representative">Authorized Representative</option>
+              <!-- The stored keys, in the status map's releaseMethod words (ED-17). -->
+              <option value="Physical Claim">{{ choiceLabel('releaseMethod', 'Physical Claim') }}</option>
+              <option value="Authorized Representative">{{ choiceLabel('releaseMethod', 'Authorized Representative') }}</option>
             </select>
           </label>
           <label>
             ID presented <span class="optional">(type and number — required)</span>
             <input type="text" [(ngModel)]="releaseIdPresented" name="releaseIdPresented" required maxlength="200"
-              placeholder="e.g. Driver's licence N01-23-456789" />
+              placeholder="e.g. Driver's license N01-23-456789" />
           </label>
           @if (releaseMethod === 'Authorized Representative') {
             <label>
@@ -605,15 +597,15 @@
           &#10005;
         </button>
         <div class="modal-head">
-          <h2 id="dispatch-modal-title">Send by courier — {{ target.permitNumber }}</h2>
+          <h2 id="dispatch-modal-title">Send by Courier — {{ target.permitNumber }}</h2>
           <p class="modal-hint">
-            {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ target.receiveByLabel }}
+            {{ target.referenceNumber || '—' }} — {{ target.applicant }} · {{ target.receiveByLabel }}
           </p>
         </div>
         @if (deliveryFor(target); as d) {
           <p class="modal-address" id="dispatch-address">
-            To <strong>{{ d.recipientName }}</strong> ({{ d.recipientMobile }}),
-            {{ d.addressLine }}, Barangay {{ d.barangay }}, {{ d.city }}, {{ d.province }}{{ d.postalCode ? ' ' + d.postalCode : '' }}
+            To <strong>{{ d.recipientName }}</strong> ({{ formatMobile(d.recipientMobile) }}),
+            {{ deliveryAddressLine(d) }}
             @if (d.landmark) {
               · {{ d.landmark }}
             }
@@ -675,7 +667,7 @@
           <div class="modal-actions">
             <button type="button" class="modal-btn neutral" (click)="cancelDispatch()">Cancel</button>
             <button type="submit" class="modal-btn confirm" id="dispatch-confirm" [disabled]="dispatching()">
-              {{ dispatching() ? 'Sending…' : 'Send by courier' }}
+              {{ dispatching() ? 'Sending…' : 'Send by Courier' }}
             </button>
           </div>
         </form>
@@ -697,9 +689,9 @@
           &#10005;
         </button>
         <div class="modal-head">
-          <h2 id="delivered-modal-title">Mark delivered — {{ target.permitNumber }}</h2>
+          <h2 id="delivered-modal-title">Mark Delivered — {{ target.permitNumber }}</h2>
           <p class="modal-hint">
-            {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ target.delivery?.courier }},
+            {{ target.referenceNumber || '—' }} — {{ target.applicant }} · {{ target.delivery?.courier }},
             tracking no. {{ target.delivery?.trackingNumber }}
           </p>
         </div>
@@ -737,7 +729,7 @@
           <div class="modal-actions">
             <button type="button" class="modal-btn neutral" (click)="cancelMarkDelivered()">Cancel</button>
             <button type="submit" class="modal-btn confirm" id="delivered-confirm" [disabled]="markingDelivered()">
-              {{ markingDelivered() ? 'Saving…' : 'Mark delivered' }}
+              {{ markingDelivered() ? 'Saving…' : 'Mark Delivered' }}
             </button>
           </div>
         </form>
@@ -759,9 +751,9 @@
           &#10005;
         </button>
         <div class="modal-head">
-          <h2 id="returned-modal-title">Mark returned — {{ target.permitNumber }}</h2>
+          <h2 id="returned-modal-title">Mark Returned — {{ target.permitNumber }}</h2>
           <p class="modal-hint">
-            {{ target.referenceNumber || target.id }} — {{ target.applicant }} · {{ target.delivery?.courier }}
+            {{ target.referenceNumber || '—' }} — {{ target.applicant }} · {{ target.delivery?.courier }}
           </p>
         </div>
         <form class="create-form" (ngSubmit)="confirmMarkReturned()">
@@ -821,7 +813,7 @@
           <div class="modal-actions">
             <button type="button" class="modal-btn neutral" (click)="cancelMarkReturned()">Cancel</button>
             <button type="submit" class="modal-btn confirm" id="returned-confirm" [disabled]="markingReturned()">
-              {{ markingReturned() ? 'Saving…' : 'Mark returned' }}
+              {{ markingReturned() ? 'Saving…' : 'Mark Returned' }}
             </button>
           </div>
         </form>
@@ -843,9 +835,9 @@
           &#10005;
         </button>
         <div class="modal-head">
-          <h2 id="close-delivery-modal-title">Close delivery — {{ target.permitNumber }}</h2>
+          <h2 id="close-delivery-modal-title">Close Delivery — {{ target.permitNumber }}</h2>
           <p class="modal-hint">
-            {{ target.referenceNumber || target.id }} — {{ target.applicant }} · the applicant did not confirm receipt
+            {{ target.referenceNumber || '—' }} — {{ target.applicant }} · the applicant did not confirm receipt
           </p>
         </div>
         <form class="create-form" (ngSubmit)="confirmCloseDelivery()">
@@ -881,7 +873,7 @@
       <div class="modal-box" (click)="$event.stopPropagation()">
         <button type="button" class="modal-close" (click)="closeModal()">&#10005;</button>
         <span class="modal-icon"><app-icon name="printer" [size]="34" /></span>
-        <h2>READY TO PRINT</h2>
+        <h2>Ready to Print</h2>
         <button type="button" class="print-btn" (click)="printPdf()">
           <app-icon name="printer" [size]="17" />
           Print PDF
@@ -895,26 +887,26 @@
     <h1>Permit Release Summary</h1>
     <p class="print-meta">
       {{ printTarget() ? 'Single application' : 'Ready for Release batch' }} — printed
-      {{ printRows().length }} record{{ printRows().length === 1 ? '' : 's' }}
+      {{ plural(printRows().length, 'record') }}
     </p>
     <table>
       <thead>
         <tr>
-          <th>Application ID</th>
+          <th>Application no.</th>
           <th>Citizen</th>
           <th>Applying as</th>
           <th>Location</th>
           <th>Type</th>
-          <th>Receive By</th>
-          <th>Approval Status</th>
-          <th>Payment Status</th>
-          <th>Permit Status</th>
+          <th>Receive by</th>
+          <th>Approval status</th>
+          <th>Payment status</th>
+          <th>Permit status</th>
         </tr>
       </thead>
       <tbody>
         @for (row of printRows(); track row.id) {
           <tr>
-            <td>{{ row.referenceNumber || row.id }}</td>
+            <td>{{ row.referenceNumber || '—' }}</td>
             <td>{{ row.applicant }}</td>
             <td>{{ applicantLabel(row) }}</td>
             <td>{{ row.city }}</td>
@@ -961,7 +953,7 @@
                 <span class="permit-type-meta">{{ feeSummaryFor(type) }}</span>
               </span>
               <span class="status-pill category">
-                {{ requirementsConfigDocCount(type) }} document{{ requirementsConfigDocCount(type) === 1 ? '' : 's' }}
+                {{ plural(requirementsConfigDocCount(type), 'document') }}
               </span>
             </button>
           }
@@ -971,7 +963,7 @@
   } @else {
     <button type="button" class="btn-back" (click)="backToPermitTypesList()">
       <app-icon name="arrow-left" [size]="16" />
-      Back to list
+      Back to List
     </button>
     <div class="detail-head">
       <h1>{{ selectedPermitType() }}</h1>
@@ -1135,8 +1127,7 @@
                       same as requiring zero documents.
                       @if (selectedPermitType(); as type) {
                         The office's reference default lists
-                        {{ referenceCount(type) }}
-                        document{{ referenceCount(type) === 1 ? '' : 's' }}.
+                        {{ plural(referenceCount(type), 'document') }}.
                       }
                       @if (canConfigureRequirements()) {
                         Select "Reset to Default" then "{{ saveChecklistLabel() }}" to publish it.

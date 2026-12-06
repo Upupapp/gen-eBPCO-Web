@@ -19,6 +19,9 @@ import {
   ImportRowAnswer, ImportSummary, RecordsWrite, StaffRecordsApi,
 } from '../../core/api/staff-records.api';
 import { OpenedWorkbook, downloadTemplateXlsx, openWorkbook } from './sheet-reader';
+import { formatWhen } from './records-format';
+import { formatCount } from '../../core/format/money';
+import { plural } from '../../core/format/plural';
 
 type Tab = 'new' | 'past';
 type Step = 'intro' | 'upload' | 'map' | 'check' | 'import' | 'summary';
@@ -421,9 +424,9 @@ export class RecordImportDialog {
   protected readonly confirmMessage = computed(() => {
     const n = this.counts().ready;
     const held = this.counts().error + this.counts().skipped + this.counts().leftOut;
-    return `${n.toLocaleString()} record${n === 1 ? '' : 's'} will be added as records before eBPCO; `
+    return `${plural(n, 'record')} will be added as records before eBPCO; `
       + 'they will not appear in the working queue.'
-      + (held > 0 ? ` ${held.toLocaleString()} row${held === 1 ? ' is' : 's are'} held back (problems, already on file, left out).` : '');
+      + (held > 0 ? ` ${plural(held, 'row is', 'rows are')} held back (problems, already on file, left out).` : '');
   });
 
   protected async startImport(): Promise<void> {
@@ -478,7 +481,7 @@ export class RecordImportDialog {
       this.summary.set(finished.value);
       this.step.set('summary');
       this.changed.emit();
-      this.toast.success(`${finished.value.ref}: ${finished.value.counts.imported.toLocaleString()} records imported.`);
+      this.toast.success(`${finished.value.ref}: ${plural(finished.value.counts.imported, 'record')} imported.`);
     } finally {
       this.importing.set(false);
     }
@@ -670,13 +673,10 @@ export class RecordImportDialog {
     downloadCsv(`${target.ref}-held-back`, records);
   }
 
-  protected formatWhen(iso: string | null): string {
-    if (!iso) return '—';
-    const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('en-PH', {
-      year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
-    });
-  }
+  /** "Oct 23, 2026 · 9:05 AM", the house date-and-time shape. */
+  protected readonly formatWhen = formatWhen;
+  protected readonly plural = plural;
+  protected readonly formatCount = formatCount;
 
   protected percent(p: { done: number; total: number }): number {
     return p.total === 0 ? 0 : Math.round((p.done / p.total) * 100);

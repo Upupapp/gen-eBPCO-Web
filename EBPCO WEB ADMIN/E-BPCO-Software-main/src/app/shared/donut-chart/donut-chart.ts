@@ -1,4 +1,5 @@
 import { Component, computed, input } from '@angular/core';
+import { formatCount } from '../../core/format/money';
 
 export interface DonutSegment {
   label: string;
@@ -97,7 +98,8 @@ export class DonutChart {
     return Math.round(value);
   }
 
+  /** "1,234" the same in every browser (formatCount; a bare toLocaleString() follows the browser's locale). */
   protected formatTotal(value: number): string {
-    return value.toLocaleString();
+    return formatCount(value);
   }
 }

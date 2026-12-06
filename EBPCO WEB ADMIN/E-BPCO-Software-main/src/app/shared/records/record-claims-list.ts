@@ -8,13 +8,15 @@ import { ToastService } from '../toast/toast.service';
 import { formatWhen, formatYmd, reasonsLine, strengthLabel, verificationLabel } from './records-format';
 import { StaffClaimView, StaffRecordsApi } from '../../core/api/staff-records.api';
 import { onTick } from '../../core/session/live-refresh';
+import { barangayLabel } from '../../core/format/address';
+import { statusLabel, statusTone } from '../../core/status/status-map';
 
 type Status = 'pending' | 'confirmed' | 'rejected' | 'all';
 
 /**
  * Citizens' claims to a permit from before eBPCO (ebpco-api migration 069),
  * for an officer to decide: what the citizen typed, the imported permit with
- * that number (if any), whether the date issued and the O.R. number agree,
+ * that number (if any), whether the date issued and the OR number agree,
  * and how well the citizen matches the person the register names. Confirming
  * links that one permit to the citizen; declining tells them why.
  */
@@ -85,9 +87,17 @@ export class RecordClaimsList {
     }
   }
 
+  // A claim's status reads from the one status map (recordClaim family): the
+  // same words and colour on the citizen's side and the citizen detail.
   protected statusLabel(status: string): string {
-    return status === 'pending' ? 'Waiting' : status === 'confirmed' ? 'Confirmed' : 'Declined';
+    return statusLabel('recordClaim', status);
   }
+
+  protected statusTone(status: string): string {
+    return statusTone('recordClaim', status);
+  }
+
+  protected readonly barangayLabel = barangayLabel;
 
   protected agreeLabel(value: boolean | null): string {
     return value === null ? 'not given' : value ? 'agrees' : 'differs';

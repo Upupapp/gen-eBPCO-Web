@@ -7,6 +7,10 @@ import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { ToastService } from '../toast/toast.service';
 import { ImportedBadge } from './imported-badge';
 import { formatWhen, formatYmd, reasonsLine, strengthLabel } from './records-format';
+import { barangayLabel } from '../../core/format/address';
+import { formatMobile } from '../../core/format/phone';
+import { plural } from '../../core/format/plural';
+import { statusLabel, statusTone } from '../../core/status/status-map';
 import {
   CitizenRecords, EarlierBusiness, EarlierPermit, StaffRecordsApi, Suggestion,
 } from '../../core/api/staff-records.api';
@@ -122,7 +126,7 @@ export class CitizenEarlierRecords {
 
   protected linkMessage(s: Suggestion): string {
     const n = this.pickedCount(s.holder.id);
-    return `${n} record${n === 1 ? '' : 's'} of ${s.holder.name} (as the register writes them) will move to `
+    return `${plural(n, 'record')} of ${s.holder.name} (as the register writes them) will move to `
       + `${this.citizenName()}'s account. They will see them under "Issued before eBPCO" and are told by a notification.`;
   }
 
@@ -142,8 +146,8 @@ export class CitizenEarlierRecords {
       });
     this.working.set(false);
     if (result.kind === 'done') {
-      this.toast.success(`Linked: ${result.value.permits} permit${result.value.permits === 1 ? '' : 's'}`
-        + `${result.value.businesses ? `, ${result.value.businesses} business${result.value.businesses === 1 ? '' : 'es'}` : ''}.`);
+      this.toast.success(`Linked: ${plural(result.value.permits, 'permit')}`
+        + `${result.value.businesses ? `, ${plural(result.value.businesses, 'business', 'businesses')}` : ''}.`);
       this.changed.emit();
     } else {
       this.toast.error(result.message);
@@ -209,7 +213,7 @@ export class CitizenEarlierRecords {
     this.working.set(false);
     if (result.kind === 'done') {
       const n = result.value.permits + result.value.businesses;
-      this.toast.success(`Unlinked ${n} record${n === 1 ? '' : 's'}. They are back with the register, linked to no account.`);
+      this.toast.success(`Unlinked ${plural(n, 'record')}. They are back with the register, linked to no account.`);
       this.changed.emit();
     } else {
       this.toast.error(result.message);
@@ -218,14 +222,17 @@ export class CitizenEarlierRecords {
 
   protected unlinkTitle(target: UnlinkTarget): string {
     const n = target.applicationIds.length + target.businessIds.length;
-    return n === 1 ? 'Unlink this record?' : `Unlink these ${n} records?`;
+    return n === 1 ? 'Unlink This Record?' : `Unlink These ${n} Records?`;
   }
 
   protected groupSize(group: LinkedGroup): number {
     return group.permits.length + group.businesses.length;
   }
 
-  protected claimStatus(status: string): string {
-    return status === 'pending' ? 'Waiting' : status === 'confirmed' ? 'Confirmed' : 'Declined';
-  }
+  // A claim's status chip reads from the one status map (recordClaim family),
+  // the same words and colour as the claims list and the citizen's side.
+  protected readonly statusLabel = statusLabel;
+  protected readonly statusTone = statusTone;
+  protected readonly barangayLabel = barangayLabel;
+  protected readonly formatMobile = formatMobile;
 }

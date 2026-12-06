@@ -22,7 +22,8 @@
   color: $color-ink-600;
   text-align: left;
 
-  input {
+  input,
+  select {
     width: 100%;
     box-sizing: border-box;
     font: inherit;

@@ -16,11 +16,11 @@
     } @else {
       <div class="tiles">
         <div class="tile">
-          <strong>{{ s.permits.total.toLocaleString() }}</strong>
+          <strong>{{ formatCount(s.permits.total) }}</strong>
           <span class="label">Permits imported</span>
         </div>
         <div class="tile">
-          <strong>{{ s.businesses.total.toLocaleString() }}</strong>
+          <strong>{{ formatCount(s.businesses.total) }}</strong>
           <span class="label">Businesses imported</span>
         </div>
         <div class="tile">
@@ -29,11 +29,11 @@
           <span class="meter" aria-hidden="true"><span [style.width.%]="linkedPct()"></span></span>
         </div>
         <div class="tile">
-          <strong>{{ s.holdersWaiting.toLocaleString() }}</strong>
+          <strong>{{ formatCount(s.holdersWaiting) }}</strong>
           <span class="label">People not yet matched</span>
         </div>
         <a class="tile tile-link" routerLink="/citizens" [queryParams]="{ view: 'claims' }" [class.waiting]="s.claimsPending > 0">
-          <strong>{{ s.claimsPending.toLocaleString() }}</strong>
+          <strong>{{ formatCount(s.claimsPending) }}</strong>
           <span class="label">Claims waiting <app-icon name="chevron-right" [size]="12" /></span>
         </a>
       </div>
@@ -45,7 +45,7 @@
             <li>
               <span>{{ y.year }}</span>
               <span class="bar"><span [style.width.%]="y.pct"></span></span>
-              <em>{{ y.count.toLocaleString() }}</em>
+              <em>{{ formatCount(y.count) }}</em>
             </li>
           }
         </ul>

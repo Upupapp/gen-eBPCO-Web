@@ -16,25 +16,25 @@
   </label>
   <label class="field">
     <span class="field-label"
-      >Mobile Number&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
+      >Mobile number&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
     >
     <input
       #mobileInput
       [id]="idPrefix() + '-mobile'"
-      type="text"
-      inputmode="numeric"
-      maxlength="11"
+      type="tel"
+      inputmode="tel"
+      maxlength="16"
       required
       aria-required="true"
       [ngModel]="a.recipientMobile"
       (ngModelChange)="onMobileInput($event, mobileInput)"
-      placeholder="09171234567"
+      [placeholder]="mobileExample"
     />
     <span class="field-hint">The courier calls this number.</span>
   </label>
   <label class="field span-2">
     <span class="field-label"
-      >House No. / Street / Purok&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
+      >House no., street or purok&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
     >
     <input
       [id]="idPrefix() + '-address-line'"
@@ -50,25 +50,40 @@
     <span class="field-label"
       >Barangay&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
     >
-    <input
-      [id]="idPrefix() + '-barangay'"
-      type="text"
-      required
-      aria-required="true"
-      maxlength="120"
-      [attr.list]="idPrefix() + '-barangays'"
-      [(ngModel)]="a.barangay"
-      placeholder="Barangay"
-    />
-    <datalist [id]="idPrefix() + '-barangays'">
-      @for (b of barangays(); track b) {
-        <option [value]="b"></option>
-      }
-    </datalist>
+    @if (inLgu()) {
+      <!-- Inside the LGU the server takes only one of its barangays (LGU settings), in the list's spelling (API change 12). -->
+      <select
+        [id]="idPrefix() + '-barangay'"
+        required
+        aria-required="true"
+        [(ngModel)]="a.barangay"
+      >
+        <option value="">Choose the barangay</option>
+        @for (b of barangays(); track b) {
+          <option [value]="b">{{ b }}</option>
+        }
+      </select>
+    } @else {
+      <input
+        [id]="idPrefix() + '-barangay'"
+        type="text"
+        required
+        aria-required="true"
+        maxlength="120"
+        [attr.list]="idPrefix() + '-barangays'"
+        [(ngModel)]="a.barangay"
+        placeholder="Barangay"
+      />
+      <datalist [id]="idPrefix() + '-barangays'">
+        @for (b of barangays(); track b) {
+          <option [value]="b"></option>
+        }
+      </datalist>
+    }
   </label>
   <label class="field">
     <span class="field-label"
-      >City / Municipality&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
+      >City or municipality&nbsp;<span class="field-label-required" aria-hidden="true">*</span></span
     >
     <input
       [id]="idPrefix() + '-city'"
@@ -76,7 +91,8 @@
       required
       aria-required="true"
       maxlength="120"
-      [(ngModel)]="a.city"
+      [ngModel]="a.city"
+      (ngModelChange)="onCityInput($event)"
       [placeholder]="cityPlaceholder()"
     />
   </label>
@@ -95,7 +111,7 @@
     />
   </label>
   <label class="field">
-    <span class="field-label">ZIP Code&nbsp;<span class="field-meta-inline">(optional)</span></span>
+    <span class="field-label">ZIP code&nbsp;<span class="field-meta-inline">(optional)</span></span>
     <input
       #postalInput
       [id]="idPrefix() + '-postal'"

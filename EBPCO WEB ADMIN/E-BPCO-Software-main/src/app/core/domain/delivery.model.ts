@@ -1,4 +1,8 @@
-import { manilaDay } from '../format/date';
+import { formatDate, manilaDay } from '../format/date';
+import { barangayLabel } from '../format/address';
+import { normalizeMobile } from '../format/phone';
+import { choiceLabel, statusLabel, statusTone } from '../status/status-map';
+import { lguBarangaysNow, lguName } from '../lgu/lgu-state';
 
 /**
  * Permit delivery (ebpco-api migration 070, owner request 2026-11-03).
@@ -94,46 +98,37 @@ export const DELIVERY_FEE_NOTE =
 export const STAFF_DELIVERY_FEE_NOTE =
   'The applicant pays the courier when the permit arrives. The Municipality collects nothing for it.';
 
-/** The Receive by column: "Pick up", or "Delivery · <city>". */
+/**
+ * The Receive by column: "Pick up at the office", or "Delivery by courier ·
+ * <city>". The words are the status map's receiveBy choice list (ED-17), so
+ * every screen and the citizen's side say the choice the same way.
+ */
 export function receiveByLabel(receiveBy: ReceiveBy | null | undefined, delivery: { readonly city?: string | null } | null | undefined): string {
-  if (receiveBy !== 'delivery') return 'Pick up';
+  if (receiveBy !== 'delivery') return choiceLabel('receiveBy', 'pickup');
   const city = delivery?.city?.trim();
-  return city ? `Delivery · ${city}` : 'Delivery';
+  const label = choiceLabel('receiveBy', 'delivery');
+  return city ? `${label} · ${city}` : label;
 }
 
-const STATUS_LABELS: Readonly<Record<DeliveryStatus, string>> = {
-  requested: 'Delivery requested',
-  'out-for-delivery': 'Out for delivery',
-  delivered: 'Delivered, awaiting confirmation',
-  received: 'Received by the applicant',
-  closed: 'Closed by the office',
-  returned: 'Returned by the courier',
-};
-
-/** Where a delivery stands, in words. An unknown status is shown as sent, never a crash. */
+/**
+ * Where a delivery stands, in the status map's words (delivery family). No
+ * delivery at all is a pick-up. An unknown status is shown as sent, never a crash.
+ */
 export function deliveryStatusLabel(status: string | null | undefined): string {
-  if (!status) return 'Pick up';
-  return (STATUS_LABELS as Readonly<Record<string, string>>)[status] ?? status;
+  if (!status) return choiceLabel('receiveBy', 'pickup');
+  return statusLabel('delivery', status);
 }
 
-/** The `.status-pill` tone for a delivery status. */
+/** The `.status-pill` tone class for a delivery status (`tone-blue`, …), from the status map. */
 export function deliveryStatusTone(status: string | null | undefined): string {
-  switch (status) {
-    // Violet, as the list's "Delivery · <city>" chip (house tone map, round 2).
-    case 'requested': return 'violet';
-    case 'out-for-delivery': return 'out-for-delivery';
-    case 'delivered': return 'pending';
-    case 'received':
-    case 'closed': return 'approved';
-    case 'returned': return 'rejected';
-    default: return 'neutral';
-  }
+  return statusTone('delivery', status);
 }
 
 /** The System Logs labels for the delivery audit actions. */
 export const DELIVERY_AUDIT_LABELS: Readonly<Record<string, string>> = {
   'delivery.requested': 'Delivery requested',
-  'delivery.pickup-chosen': 'Pick-up chosen',
+  // The choice in the receiveBy list's words ("Pick up at the office", ED-17).
+  'delivery.pickup-chosen': 'Chose pick up at the office',
   'delivery.dispatched': 'Sent by courier',
   'delivery.delivered': 'Delivered by courier',
   'delivery.received': 'Receipt confirmed by applicant',
@@ -141,22 +136,65 @@ export const DELIVERY_AUDIT_LABELS: Readonly<Record<string, string>> = {
   'delivery.returned': 'Returned by courier',
 };
 
-const MOBILE = /^(09\d{9}|\+639\d{9})$/;
+const fold = (value: string | null | undefined): string => (value ?? '')
+  .normalize('NFD').replace(/[\u0300-\u036f]/gu, '')
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/gu, ' ')
+  .trim();
+
+/** A city name without "Municipality of"/"City of", folded: "San Jose", "san jose ", "Municipality of San Jose" agree. */
+const cityKey = (value: string | null | undefined): string =>
+  fold(value).replace(/^(municipality|city) of /u, '').replace(/ /gu, '');
+
+/** A barangay name without "Brgy."/"Barangay" in front, folded. */
+const barangayKey = (value: string | null | undefined): string =>
+  fold(value).replace(/^(barangay|brgy|bgy|brg) /u, '');
+
+/**
+ * The delivery stays inside the LGU this portal serves (its settings): the
+ * city typed is the LGU's own, in any case, with or without "Municipality
+ * of"/"City of". False before an LGU is set up.
+ */
+export function isLguCity(city: string | null | undefined): boolean {
+  const own = cityKey(lguName());
+  return own !== '' && cityKey(city) === own;
+}
+
+/**
+ * The list's spelling of one of the LGU's barangays (LGU settings) typed in
+ * any case, with or without "Brgy."/"Barangay"; null when it is not one of
+ * them, or the list has not loaded (API change 12, per LGU).
+ */
+export function lguBarangay(value: string | null | undefined): string | null {
+  const wanted = barangayKey(value);
+  if (wanted === '') return null;
+  return lguBarangaysNow().find((name) => barangayKey(name) === wanted) ?? null;
+}
+
+/** Inside the LGU, with its barangay list at hand: the barangay must be one of them. */
+function checksLguBarangay(city: string | null | undefined): boolean {
+  return isLguCity(city) && lguBarangaysNow().length > 0;
+}
 
 /**
  * Why an address cannot be used, in the server's own words, or null — the
  * same checks `addressProblem` makes in `delivery.service.ts`, so the officer
- * hears it before saving instead of after.
+ * hears it before saving instead of after. Any way a PH mobile is written is
+ * taken (+63, 63, 0, spaces, dashes); the server keeps it as 09XXXXXXXXX.
  */
 export function addressProblem(address: DeliveryAddress): string | null {
   const blank = (value: string | null | undefined): boolean => (value ?? '').trim() === '';
   if ((address.recipientName ?? '').trim().length < 2) return 'Give the name of whoever will receive the permit.';
-  if (!MOBILE.test((address.recipientMobile ?? '').replace(/[\s-]/g, ''))) {
-    return 'Give a mobile number the courier can call (09XXXXXXXXX).';
+  if (normalizeMobile(address.recipientMobile) === null) {
+    return 'Give a mobile number the courier can call, like 0917 123 4567.';
   }
   if ((address.addressLine ?? '').trim().length < 3) return 'Give the house number and street, or the purok.';
   if (blank(address.barangay) || blank(address.city) || blank(address.province)) {
     return 'Give the barangay, city or municipality, and province.';
+  }
+  // Inside the LGU the barangay is one of its own, saved in the list's spelling (API change 12).
+  if (checksLguBarangay(address.city) && lguBarangay(address.barangay) === null) {
+    return `Choose the barangay from the list of ${lguName()}'s barangays.`;
   }
   if (!blank(address.postalCode) && !/^[0-9]{4}$/.test(address.postalCode!.trim())) {
     return 'A Philippine ZIP code is four digits.';
@@ -170,10 +208,7 @@ export function addressProblem(address: DeliveryAddress): string | null {
  * officer to correct.
  */
 export function localMobile(value: string | null | undefined): string {
-  const digits = (value ?? '').replace(/\D/g, '');
-  if (digits.length === 12 && digits.startsWith('639')) return `0${digits.slice(2)}`;
-  if (digits.length === 10 && digits.startsWith('9')) return `0${digits}`;
-  return digits;
+  return normalizeMobile(value) ?? (value ?? '').replace(/\D/g, '');
 }
 
 /** An address as the form holds it: every field a string, nothing missing. */
@@ -195,14 +230,19 @@ export function emptyAddressDraft(): DeliveryAddressDraft {
   };
 }
 
-/** A draft from an address on record (the delivery's own, or the applicant's). */
+/**
+ * A draft from an address on record (the delivery's own, or the applicant's).
+ * One of the LGU's barangays takes the list's spelling, so the form's barangay
+ * select shows it chosen ("brgy. poblacion" on an old profile reads "Poblacion").
+ */
 export function addressDraftFrom(address: Partial<Record<keyof DeliveryAddress, string | null | undefined>>): DeliveryAddressDraft {
   const text = (value: string | null | undefined): string => (value ?? '').trim();
+  const barangay = text(address.barangay);
   return {
     recipientName: text(address.recipientName),
-    recipientMobile: text(address.recipientMobile),
+    recipientMobile: localMobile(address.recipientMobile),
     addressLine: text(address.addressLine),
-    barangay: text(address.barangay),
+    barangay: isLguCity(address.city) ? lguBarangay(barangay) ?? barangay : barangay,
     city: text(address.city),
     province: text(address.province),
     postalCode: text(address.postalCode),
@@ -214,9 +254,11 @@ export function addressDraftFrom(address: Partial<Record<keyof DeliveryAddress, 
 export function addressFromDraft(draft: DeliveryAddressDraft): DeliveryAddress {
   return {
     recipientName: draft.recipientName.trim(),
-    recipientMobile: draft.recipientMobile.replace(/[\s-]/g, ''),
+    // 09XXXXXXXXX when it is a PH mobile (both the old and the new server take that shape).
+    recipientMobile: normalizeMobile(draft.recipientMobile) ?? draft.recipientMobile.replace(/[\s-]/g, ''),
     addressLine: draft.addressLine.trim(),
-    barangay: draft.barangay.trim(),
+    // One of the LGU's barangays in the list's spelling, as the server keeps it (API change 12).
+    barangay: (isLguCity(draft.city) ? lguBarangay(draft.barangay) : null) ?? draft.barangay.trim(),
     city: draft.city.trim(),
     province: draft.province.trim(),
     ...(draft.postalCode.trim() ? { postalCode: draft.postalCode.trim() } : {}),
@@ -224,10 +266,14 @@ export function addressFromDraft(draft: DeliveryAddressDraft): DeliveryAddress {
   };
 }
 
-/** One line: "Purok 2, Barangay Poblacion, <city>, <province> <ZIP>". */
+/**
+ * One line, as screens write an address (running text, "Brgy. X"):
+ * "Purok 2, Brgy. Poblacion, <city>, <province> <ZIP>". "" when there is
+ * nothing, so a caller can leave the line out.
+ */
 export function addressLine(address: DeliveryAddress): string {
-  const place = [address.addressLine, address.barangay ? `Barangay ${address.barangay}` : '', address.city, address.province]
-    .map((part) => (part ?? '').trim())
+  const place = [address.addressLine, barangayLabel(address.barangay, 'list'), address.city, address.province]
+    .map((part) => (part ?? '').replace(/\s+/gu, ' ').trim())
     .filter((part) => part !== '')
     .join(', ');
   return address.postalCode ? `${place} ${address.postalCode}` : place;
@@ -238,21 +284,14 @@ export function manilaToday(now: Date = new Date()): string {
   return manilaDay(now);
 }
 
-/** "Nov 10, 2026" for a YYYY-MM-DD, the portal's usual date; anything else as given. */
+/** "Nov 10, 2026" for a YYYY-MM-DD (the house formatter); "—" when there is none. */
 export function formatDay(ymd: string | null | undefined): string {
-  if (!ymd) return '';
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
-  if (!match) return ymd;
-  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  return date.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
+  return formatDate(ymd);
 }
 
-/** "Nov 3, 2026" for a timestamp, in the Philippine calendar. */
+/** "Nov 3, 2026" for a timestamp, in the Philippine calendar; "—" when there is none. */
 export function formatMoment(iso: string | null | undefined): string {
-  if (!iso) return '';
-  const at = new Date(iso);
-  if (Number.isNaN(at.getTime())) return iso;
-  return formatDay(manilaToday(at));
+  return formatDate(iso);
 }
 
 /**

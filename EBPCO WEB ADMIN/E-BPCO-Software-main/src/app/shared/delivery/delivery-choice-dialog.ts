@@ -6,6 +6,7 @@ import {
   emptyAddressDraft,
 } from '../../core/domain/delivery.model';
 import { DeliveryAddressForm } from './delivery-address-form';
+import { choiceLabel } from '../../core/status/status-map';
 
 /**
  * "Change how it is received" (migration 070): picked up at the office, or
@@ -36,6 +37,8 @@ export class DeliveryChoiceDialog implements OnInit {
   readonly cancelled = output<void>();
 
   protected readonly feeNote = STAFF_DELIVERY_FEE_NOTE;
+  // The two choices in the status map's receiveBy words (ED-17).
+  protected readonly choiceLabel = choiceLabel;
   protected readonly choice = signal<ReceiveBy>('pickup');
   protected readonly saving = signal(false);
   protected readonly error = signal('');

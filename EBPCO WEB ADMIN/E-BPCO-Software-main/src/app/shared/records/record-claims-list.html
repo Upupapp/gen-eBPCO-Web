@@ -10,9 +10,9 @@
     <div class="records-field status-pick">
       <label for="claims-status">Show</label>
       <select id="claims-status" [ngModel]="status()" (ngModelChange)="status.set($event)">
-        <option value="pending">Waiting</option>
-        <option value="confirmed">Confirmed</option>
-        <option value="rejected">Declined</option>
+        <option value="pending">{{ statusLabel('pending') }}</option>
+        <option value="confirmed">{{ statusLabel('confirmed') }}</option>
+        <option value="rejected">{{ statusLabel('rejected') }}</option>
         <option value="all">All</option>
       </select>
     </div>
@@ -38,7 +38,7 @@
             }
             <span class="claim-when">claimed {{ formatWhen(c.createdAt) }}</span>
           </div>
-          <span class="chip" [class.pending]="c.status === 'pending'" [class.linked]="c.status === 'confirmed'" [class.rejected]="c.status === 'rejected'">{{ statusLabel(c.status) }}</span>
+          <span class="status-pill" [class]="statusTone(c.status)">{{ statusLabel(c.status) }}</span>
         </div>
 
         <div class="claim-grid">
@@ -47,7 +47,7 @@
             <dl>
               <div><dt>Permit no.</dt><dd class="strong">{{ c.permitNumber }}</dd></div>
               <div><dt>Date issued</dt><dd>{{ formatYmd(c.dateIssued) }}</dd></div>
-              <div><dt>O.R. no.</dt><dd>{{ c.orNumber ?? '—' }}</dd></div>
+              <div><dt>OR no.</dt><dd>{{ c.orNumber || '—' }}</dd></div>
             </dl>
           </div>
 
@@ -56,7 +56,7 @@
             @if (c.record; as r) {
               <dl>
                 <div><dt>Permit</dt><dd class="strong">{{ r.permitType }} · {{ r.permitNumber }}</dd></div>
-                <div><dt>Issued to (as written)</dt><dd>{{ r.holder.name }}{{ r.holder.barangay ? ', ' + r.holder.barangay : '' }}</dd></div>
+                <div><dt>Issued to (as written)</dt><dd>{{ r.holder.name }}{{ r.holder.barangay ? ', ' + barangayLabel(r.holder.barangay) : '' }}</dd></div>
                 @if (r.holder.birthDate) {
                   <div><dt>Birth date</dt><dd>{{ formatYmd(r.holder.birthDate) }}</dd></div>
                 }
@@ -67,9 +67,9 @@
                   Date issued {{ r.agrees.dateIssued === true ? '✓' : r.agrees.dateIssued === false ? '✗' : '—' }}
                 </span>
                 <span class="chip" [class.yes]="r.agrees.orNumber === true" [class.no]="r.agrees.orNumber === false">
-                  O.R. No. {{ r.agrees.orNumber === true ? '✓' : r.agrees.orNumber === false ? '✗' : '—' }}
+                  OR no. {{ r.agrees.orNumber === true ? '✓' : r.agrees.orNumber === false ? '✗' : '—' }}
                 </span>
-                <span class="sr-only">Date issued {{ agreeLabel(r.agrees.dateIssued) }}; O.R. number {{ agreeLabel(r.agrees.orNumber) }}.</span>
+                <span class="sr-only">Date issued {{ agreeLabel(r.agrees.dateIssued) }}; OR number {{ agreeLabel(r.agrees.orNumber) }}.</span>
               </div>
               <p class="match">
                 <span class="chip" [class.strong]="r.match?.strength === 'strong'" [class.possible]="r.match?.strength === 'possible'" [class.no]="!r.match">{{ strengthLabel(r.match?.strength) }}</span>
@@ -129,7 +129,7 @@
     [message]="confirmMessage(c)"
     confirmLabel="Confirm"
     reasonLabel="Note (optional)"
-    reasonPlaceholder="e.g. Checked against the O.R. stub"
+    reasonPlaceholder="e.g. Checked against the OR stub"
     [reasonMinLength]="0"
     (confirmed)="confirm($event)"
     (cancelled)="confirmTarget.set(null)"

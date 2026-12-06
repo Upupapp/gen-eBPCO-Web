@@ -93,14 +93,14 @@ describe('HolderLinkPanel', () => {
       id: ACCOUNT, firstName: 'Maria', middleName: 'Cruz', lastName: 'Santos', barangay: 'Poblacion',
     });
     await settle(fixture);
-    expect(component.choiceLabel()).toBe('Maria Cruz Santos (Barangay Poblacion)');
-    expect(text()).toContain('To: Maria Cruz Santos (Barangay Poblacion)');
+    expect(component.choiceLabel()).toBe('Maria C. Santos (Brgy. Poblacion)');
+    expect(text()).toContain('To: Maria C. Santos (Brgy. Poblacion)');
 
     const linkButton = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.records-dialog-foot .btn-primary')][0]!;
     expect(linkButton.disabled).toBe(false);
     linkButton.click();
     fixture.detectChanges();
-    expect(text()).toContain('Link to Maria Cruz Santos (Barangay Poblacion)?');
+    expect(text()).toContain('Link to Maria C. Santos (Brgy. Poblacion)?');
 
     void component.link();
     const link = http.expectOne((r) => r.url === `/staff/records/holders/${HOLDER}/link`);
@@ -117,7 +117,7 @@ describe('HolderLinkPanel', () => {
       applicantId: 'a1111111-1111-4111-8111-111111111111', accountId: ACCOUNT, name: 'Maria Elena Dela Cruz',
       barangay: 'Poblacion', verification: 'verified', strength: 'strong', reasons: ['same name', 'same barangay'],
     }]);
-    expect(component.choiceLabel()).toBe('Maria Elena Dela Cruz (Barangay Poblacion)');
+    expect(component.choiceLabel()).toBe('Maria Elena Dela Cruz (Brgy. Poblacion)');
 
     component.toggle('permits', 'p1');
     expect(component.selectedCount()).toBe(0);

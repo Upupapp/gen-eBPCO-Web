@@ -80,7 +80,7 @@
                   </div>
                   <div>
                     <dt>Mobile</dt>
-                    <dd>{{ applicant()?.mobileNumber ?? '—' }}</dd>
+                    <dd>{{ formatMobile(applicant()?.mobileNumber) }}</dd>
                   </div>
                   <div>
                     <dt>Barangay</dt>
@@ -106,7 +106,7 @@
                 <dl class="doc-fields">
                   <div>
                     <dt>Application No.</dt>
-                    <dd>{{ row.id }}</dd>
+                    <dd>{{ row.referenceNumber || notAssigned }}</dd>
                   </div>
                   <div>
                     <dt>Permit Type</dt>
@@ -118,7 +118,7 @@
                   </div>
                   <div>
                     <dt>Date Submitted</dt>
-                    <dd>{{ row.dateSubmitted }}</dd>
+                    <dd>{{ formatPaperDate(row.dateSubmitted, 'Pending') }}</dd>
                   </div>
                   <div>
                     <dt>Required Form</dt>
@@ -138,7 +138,7 @@
                     </div>
                     <div>
                       <dt>Application No.</dt>
-                      <dd>{{ row.id }}</dd>
+                      <dd>{{ row.referenceNumber || notAssigned }}</dd>
                     </div>
                     <div>
                       <dt>Applicant</dt>
@@ -154,7 +154,7 @@
                     </div>
                     <div>
                       <dt>Due Date</dt>
-                      <dd>{{ asmt.dueDate ?? '—' }}</dd>
+                      <dd>{{ formatPaperDate(asmt.dueDate, '—') }}</dd>
                     </div>
                     <div>
                       <dt>Assessed By</dt>
@@ -204,7 +204,7 @@
                 <dl class="doc-fields">
                   <div>
                     <dt>Application No.</dt>
-                    <dd>{{ row.id }}</dd>
+                    <dd>{{ row.referenceNumber || notAssigned }}</dd>
                   </div>
                   <div>
                     <dt>Applicant</dt>
@@ -257,7 +257,7 @@
                   <div class="receipt-or-box">
                     <div>
                       <span class="receipt-or-label">{{
-                        hasOfficialReceipt() ? 'Official Receipt No.' : 'Internal Reference No.'
+                        hasOfficialReceipt() ? 'OR no.' : 'Internal reference no.'
                       }}</span>
                       <span class="receipt-or-number">{{
                         hasOfficialReceipt() ? txn.officialReceiptNumber : txn.id
@@ -265,7 +265,7 @@
                     </div>
                     <div>
                       <span class="receipt-or-label">Date</span>
-                      <span class="receipt-or-number">{{ formatDateTime(txn.verifiedAt ?? txn.submittedAt) }}</span>
+                      <span class="receipt-or-number">{{ formatPaperDate(txn.verifiedAt ?? txn.submittedAt, '—') }}</span>
                     </div>
                   </div>
 
@@ -280,7 +280,7 @@
                     </div>
                     <div>
                       <dt>Application No.</dt>
-                      <dd>{{ row.referenceNumber ?? row.id }}</dd>
+                      <dd>{{ row.referenceNumber || notAssigned }}</dd>
                     </div>
                     <div>
                       <dt>Payer Reference</dt>
@@ -331,7 +331,7 @@
 
                   <div class="receipt-amount-row">
                     <span>Amount Received (this payment)</span>
-                    <strong>₱{{ txn.amountCentavos / 100 | number: '1.2-2' }}</strong>
+                    <strong>{{ formatPHP(txn.amountCentavos) }}</strong>
                   </div>
                   <p class="receipt-in-words">
                     <span class="receipt-in-words-label">Amount in Words</span>
@@ -386,7 +386,7 @@
                     </div>
                     <div>
                       <dt>Date Issued</dt>
-                      <dd>{{ formatDocDate(permit.issuedDate) }}</dd>
+                      <dd>{{ formatPaperDate(permit.issuedDate) }}</dd>
                     </div>
                     <div>
                       <dt>Valid Until</dt>
@@ -425,7 +425,7 @@
                     </div>
                     <div>
                       <dt>Release Method</dt>
-                      <dd>{{ release.releaseMethod }}</dd>
+                      <dd>{{ choiceLabel('releaseMethod', release.releaseMethod) }}</dd>
                     </div>
                     <div>
                       <dt>Releasing Officer</dt>
@@ -433,7 +433,7 @@
                     </div>
                     <div>
                       <dt>Released On</dt>
-                      <dd>{{ release.releasedAt }}</dd>
+                      <dd>{{ formatPaperDate(release.releasedAtValue) }}</dd>
                     </div>
                   </dl>
                   <p class="doc-note">{{ requirements()?.releaseRequirements }}</p>
@@ -446,7 +446,7 @@
 
           <footer class="doc-footer">
             <p>This is a system-generated document issued by the Electronic Building Permit and Certificate of Occupancy (eBPCO).</p>
-            <p class="doc-footer-meta">Document Ref. {{ row.referenceNumber ?? row.id }} · Generated {{ generatedOn }}</p>
+            <p class="doc-footer-meta">Document Ref. {{ row.referenceNumber || notAssigned }} · Generated {{ generatedOn }}</p>
           </footer>
         </article>
       }

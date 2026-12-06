@@ -7,11 +7,13 @@ import { requirementsFor } from '../../core/domain/requirements-catalog';
 import { departmentName, issuingOffices } from '../../core/domain/department.model';
 import { LguSettings } from '../../core/lgu/lgu-settings';
 import { businessNameOf } from '../../core/domain/applicant-label';
-import { formatDateTime } from '../../core/format/date';
+import { formatTime, paperDate } from '../../core/format/date';
+import { addressLine } from '../../core/format/address';
+import { formatMobile } from '../../core/format/phone';
 import { occupancyLabelOf } from '../../core/domain/occupancy';
 import { propertyRows } from '../../core/domain/property-address';
 import { NOT_RECORDED, permitValidityText } from '../../core/domain/permit-validity';
-import { formatDocDate, formatPHP } from './doc-format';
+import { formatPaperDate, formatPHP } from './doc-format';
 import { NO_CONDITIONS_NOTE, PERMIT_LABELS } from './permit-fields';
 import { agencyHeaderFor, documentTitleFor } from './user-portal-document-helpers';
 import { ApplicationDetail, StaffApplicationsApi } from '../../core/api/staff-applications.api';
@@ -95,9 +97,9 @@ export class UserPortalPermitPreview {
   protected readonly L = PERMIT_LABELS;
   protected readonly noConditions = NO_CONDITIONS_NOTE;
 
-  /** "Valid until": the date; a Certificate of Occupancy's "No fixed expiry (…)"; otherwise "Not recorded". */
+  /** "Valid until": the paper's date ("December 6, 2026"); a Certificate of Occupancy's "No fixed expiry (…)"; otherwise "Not recorded". */
   protected validUntil(permitType: string | null | undefined, expiryDate: string | null | undefined): string {
-    return permitValidityText(permitType, expiryDate, (date) => formatDocDate(date));
+    return permitValidityText(permitType, expiryDate, (date) => formatPaperDate(date));
   }
 
   // ---- Real backend data --------------------------------------------------
@@ -125,7 +127,11 @@ export class UserPortalPermitPreview {
     this.detail.set(result.kind === 'ok' ? result.detail : null);
   }
 
-  protected readonly generatedOn = formatDateTime(new Date());
+  /** "December 6, 2026 at 4:00 PM": a paper's date, and the time this copy was drawn. */
+  protected readonly generatedOn = (() => {
+    const now = new Date();
+    return `${paperDate(now)} at ${formatTime(now)}`;
+  })();
 
   protected readonly row = computed(() => this.store.getById(this.applicationId()));
   /** The application's reference ("E-BPCO-2026-000018") on the number block and footer; never the internal UUID. */
@@ -175,26 +181,33 @@ export class UserPortalPermitPreview {
   protected readonly ownerAddress = computed<string | null>(() => {
     const address = this.detail()?.applicantAddress;
     if (address) {
-      const line = [address.street, address.barangay, address.city, address.province]
-        .filter((part): part is string => !!part && part.trim() !== '')
-        .join(', ');
+      // A paper writes "Barangay X" (EV-19), as the server's own owner snapshot does.
+      const line = addressLine(address, 'paper', '');
       return line === '' ? null : line;
     }
     return this.applicant()?.addressLine ?? null;
   });
   /**
    * The Owner / Applicant block. The permit's own copy, kept when it was
-   * generated (server migration 073): an issued permit is a legal record, and a
-   * citizen's later profile edit must not rewrite it. A null there was not on
-   * file at issue. From an older server, or for a demo record, the profile as
-   * before.
+   * generated (server migration 073), printed exactly as stored: an issued
+   * permit is a legal record, and a citizen's later profile edit must not
+   * rewrite it. A permit generated since the owner decision of 6 Dec 2026
+   * stores the official name ("JUAN SANTOS DELA CRUZ JR."), "Barangay X" and
+   * "0917 123 4567" itself (EV-11/ED-05); one issued before keeps its own words.
+   * A null there was not on file at issue. From an older server, or for a demo
+   * record, the profile as before, the mobile as "0917 123 4567".
    */
   protected readonly owner = computed<{ name: string | null; contact: string | null; address: string | null }>(() => {
     const kept = this.detail()?.permit;
     if (kept && kept.ownerName !== undefined) {
       return { name: kept.ownerName || null, contact: kept.ownerContact || null, address: kept.ownerAddress || null };
     }
-    return { name: this.row()?.applicant || null, contact: this.contactMobile(), address: this.ownerAddress() };
+    const mobile = this.contactMobile();
+    return {
+      name: this.row()?.applicant || null,
+      contact: mobile ? formatMobile(mobile, '') || null : null,
+      address: this.ownerAddress(),
+    };
   });
 
   protected readonly permit = computed(() => {
@@ -213,13 +226,28 @@ export class UserPortalPermitPreview {
     // from `detail().permit` above once `POST .../permit` has run.
     return this.store.getPermit(this.applicationId());
   });
+  /**
+   * The paper's "Date issued": the server's own `issuedOnText` ("December 6,
+   * 2026") when it sends one, else the Manila day (`issuedOn`, else the
+   * stored date) in the paper's shape (owner decision EV-21); "Not yet
+   * assigned" before a permit exists.
+   */
+  protected readonly issuedOnText = computed(() => {
+    const real = this.detail()?.permit as
+      | { readonly issuedDate: string; readonly issuedOn?: string | null; readonly issuedOnText?: string | null }
+      | null
+      | undefined;
+    if (real) return real.issuedOnText || formatPaperDate(real.issuedOn ?? real.issuedDate);
+    return formatPaperDate(this.permit()?.issuedDate);
+  });
+
   /** Whatever the approving officer typed into "Conditions" when generating this permit — real, per-permit text, never invented. `null`/empty falls back to the permit type's generic validity boilerplate in the template. */
   protected readonly permitConditions = computed(() => this.detail()?.permit?.conditions ?? null);
   /** What the Building Official wrote the permit covers — it was collected and never printed. */
   protected readonly permitScope = computed(() => this.detail()?.permit?.scope || null);
   /** Migration 071: "Group A — Residential, Dwellings" from the filed form; null (no line printed) when none was given. */
   protected readonly occupancy = computed(() => occupancyLabelOf(this.detail()?.form));
-  protected readonly formatDocDate = formatDocDate;
+  protected readonly formatPaperDate = formatPaperDate;
 
   protected readonly assessment = computed<PermitAssessmentView | null>(() => {
     const order = this.detail()?.orderOfPayment;
@@ -336,7 +364,7 @@ export class UserPortalPermitPreview {
     if (!p || !this.gate().cleared) {
       return 'QR verification not yet available — this permit has not been issued.';
     }
-    return 'QR verification unavailable — this portal has not been told the User Portal address.';
+    return 'QR verification unavailable — this portal has not been told the Citizen Portal address.';
   });
 
   protected readonly qr = computed<{ count: number; cells: QrCell[] } | null>(() => {

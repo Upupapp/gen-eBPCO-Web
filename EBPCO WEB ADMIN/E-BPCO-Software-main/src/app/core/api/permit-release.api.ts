@@ -39,11 +39,26 @@ export interface GeneratePermitInput {
  * Completed; 2026-09-20). Absent from an older server, `null` if the move was
  * refused — the caller falls back to making the hop then, and only then.
  */
+/**
+ * What `POST /staff/applications/:id/permit` answers. `issuedOn` (the Manila
+ * day, YYYY-MM-DD) and `issuedOnText` ("December 6, 2026", as the paper
+ * prints it) and the owner block the permit was issued with (owner decision
+ * EV-11/EV-21: "JUAN SANTOS DELA CRUZ JR.", "Barangay X", "0917 123 4567")
+ * come from a newer server only; read them with a fallback.
+ */
+export interface GeneratedPermitAnswer {
+  readonly permitNumber: string;
+  readonly issuedDate: string;
+  readonly issuedOn?: string;
+  readonly issuedOnText?: string;
+  readonly ownerName?: string | null;
+  readonly ownerAddress?: string | null;
+  readonly ownerContact?: string | null;
+  readonly lifecycleStatus?: string | null;
+}
+
 export type GeneratePermitResult =
-  | {
-      readonly kind: 'done'; readonly permitNumber: string; readonly issuedDate: string;
-      readonly lifecycleStatus?: string | null;
-    }
+  | ({ readonly kind: 'done' } & GeneratedPermitAnswer)
   | { readonly kind: 'refused'; readonly message: string }
   | { readonly kind: 'unavailable' }
   | { readonly kind: 'failed'; readonly message: string };
@@ -84,7 +99,7 @@ export class PermitReleaseApi {
     input: GeneratePermitInput,
   ): Promise<GeneratePermitResult> {
     try {
-      const result = await this.api.post<{ permitNumber: string; issuedDate: string; lifecycleStatus?: string | null }>(
+      const result = await this.api.post<GeneratedPermitAnswer>(
         `/staff/applications/${encodeURIComponent(applicationId)}/permit`,
         input,
       );

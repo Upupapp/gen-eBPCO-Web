@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { DilgSeal } from '../../shared/dilg-seal/dilg-seal';
 import { Icon } from '../../shared/icon/icon';
 import { LguSettings } from '../../core/lgu/lgu-settings';
+import { manilaYear } from '../../core/format/date';
 
 // An informational page about E-BPCO Administration, reachable at /welcome;
 // the sign-in link itself opens on /login and its welcome intro. Tells an
@@ -17,7 +18,8 @@ import { LguSettings } from '../../core/lgu/lgu-settings';
 export class Welcome {
   private readonly lgu = inject(LguSettings);
 
-  protected readonly currentYear = new Date().getFullYear();
+  // The year in Manila (the footer's copyright), not the browser's zone.
+  protected readonly currentYear = manilaYear();
   protected readonly systemName = this.lgu.systemName;
   protected readonly officialName = this.lgu.officialName;
   protected readonly tagline = this.lgu.tagline;

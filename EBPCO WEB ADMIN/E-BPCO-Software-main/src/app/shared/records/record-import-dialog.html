@@ -157,8 +157,8 @@
                   <strong class="file-name">{{ name }}</strong>
                   @if (sheet(); as data) {
                     <span>
-                      {{ data.rows.length.toLocaleString() }} row{{ data.rows.length === 1 ? '' : 's' }} ·
-                      {{ data.headers.length }} column{{ data.headers.length === 1 ? '' : 's' }}
+                      {{ plural(data.rows.length, 'row') }} ·
+                      {{ plural(data.headers.length, 'column') }}
                     </span>
                   }
                 </div>
@@ -185,8 +185,8 @@
                 <div class="records-notice error" role="alert">
                   <app-icon name="alert-triangle" [size]="16" />
                   <span>
-                    This sheet has {{ data.rows.length.toLocaleString() }} rows. Import at most
-                    {{ maxRows.toLocaleString() }} rows at a time: split the file and import each part.
+                    This sheet has {{ formatCount(data.rows.length) }} rows. Import at most
+                    {{ formatCount(maxRows) }} rows at a time: split the file and import each part.
                   </span>
                 </div>
               } @else {
@@ -281,7 +281,7 @@
               @if (typesUnchosen() > 0) {
                 <div class="records-notice warning" role="alert">
                   <app-icon name="alert-triangle" [size]="16" />
-                  <span>Choose a permit type (or Leave out) for {{ typesUnchosen() }} value{{ typesUnchosen() === 1 ? '' : 's' }}.</span>
+                  <span>Choose a permit type (or Leave out) for {{ plural(typesUnchosen(), 'value') }}.</span>
                 </div>
               }
               <div class="table-card">
@@ -293,7 +293,7 @@
                     @for (t of types(); track t.key) {
                       <tr>
                         <td><label [attr.for]="'type-' + $index"><code>{{ t.value || '(blank)' }}</code></label></td>
-                        <td class="num">{{ t.count.toLocaleString() }}</td>
+                        <td class="num">{{ formatCount(t.count) }}</td>
                         <td>
                           <select
                             [id]="'type-' + $index"
@@ -357,7 +357,7 @@
             @if (checking()) {
               <div class="progress-card" role="status">
                 <div class="progress-top">
-                  <span>Checking {{ checkProgress().done.toLocaleString() }} of {{ checkProgress().total.toLocaleString() }} rows…</span>
+                  <span>Checking {{ formatCount(checkProgress().done) }} of {{ formatCount(checkProgress().total) }} rows…</span>
                   <strong>{{ percent(checkProgress()) | number: '1.0-0' }}%</strong>
                 </div>
                 <div class="records-progress" aria-hidden="true"><span [style.width.%]="percent(checkProgress())"></span></div>
@@ -373,20 +373,20 @@
               <div class="stat-row">
                 <div class="stat-tile ok" [class.zero]="counts().ready === 0">
                   <span class="stat-icon"><app-icon name="check-circle" [size]="18" /></span>
-                  <div><strong>{{ counts().ready.toLocaleString() }}</strong><span>Ready</span></div>
+                  <div><strong>{{ formatCount(counts().ready) }}</strong><span>Ready</span></div>
                 </div>
                 <div class="stat-tile warn" [class.zero]="counts().skipped === 0">
                   <span class="stat-icon"><app-icon name="copy" [size]="18" /></span>
-                  <div><strong>{{ counts().skipped.toLocaleString() }}</strong><span>Already on file</span></div>
+                  <div><strong>{{ formatCount(counts().skipped) }}</strong><span>Already on file</span></div>
                 </div>
                 <div class="stat-tile bad" [class.zero]="counts().error === 0">
                   <span class="stat-icon"><app-icon name="alert-triangle" [size]="18" /></span>
-                  <div><strong>{{ counts().error.toLocaleString() }}</strong><span>Problems</span></div>
+                  <div><strong>{{ formatCount(counts().error) }}</strong><span>Problems</span></div>
                 </div>
                 @if (counts().leftOut > 0) {
                   <div class="stat-tile neutral">
                     <span class="stat-icon"><app-icon name="slash" [size]="18" /></span>
-                    <div><strong>{{ counts().leftOut.toLocaleString() }}</strong><span>Left out (type)</span></div>
+                    <div><strong>{{ formatCount(counts().leftOut) }}</strong><span>Left out (type)</span></div>
                   </div>
                 }
               </div>
@@ -394,7 +394,7 @@
                 <div class="records-notice warning" role="note">
                   <app-icon name="info" [size]="16" />
                   <span>
-                    {{ noCommaCount().toLocaleString() }} name{{ noCommaCount() === 1 ? ' has' : 's have' }} no comma, so the
+                    {{ plural(noCommaCount(), 'name has', 'names have') }} no comma, so the
                     surname could not be told apart. Full names must be written “SURNAME, Given names” (e.g. “DELA CRUZ, MARIA S.”).
                   </span>
                 </div>
@@ -440,7 +440,7 @@
                   </div>
                 </div>
                 @if (problemRows().length > shownProblems().length) {
-                  <p class="records-muted">Showing the first {{ shownProblems().length }} of {{ problemRows().length.toLocaleString() }}. Narrow with Find, or fix the file and check again.</p>
+                  <p class="records-muted">Showing the first {{ shownProblems().length }} of {{ formatCount(problemRows().length) }}. Narrow with Find, or fix the file and check again.</p>
                 }
               } @else if (counts().ready > 0) {
                 <div class="records-notice success" role="status">
@@ -461,7 +461,7 @@
                 </div>
                 <div class="records-progress" aria-hidden="true"><span [style.width.%]="percent(importProgress())"></span></div>
                 <p class="records-muted">
-                  {{ importProgress().done.toLocaleString() }} of {{ importProgress().total.toLocaleString() }} rows sent.
+                  {{ formatCount(importProgress().done) }} of {{ formatCount(importProgress().total) }} rows sent.
                   @if (importing()) { Keep this window open until it finishes. }
                 </p>
               </div>
@@ -486,15 +486,15 @@
               <div class="stat-row">
                 <div class="stat-tile ok" [class.zero]="s.counts.imported === 0">
                   <span class="stat-icon"><app-icon name="check-circle" [size]="18" /></span>
-                  <div><strong>{{ s.counts.imported.toLocaleString() }}</strong><span>Imported</span></div>
+                  <div><strong>{{ formatCount(s.counts.imported) }}</strong><span>Imported</span></div>
                 </div>
                 <div class="stat-tile warn" [class.zero]="s.counts.skipped === 0">
                   <span class="stat-icon"><app-icon name="copy" [size]="18" /></span>
-                  <div><strong>{{ s.counts.skipped.toLocaleString() }}</strong><span>Skipped (already on file)</span></div>
+                  <div><strong>{{ formatCount(s.counts.skipped) }}</strong><span>Skipped (already on file)</span></div>
                 </div>
                 <div class="stat-tile bad" [class.zero]="s.counts.error + counts().leftOut === 0">
                   <span class="stat-icon"><app-icon name="alert-triangle" [size]="18" /></span>
-                  <div><strong>{{ (s.counts.error + counts().leftOut).toLocaleString() }}</strong><span>Held back</span></div>
+                  <div><strong>{{ formatCount(s.counts.error + counts().leftOut) }}</strong><span>Held back</span></div>
                 </div>
               </div>
               <div class="summary-grid">
@@ -504,7 +504,7 @@
                     <table class="records-table">
                       <tbody>
                         @for (t of summaryTypes(); track t[0]) {
-                          <tr><td>{{ t[0] }}</td><td class="num">{{ t[1].toLocaleString() }}</td></tr>
+                          <tr><td>{{ t[0] }}</td><td class="num">{{ formatCount(t[1]) }}</td></tr>
                         }
                       </tbody>
                     </table>
@@ -518,7 +518,7 @@
                         <li>
                           <span>{{ y.year }}</span>
                           <span class="bar"><span [style.width.%]="y.pct"></span></span>
-                          <em>{{ y.count.toLocaleString() }}</em>
+                          <em>{{ formatCount(y.count) }}</em>
                         </li>
                       }
                     </ul>
@@ -535,7 +535,7 @@
           @if (step() === 'summary' && heldBackCount() > 0) {
             <button type="button" class="btn-outline" (click)="downloadHeldBack()">
               <app-icon name="download" [size]="14" />
-              Download rows held back (CSV)
+              Download Rows Held Back (CSV)
             </button>
           }
         </div>
@@ -543,7 +543,7 @@
           @switch (step()) {
             @case ('intro') {
               <button type="button" class="btn-outline" (click)="close()">Cancel</button>
-              <button type="button" class="btn-primary" (click)="goTo('upload')">Next: choose the file</button>
+              <button type="button" class="btn-primary" (click)="goTo('upload')">Next: Choose the File</button>
             }
             @case ('upload') {
               <button type="button" class="btn-outline" [disabled]="busy()" (click)="goTo('intro')">Back</button>
@@ -553,17 +553,17 @@
                 [disabled]="busy() || !readyToMap()"
                 (click)="goTo('map')"
               >
-                Next: the columns
+                Next: The Columns
               </button>
             }
             @case ('map') {
               <button type="button" class="btn-outline" (click)="goTo('upload')">Back</button>
-              <button type="button" class="btn-primary" [disabled]="!canCheck()" (click)="runCheck()">Check the rows</button>
+              <button type="button" class="btn-primary" [disabled]="!canCheck()" (click)="runCheck()">Check the Rows</button>
             }
             @case ('check') {
-              <button type="button" class="btn-outline" [disabled]="busy()" (click)="goTo('map')">Back to the columns</button>
+              <button type="button" class="btn-outline" [disabled]="busy()" (click)="goTo('map')">Back to the Columns</button>
               @if (checkError()) {
-                <button type="button" class="btn-outline" [disabled]="busy()" (click)="runCheck()">Check again</button>
+                <button type="button" class="btn-outline" [disabled]="busy()" (click)="runCheck()">Check Again</button>
               }
               <button
                 type="button"
@@ -571,17 +571,17 @@
                 [disabled]="busy() || !checked() || counts().ready === 0"
                 (click)="confirming.set(true)"
               >
-                Import {{ counts().ready.toLocaleString() }} record{{ counts().ready === 1 ? '' : 's' }}
+                Import {{ plural(counts().ready, 'Record') }}
               </button>
             }
             @case ('import') {
               @if (importError() && !importing()) {
-                <button type="button" class="btn-outline" (click)="close()">Close (finish later)</button>
-                <button type="button" class="btn-primary" (click)="startImport()">Try again</button>
+                <button type="button" class="btn-outline" (click)="close()">Close (Finish Later)</button>
+                <button type="button" class="btn-primary" (click)="startImport()">Try Again</button>
               }
             }
             @case ('summary') {
-              <button type="button" class="btn-outline" (click)="newImport()">Import another file</button>
+              <button type="button" class="btn-outline" (click)="newImport()">Import Another File</button>
               <button type="button" class="btn-primary" (click)="close()">Close</button>
             }
           }
@@ -600,7 +600,7 @@
           <div class="table-card">
             <table class="records-table past-table">
               <thead>
-                <tr><th>Ref</th><th>File</th><th>By</th><th>When</th><th>Rows</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr>
+                <tr><th>Import no.</th><th>File</th><th>By</th><th>When</th><th>Rows</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr>
               </thead>
               <tbody>
                 @for (i of past(); track i.id) {
@@ -610,11 +610,11 @@
                     <td>{{ i.createdBy }}</td>
                     <td class="date">{{ i.createdAt | listDate }}</td>
                     <td class="counts">
-                      <span><b>{{ i.counts.imported.toLocaleString() }}</b> imported</span>
-                      <span><b>{{ i.counts.skipped.toLocaleString() }}</b> skipped</span>
-                      <span><b>{{ i.counts.error.toLocaleString() }}</b> problems</span>
+                      <span><b>{{ formatCount(i.counts.imported) }}</b> imported</span>
+                      <span><b>{{ formatCount(i.counts.skipped) }}</b> skipped</span>
+                      <span><b>{{ formatCount(i.counts.error) }}</b> problems</span>
                       @if (i.linkedRecords > 0) {
-                        <span><b>{{ i.linkedRecords.toLocaleString() }}</b> linked</span>
+                        <span><b>{{ formatCount(i.linkedRecords) }}</b> linked</span>
                       }
                     </td>
                     <td>
@@ -628,7 +628,7 @@
                       @if (i.counts.error + i.counts.skipped > 0) {
                         <button type="button" class="btn-outline small" [disabled]="pastWorking() === i.id" (click)="downloadPastHeldBack(i)">
                           <app-icon name="download" [size]="13" />
-                          Held back (CSV)
+                          Held Back (CSV)
                         </button>
                       }
                       @if (canKeep() && !i.undoneAt) {
@@ -683,7 +683,7 @@
 
 @if (confirming()) {
   <app-confirm-dialog
-    [title]="'Import ' + counts().ready.toLocaleString() + ' records?'"
+    [title]="'Import ' + plural(counts().ready, 'Record') + '?'"
     [message]="confirmMessage()"
     confirmLabel="Import"
     iconName="imports"
@@ -695,8 +695,8 @@
 @if (undoTarget(); as target) {
   <app-confirm-dialog
     [title]="'Undo ' + target.ref + '?'"
-    [message]="'Every record this import added (' + target.counts.imported.toLocaleString() + ') is archived, not deleted: it leaves the records lists, the counts and the QR check, and waits in the Archive. A corrected file can then bring the same numbers in again. The import stays listed as undone.'"
-    confirmLabel="Undo import"
+    [message]="'Every record this import added (' + formatCount(target.counts.imported) + ') is archived, not deleted: it leaves the records lists, the counts and the QR check, and waits in the Archive. A corrected file can then bring the same numbers in again. The import stays listed as undone.'"
+    confirmLabel="Undo Import"
     tone="danger"
     reasonLabel="Why (kept in the System Logs)"
     reasonPlaceholder="e.g. Wrong file — the 2018 register was chosen"

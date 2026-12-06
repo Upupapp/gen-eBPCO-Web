@@ -5,7 +5,7 @@
     </span>
     <div class="delivery-card-heading">
       <span class="delivery-card-caption">Receive by</span>
-      <h3 id="delivery-card-title">{{ isDelivery() ? 'Delivery by courier' : 'Pick up at the office' }}</h3>
+      <h3 id="delivery-card-title">{{ choiceLabel('receiveBy', isDelivery() ? 'delivery' : 'pickup') }}</h3>
     </div>
     @if (delivery(); as d) {
       <span class="status-pill" [class]="tone(d.status)" id="delivery-status">{{ label(d.status) }}</span>
@@ -22,7 +22,7 @@
       </div>
       <div>
         <dt>Mobile</dt>
-        <dd id="delivery-mobile">{{ d.recipientMobile }}</dd>
+        <dd id="delivery-mobile">{{ formatMobile(d.recipientMobile) }}</dd>
       </div>
       <div class="wide">
         <dt>Address</dt>
@@ -41,7 +41,7 @@
         </div>
         <div>
           <dt>Tracking no.</dt>
-          <dd id="delivery-tracking">{{ d.trackingNumber }}</dd>
+          <dd id="delivery-tracking">{{ d.trackingNumber || '—' }}</dd>
         </div>
       }
     </dl>

@@ -20,7 +20,7 @@
       @if (canImport()) {
         <button type="button" class="btn-primary" (click)="importClicked.emit()">
           <app-icon name="imports" [size]="15" />
-          Import records
+          Import Records
         </button>
       }
     </div>
@@ -42,12 +42,12 @@
     <table>
       <thead>
         <tr>
-          <th>RECORD</th>
-          <th>PERMIT TYPE</th>
-          <th>PERMIT NO. (REGISTER)</th>
-          <th>DATE ISSUED</th>
-          <th>HOLDER (AS WRITTEN)</th>
-          <th>ACCOUNT</th>
+          <th>Record</th>
+          <th>Permit type</th>
+          <th>Permit no. (register)</th>
+          <th>Date issued</th>
+          <th>Holder (as written)</th>
+          <th>Account</th>
         </tr>
       </thead>
       <tbody>
@@ -88,7 +88,7 @@
               } @else if (search()) {
                 No record before eBPCO matches “{{ search() }}”.
               } @else {
-                No records before eBPCO yet.{{ canImport() ? ' Use “Import records” to bring in the permit register.' : '' }}
+                No records before eBPCO yet.{{ canImport() ? ' Use “Import Records” to bring in the permit register.' : '' }}
               }
             </td>
           </tr>
@@ -98,10 +98,10 @@
   </div>
 
   <div class="list-foot">
-    <span class="records-muted">{{ shown().length.toLocaleString() }} shown{{ nextCursor() ? ' · more on file' : '' }}</span>
+    <span class="records-muted">{{ formatCount(shown().length) }} shown{{ nextCursor() ? ' · more on file' : '' }}</span>
     @if (nextCursor()) {
       <button type="button" class="btn-outline" [disabled]="loading()" (click)="loadMore()">
-        {{ loading() ? 'Loading…' : 'Load more' }}
+        {{ loading() ? 'Loading…' : 'Load More' }}
       </button>
     }
   </div>

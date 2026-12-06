@@ -2,7 +2,7 @@
   <div class="records-dialog narrow" role="dialog" aria-modal="true" aria-labelledby="holder-link-title">
     <div class="records-dialog-head">
       <div>
-        <h2 id="holder-link-title">Link to an account</h2>
+        <h2 id="holder-link-title">Link to an Account</h2>
         <p>The person the register names has no account. Choose the citizen they are, and the records to move.</p>
       </div>
       <button type="button" class="records-close" aria-label="Close" [disabled]="working()" (click)="close()">&#10005;</button>
@@ -24,7 +24,7 @@
             <div><dt>Barangay</dt><dd>{{ d.holder.barangay ?? '—' }}</dd></div>
             <div><dt>Birth date</dt><dd>{{ formatYmd(d.holder.birthDate) }}</dd></div>
             @if (d.holder.mobile) {
-              <div><dt>Mobile</dt><dd>{{ d.holder.mobile }}</dd></div>
+              <div><dt>Mobile</dt><dd>{{ formatMobile(d.holder.mobile) }}</dd></div>
             }
             @if (d.holder.email) {
               <div><dt>Email</dt><dd>{{ d.holder.email }}</dd></div>
@@ -46,7 +46,7 @@
           @if (canKeep()) {
             <button type="button" class="btn-outline danger" [disabled]="working()" (click)="confirmingUnlink.set(true)">
               <app-icon name="slash" [size]="14" />
-              Unlink from {{ owner.name }}
+              Unlink From {{ owner.name }}
             </button>
           }
         }
@@ -71,7 +71,7 @@
                   <input type="checkbox" [checked]="businessIds().has(b.id)" [disabled]="!canKeep()" (change)="toggle('businesses', b.id)" />
                   <span>
                     <strong>{{ b.name }}</strong> · {{ b.registrationNumber }}
-                    <small>Registered {{ formatYmd(b.dateRegistered) }} · {{ b.barangay }} · {{ b.status }}</small>
+                    <small>Registered {{ formatYmd(b.dateRegistered) }}{{ b.barangay ? ' · ' + barangayLabel(b.barangay) : '' }} · {{ statusLabel('business', b.status) }}</small>
                   </span>
                 </label>
               </li>
@@ -105,7 +105,7 @@
                           <span class="chip" [class.linked]="c.verification === 'verified'">{{ v }}</span>
                         }
                       </span>
-                      <small>{{ c.barangay ?? 'No barangay on the account' }} · {{ reasonsLine(c.reasons) }}</small>
+                      <small>{{ c.barangay ? barangayLabel(c.barangay) : 'No barangay on the account' }} · {{ reasonsLine(c.reasons) }}</small>
                     </span>
                   </label>
                 </li>
@@ -148,7 +148,7 @@
                       <div class="found-row">
                         <span class="candidate-body">
                           <span class="candidate-line">
-                            <strong>{{ r.firstName }} {{ r.lastName }}</strong>
+                            <strong>{{ personName(r) }}</strong>
                             @if (verificationLabel(r.accountVerification); as v) {
                               <span class="chip" [class.linked]="r.accountVerification === 'verified'">{{ v }}</span>
                             }
@@ -165,7 +165,7 @@
                             type="button"
                             class="btn-outline small"
                             [disabled]="resolving() !== null"
-                            [attr.aria-label]="'Choose ' + r.firstName + ' ' + r.lastName"
+                            [attr.aria-label]="'Choose ' + personName(r)"
                             (click)="pickFound(r)"
                           >
                             {{ resolving() === r.id ? 'Reading…' : 'Choose' }}
@@ -200,7 +200,7 @@
           (click)="confirmingLink.set(true)"
         >
           <app-icon name="user-check" [size]="14" />
-          Link {{ selectedCount() }} record{{ selectedCount() === 1 ? '' : 's' }}
+          Link {{ plural(selectedCount(), 'Record') }}
         </button>
       }
     </div>
@@ -219,7 +219,7 @@
 
 @if (confirmingUnlink()) {
   <app-confirm-dialog
-    title="Unlink these records?"
+    title="Unlink These Records?"
     message="They go back to the person the register names, linked to no account, and the citizen no longer sees them. Refused while an application filed in eBPCO rests on one of them."
     confirmLabel="Unlink"
     tone="danger"

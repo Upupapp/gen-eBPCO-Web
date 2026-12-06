@@ -8,6 +8,11 @@ import { HolderCandidate, HolderDetail, LinkTarget, StaffRecordsApi } from '../.
 import { CitizenRow, StaffCitizensApi } from '../../core/api/staff-citizens.api';
 import { visibleEmail } from '../../core/domain/record-import';
 import { formatYmd, reasonsLine, strengthLabel, verificationLabel } from './records-format';
+import { barangayLabel } from '../../core/format/address';
+import { personName } from '../../core/format/person-name';
+import { formatMobile } from '../../core/format/phone';
+import { plural } from '../../core/format/plural';
+import { statusLabel } from '../../core/status/status-map';
 
 /** The citizen the records are to go to: a suggested match, or one the officer found in the Citizens list. */
 export type LinkChoice =
@@ -47,6 +52,11 @@ export class HolderLinkPanel {
   protected readonly reasonsLine = reasonsLine;
   protected readonly verificationLabel = verificationLabel;
   protected readonly visibleEmail = visibleEmail;
+  protected readonly barangayLabel = barangayLabel;
+  protected readonly personName = personName;
+  protected readonly formatMobile = formatMobile;
+  protected readonly plural = plural;
+  protected readonly statusLabel = statusLabel;
 
   protected readonly detail = signal<HolderDetail | null>(null);
   protected readonly loading = signal(true);
@@ -129,15 +139,15 @@ export class HolderLinkPanel {
     return d === null ? 0 : d.records.permits.length + d.records.businesses.length;
   });
 
-  /** "Maria Santos (Poblacion)" -- who the confirm names. */
+  /** "Maria Santos (Brgy. Poblacion)" -- who the confirm names (running text: "Brgy."). */
   protected readonly choiceLabel = computed(() => {
     const c = this.choice();
-    return c === null ? '' : `${c.name} (${c.barangay ? `Barangay ${c.barangay}` : 'no barangay on the account'})`;
+    return c === null ? '' : `${c.name} (${c.barangay ? barangayLabel(c.barangay) : 'no barangay on the account'})`;
   });
 
   protected readonly linkMessage = computed(() => {
     const n = this.selectedCount();
-    return this.choice() === null ? '' : `${n} record${n === 1 ? '' : 's'} will move to the account of ${this.choiceLabel()}. `
+    return this.choice() === null ? '' : `${plural(n, 'record')} will move to the account of ${this.choiceLabel()}. `
       + 'They will see them under "Issued before eBPCO" and are told by a notification.';
   });
 
@@ -175,7 +185,8 @@ export class HolderLinkPanel {
     const d = result.detail;
     this.choice.set({
       kind: 'found', accountId: d.id,
-      name: [d.firstName, d.middleName, d.lastName].filter((p) => !!p).join(' '),
+      // The display name ("Juan S. Dela Cruz Jr."): the server's `name`, else built from the parts.
+      name: personName(d),
       barangay: d.barangay,
     });
   }
@@ -195,8 +206,8 @@ export class HolderLinkPanel {
       : { ...who, applicationIds: [...this.permitIds()], businessIds: [...this.businessIds()] });
     this.working.set(false);
     if (result.kind === 'done') {
-      this.toast.success(`Linked to ${choice.name}: ${result.value.permits} permit${result.value.permits === 1 ? '' : 's'}`
-        + `${result.value.businesses ? `, ${result.value.businesses} business${result.value.businesses === 1 ? '' : 'es'}` : ''}.`);
+      this.toast.success(`Linked to ${choice.name}: ${plural(result.value.permits, 'permit')}`
+        + `${result.value.businesses ? `, ${plural(result.value.businesses, 'business', 'businesses')}` : ''}.`);
       this.changed.emit();
       this.results.set(null);
       await this.load(this.holderId());
