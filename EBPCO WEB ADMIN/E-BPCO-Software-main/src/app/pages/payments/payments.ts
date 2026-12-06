@@ -64,8 +64,9 @@ type ConfigSubTab = 'payment-methods' | 'bank-information' | 'payroll';
 
 /**
  * What any payment row on this page may carry beyond its stored status: the
- * queue row has all of it; the application detail's own payment list (the
- * Assessment Workspace) has none yet, so it borrows the queue's copy.
+ * queue row and the application detail's own payment list (the Assessment
+ * Workspace, API change 27) both send these; an older server sends neither,
+ * and the stored status is shown with "—" for the rest.
  */
 interface PaymentFacts {
   readonly id: string;
@@ -198,27 +199,13 @@ export class Payments {
   // ---- What a payment row reads (standards round, 6 Dec 2026) --------------
 
   /**
-   * The queue's copy of each payment, by id. The application detail behind the
-   * Assessment Workspace does not send `displayStatus`, `paidOn` or
-   * `bankReference` yet; the queue does, so a workspace row borrows them.
-   */
-  private readonly queueRowById = computed(() => new Map(this.queueRows().map((row) => [row.id, row])));
-
-  private factsOf(payment: PaymentFacts): PaymentFacts {
-    const queued = this.queueRowById().get(payment.id);
-    // Only a copy that agrees on the stored status: a queue read from before
-    // the latest change must not lend an old "Rejected".
-    return queued && queued.status === payment.status ? queued : payment;
-  }
-
-  /**
    * The status a payment READS (ED-34, API change 3): "Rejected" for a
    * rejected proof the server keeps as "Not Yet Available". Filtering and the
    * action rules stay on the stored `status`; an older server sends no
    * `displayStatus`, and the stored status is shown.
    */
   protected paymentStatusKey(payment: PaymentFacts): string {
-    return payment.displayStatus ?? this.factsOf(payment).displayStatus ?? payment.status;
+    return payment.displayStatus ?? payment.status;
   }
 
   protected paymentStatusLabel(payment: PaymentFacts): string {
@@ -231,12 +218,12 @@ export class Payments {
 
   /** "Date paid": the day the citizen says they paid (owner decision ED-25), "—" when not on record. */
   protected paidOnText(payment: PaymentFacts): string {
-    return formatDate(payment.paidOn ?? this.factsOf(payment).paidOn);
+    return formatDate(payment.paidOn);
   }
 
   /** "Bank reference": the bank's own reference for a transfer (owner decision ED-30); null when none was given. */
   protected bankReferenceOf(payment: PaymentFacts): string | null {
-    const reference = payment.bankReference ?? this.factsOf(payment).bankReference;
+    const reference = payment.bankReference;
     return reference?.trim() || null;
   }
 
@@ -859,7 +846,7 @@ export class Payments {
     // The bank's reference and the day the citizen says they paid, when on
     // record (ED-25, ED-30): what the cashier matches against the bank statement.
     const bankReference = this.bankReferenceOf(payment);
-    const paidOn = payment.paidOn ?? this.factsOf(payment).paidOn;
+    const paidOn = payment.paidOn;
     return `Confirms ${amount} received via ${payment.method} for ${payment.applicationReference}`
       + `${bankReference ? `, bank reference ${bankReference}` : ''}`
       + `${paidOn ? `, paid on ${formatDate(paidOn)}` : ''}.`;

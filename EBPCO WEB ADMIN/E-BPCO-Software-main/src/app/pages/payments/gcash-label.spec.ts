@@ -224,6 +224,31 @@ describe('Payments page: status, date paid and bank reference', () => {
     expect(el.querySelector('[data-testid="bank-reference"]')).toBeNull();
   }, MOUNT_BUDGET);
 
+  it('reads a workspace payment row (application detail, API 27) from its own fields, with no queue copy', async () => {
+    const fixture = mount();
+    await fixture.whenStable();
+    const c = fixture.componentInstance as unknown as {
+      paymentStatusLabel(p: unknown): string;
+      paymentStatusTone(p: unknown): string;
+      paidOnText(p: unknown): string;
+      bankReferenceOf(p: unknown): string | null;
+    };
+    // Not in the queue at all: only the detail's own row says it.
+    const detailRow = {
+      id: 'PAY-99', referenceNumber: 'BT-PROOF-99', amountCentavos: 50_000, method: 'Bank Transfer',
+      status: 'Not Yet Available', displayStatus: 'Rejected', paidOn: '2026-12-01', bankReference: ' FT2612010099 ',
+    };
+    expect(c.paymentStatusLabel(detailRow)).toBe('Rejected');
+    expect(c.paymentStatusTone(detailRow)).toBe('tone-red');
+    expect(c.paidOnText(detailRow)).toBe('Dec 1, 2026');
+    expect(c.bankReferenceOf(detailRow)).toBe('FT2612010099');
+    // An older server's detail row: the stored status, and nothing else.
+    const olderRow = { id: 'PAY-98', referenceNumber: 'X', amountCentavos: 1, method: 'Onsite', status: 'Paid' };
+    expect(c.paymentStatusLabel(olderRow)).toBe('Paid');
+    expect(c.paidOnText(olderRow)).toBe('\u2014');
+    expect(c.bankReferenceOf(olderRow)).toBeNull();
+  }, MOUNT_BUDGET);
+
   it('finds a name word by word, in either order', async () => {
     const fixture = mount();
     await fixture.whenStable();

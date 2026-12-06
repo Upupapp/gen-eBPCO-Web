@@ -151,7 +151,12 @@ export interface ApplicationPaymentRow {
   /** The citizen's own bank-transfer proof upload, when this payment carries one — `POST /documents`'s id, absent for Onsite (no file picker shown for that method on the Citizen Portal). */
   readonly proofDocumentId: string | null;
   /** The cashier who verified it: the Official Receipt's collecting officer (QA TC-09). Absent from an older server. */
-  readonly verifiedByName?: string | null;
+  readonly verifiedByName?: string | null;  /** "Rejected" for a rejected proof stored "Not Yet Available" (API changes 3 and 27); absent from an older server: show `status`. */
+  readonly displayStatus?: string | null;
+  /** The day the citizen says they paid, YYYY-MM-DD (owner decision ED-25, API 27); null for older payments, absent from an older server. */
+  readonly paidOn?: string | null;
+  /** The bank's own reference for a transfer (owner decision ED-30, API 27); absent from an older server. */
+  readonly bankReference?: string | null;
 }
 
 /** The most recent non-superseded Order of Payment, or `null` before one is issued. Never an in-progress Draft/Submitted/Approved assessment — see `StaffPaymentsApi.getAssessment`'s own doc comment for why that has no per-application lookup at all. */

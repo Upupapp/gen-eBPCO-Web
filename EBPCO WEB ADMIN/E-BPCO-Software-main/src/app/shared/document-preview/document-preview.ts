@@ -2,7 +2,7 @@ import { formatTime, paperDate } from '../../core/format/date';
 import { formatPeso } from '../../core/format/money';
 import { formatMobile } from '../../core/format/phone';
 import { pluralWord } from '../../core/format/plural';
-import { choiceLabel } from '../../core/status/status-map';
+import { choiceLabel, statusLabel } from '../../core/status/status-map';
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ApplicationStore } from '../../core/domain/application-store';
@@ -407,6 +407,11 @@ export class DocumentPreview {
   protected readonly treasurerOffice = computed(() => issuingOffices().treasurer.full);
 
   /** "Onsite · OR No. …" in place of the Citizen Portal's stand-in "ONSITE-<ms>" reference. */
+  /** The status the payment READS (API 27): `displayStatus` ("Rejected" for a rejected proof), else the stored status from an older server; in the status map's words. */
+  protected paymentStatusText(txn: { status: string; displayStatus?: string | null }): string {
+    return statusLabel('payment', txn.displayStatus ?? txn.status);
+  }
+
   protected referenceText(txn: { referenceNumber: string; officialReceiptNumber?: string | null }): string {
     return paymentReferenceText(txn.referenceNumber, txn.officialReceiptNumber ?? null);
   }

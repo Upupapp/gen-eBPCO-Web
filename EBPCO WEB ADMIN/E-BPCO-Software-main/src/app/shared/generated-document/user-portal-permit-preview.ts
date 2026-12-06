@@ -233,10 +233,8 @@ export class UserPortalPermitPreview {
    * assigned" before a permit exists.
    */
   protected readonly issuedOnText = computed(() => {
-    const real = this.detail()?.permit as
-      | { readonly issuedDate: string; readonly issuedOn?: string | null; readonly issuedOnText?: string | null }
-      | null
-      | undefined;
+    // issuedOn / issuedOnText on the staff detail's permit (API change 27).
+    const real = this.detail()?.permit;
     if (real) return real.issuedOnText || formatPaperDate(real.issuedOn ?? real.issuedDate);
     return formatPaperDate(this.permit()?.issuedDate);
   });

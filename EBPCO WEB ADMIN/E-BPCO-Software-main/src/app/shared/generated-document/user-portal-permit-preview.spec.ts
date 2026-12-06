@@ -165,7 +165,7 @@ const PERMIT_LABELS = {
 describe('UserPortalPermitPreview — the same field map as the citizen\'s copy', () => {
   const MOUNT_BUDGET = 20_000;
 
-  async function render(applyingAs: 'residential' | 'business') {
+  async function render(applyingAs: 'residential' | 'business', permitExtra: Record<string, unknown> = {}) {
     const detail: ApplicationDetailResult = {
       kind: 'ok',
       detail: {
@@ -185,7 +185,7 @@ describe('UserPortalPermitPreview — the same field map as the citizen\'s copy'
           id: 'b-1', name: 'Villanueva Hardware', category: 'Retail', street: 'Rizal St', barangay: 'Sabang',
           city: TOWN, province: PROVINCE, registrationNumber: 'DTI-1', dateRegistered: '2026-01-01', status: 'Active',
         } : null,
-        permit: { permitNumber: 'FP-2026-000001', issuedDate: '2026-11-04', scope: 'Perimeter fence', conditions: [] },
+        permit: { permitNumber: 'FP-2026-000001', issuedDate: '2026-11-04', scope: 'Perimeter fence', conditions: [], ...permitExtra },
         timeline: [],
         documents: [],
         evaluations: [],
@@ -208,6 +208,16 @@ describe('UserPortalPermitPreview — the same field map as the citizen\'s copy'
     const texts = (selector: string) => [...el.querySelectorAll(selector)].map((n) => (n.textContent ?? '').trim());
     return { el, texts };
   }
+
+  it('prints the date issued the detail sends (issuedOnText, API 27), else the issued day from an older server', async () => {
+    const { el } = await render('business', { issuedOn: '2026-12-06', issuedOnText: 'December 6, 2026' });
+    const issued = [...el.querySelectorAll('span')].find((n) => n.textContent?.includes('Date issued'));
+    expect(issued?.querySelector('strong')?.textContent?.trim()).toBe('December 6, 2026');
+    TestBed.resetTestingModule();
+    const older = await render('business');
+    const olderIssued = [...older.el.querySelectorAll('span')].find((n) => n.textContent?.includes('Date issued'));
+    expect(olderIssued?.querySelector('strong')?.textContent?.trim()).toBe('November 4, 2026');
+  }, MOUNT_BUDGET);
 
   it('prints exactly the citizen copy\'s sections, rows, fee columns and totals', async () => {
     const { texts } = await render('business');

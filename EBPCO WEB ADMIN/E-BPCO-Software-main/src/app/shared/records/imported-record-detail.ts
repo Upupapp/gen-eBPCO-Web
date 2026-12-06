@@ -67,8 +67,7 @@ export class ImportedRecordDetail {
     // The day it was issued: the register's own date, else the permit's Manila
     // day (`issuedOn` from a newer server; the timestamp read in Manila, never
     // sliced, which showed an imported permit as issued the day before: ED-24).
-    const sent = permit as { readonly issuedDate: string; readonly issuedOn?: string | null } | null | undefined;
-    const issuedOn = sent?.issuedOn ?? manilaDayOf(sent?.issuedDate);
+    const issuedOn = permit?.issuedOn ?? manilaDayOf(permit?.issuedDate);
     const rows: [string, string | null | undefined][] = [
       ['Permit type', this.permitType()],
       ['Permit no. (register)', this.mark()?.permitNumber ?? permit?.permitNumber],
