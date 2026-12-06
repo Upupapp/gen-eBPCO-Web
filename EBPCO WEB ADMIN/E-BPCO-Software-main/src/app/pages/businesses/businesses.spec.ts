@@ -495,7 +495,7 @@ describe('Businesses — real business directory (P-4b, GET /staff/businesses)',
 
   // ── Edit Business (ED-08, ED-13) ──────────────────────────────────────────
 
-  it('saves the trimmed, space-collapsed name and street, with the LGU's city and province fixed', async () => {
+  it("saves the trimmed, space-collapsed name and street, with the LGU's city and province fixed", async () => {
     const { fixture, component } = await mountReal((http) =>
       http.expectOne('/staff/businesses').flush({ data: [realBusiness()] }),
     );
