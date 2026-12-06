@@ -2,6 +2,8 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 
 import { PlatformApi, PlatformResult, Tenant, TenantStatus } from '../../core/api/platform.api';
 import { PlatformTokenStore } from '../../core/api/platform-token-store';
+import { manilaDay } from '../../core/format/date';
+import { statusLabel as mapLabel, statusTone as mapTone } from '../../core/status/status-map';
 
 export type PlatformBusy = 'idle' | 'loading' | 'working';
 
@@ -121,7 +123,7 @@ export class PlatformStore {
       this.error.set(explain(result));
       return false;
     }
-    this.notice.set(`${tenant.displayName} is now ${status}.`);
+    this.notice.set(`${tenant.displayName} is now ${mapLabel('tenant', status).toLowerCase()}.`);
     await this.load();
     return true;
   }
@@ -152,21 +154,28 @@ export function explain(result: Exclude<PlatformResult<unknown>, { kind: 'ok' }>
     : 'The platform API could not be reached. Nothing was changed.';
 }
 
-/** Days until the term ends, or null when there is no term or it has passed. */
+/**
+ * Calendar days from today in Manila to the term's last day (standards round:
+ * the Manila day, never the browser's), or null when there is no term or it
+ * has passed.
+ */
 export function daysLeft(tenant: Tenant, now = Date.now()): number | null {
   if (tenant.termEnd === null) return null;
   const end = Date.parse(`${tenant.termEnd}T00:00:00Z`);
   if (Number.isNaN(end)) return null;
-  const days = Math.ceil((end - now) / 86_400_000);
+  const today = Date.parse(`${manilaDay(new Date(now))}T00:00:00Z`);
+  const days = Math.round((end - today) / 86_400_000);
   return days < 0 ? null : days;
 }
 
-/** The status pill's tone. */
-export function statusTone(status: TenantStatus): 'ok' | 'bad' | 'idle' | 'warn' {
-  if (status === 'active') return 'ok';
-  if (status === 'suspended' || status === 'failed') return 'bad';
-  if (status === 'provisioning') return 'idle';
-  return 'warn';
+/** The status pill's words, from the status map's tenant family ("Expired"). */
+export function statusLabel(status: TenantStatus): string {
+  return mapLabel('tenant', status);
+}
+
+/** The status pill's chip class (`tone-green` ... `tone-red`), from the same map. */
+export function statusTone(status: TenantStatus): string {
+  return mapTone('tenant', status);
 }
 
 /** The command an operator runs to build a reserved tenant's schema. */

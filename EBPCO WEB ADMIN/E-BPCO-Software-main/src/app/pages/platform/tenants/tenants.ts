@@ -6,7 +6,10 @@ import { Tenant, TenantStatus } from '../../../core/api/platform.api';
 import { ConfirmDialog } from '../../../shared/confirm-dialog/confirm-dialog';
 import { Icon } from '../../../shared/icon/icon';
 import { KpiCard } from '../../../shared/kpi-card/kpi-card';
-import { PlatformStore, daysLeft, initials, statusTone } from '../platform-store';
+import { formatDate } from '../../../core/format/date';
+import { formatCount } from '../../../core/format/money';
+import { plural } from '../../../core/format/plural';
+import { PlatformStore, daysLeft, initials, statusLabel, statusTone } from '../platform-store';
 
 type StatusFilter = 'all' | TenantStatus;
 
@@ -31,14 +34,11 @@ export class PlatformTenants {
   /** The tenant a suspend/reinstate dialog is open for. */
   protected readonly changing = signal<{ tenant: Tenant; to: 'active' | 'suspended' } | null>(null);
 
+  // The words of the status map's tenant family, so the filter and the pills agree.
   protected readonly statuses: { value: StatusFilter; label: string }[] = [
     { value: 'all', label: 'All statuses' },
-    { value: 'active', label: 'Active' },
-    { value: 'provisioning', label: 'Provisioning' },
-    { value: 'suspended', label: 'Suspended' },
-    { value: 'expired', label: 'Expired' },
-    { value: 'failed', label: 'Failed' },
-    { value: 'closed', label: 'Closed' },
+    ...(['active', 'provisioning', 'suspended', 'expired', 'failed', 'closed'] as const)
+      .map((value) => ({ value, label: statusLabel(value) })),
   ];
 
   protected readonly rows = computed(() => {
@@ -58,7 +58,12 @@ export class PlatformTenants {
 
   protected readonly daysLeft = daysLeft;
   protected readonly statusTone = statusTone;
+  protected readonly statusLabel = statusLabel;
   protected readonly initials = initials;
+  /** "Jan 31, 2027", "1,204", "10 days": the house formats (core/format). */
+  protected readonly formatDate = formatDate;
+  protected readonly formatCount = formatCount;
+  protected readonly plural = plural;
 
   constructor() {
     void this.store.ensureLoaded();

@@ -4,7 +4,9 @@ import { RouterLink } from '@angular/router';
 
 import { ConfirmDialog } from '../../../shared/confirm-dialog/confirm-dialog';
 import { Icon } from '../../../shared/icon/icon';
-import { PlatformStore, daysLeft, initials, provisionCommand, statusTone } from '../platform-store';
+import { formatDate } from '../../../core/format/date';
+import { plural } from '../../../core/format/plural';
+import { PlatformStore, daysLeft, initials, provisionCommand, statusLabel, statusTone } from '../platform-store';
 
 /**
  * One tenant: who it is, its status and term, and the three things the API
@@ -37,7 +39,11 @@ export class PlatformTenantDetail {
   });
 
   protected readonly statusTone = statusTone;
+  protected readonly statusLabel = statusLabel;
   protected readonly initials = initials;
+  /** "Jan 31, 2027" and "10 days": the house formats (core/format). */
+  protected readonly formatDate = formatDate;
+  protected readonly plural = plural;
 
   /** Which dialog is open. */
   protected readonly dialog = signal<'suspend' | 'reinstate' | 'term' | null>(null);

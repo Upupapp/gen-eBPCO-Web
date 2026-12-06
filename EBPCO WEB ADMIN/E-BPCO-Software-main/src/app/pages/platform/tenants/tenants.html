@@ -28,11 +28,11 @@
 }
 
 <section class="kpi-grid" aria-label="Tenant totals">
-  <app-kpi-card label="Tenants" [value]="'' + store.counts().total" tone="violet" illustration="businesses"
+  <app-kpi-card label="Tenants" [value]="formatCount(store.counts().total)" tone="violet" illustration="businesses"
                 support="Every municipality on the registry" />
-  <app-kpi-card label="Active" [value]="'' + store.counts().active" tone="success" illustration="active" />
-  <app-kpi-card label="Suspended" [value]="'' + store.counts().suspended" tone="danger" illustration="disabled" />
-  <app-kpi-card label="Needs attention" [value]="'' + store.counts().pending" tone="warning" illustration="warning"
+  <app-kpi-card label="Active" [value]="formatCount(store.counts().active)" tone="success" illustration="active" />
+  <app-kpi-card label="Suspended" [value]="formatCount(store.counts().suspended)" tone="danger" illustration="disabled" />
+  <app-kpi-card label="Needs attention" [value]="formatCount(store.counts().pending)" tone="warning" illustration="warning"
                 description="Waiting for the provisioning script, or a build that failed" />
 </section>
 
@@ -81,15 +81,15 @@
             <td><span class="plan">{{ tenant.plan }}</span></td>
             <td class="nums">
               @if (tenant.termEnd) {
-                {{ tenant.termEnd }}
+                {{ formatDate(tenant.termEnd) }}
                 @if (daysLeft(tenant); as days) {
-                  <span class="muni-sub">in {{ days }} days</span>
+                  <span class="muni-sub">in {{ plural(days, 'day') }}</span>
                 }
               } @else {
                 <span class="none">—</span>
               }
             </td>
-            <td><span class="pill" [class]="statusTone(tenant.status)">{{ tenant.status }}</span></td>
+            <td><span class="pill" [class]="statusTone(tenant.status)">{{ statusLabel(tenant.status) }}</span></td>
             <td class="right" (click)="$event.stopPropagation()">
               <div class="row-actions">
                 <a class="icon-btn" [routerLink]="['/platform/tenants', tenant.slug]"

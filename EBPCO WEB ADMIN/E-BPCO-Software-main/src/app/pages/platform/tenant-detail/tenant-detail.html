@@ -12,7 +12,7 @@
         <span class="mono">{{ t.slug }}.ebpco.ph</span>
         <span aria-hidden="true">·</span>
         <span>PSGC <span class="mono">{{ t.psgcCode }}</span></span>
-        <span class="pill" [class]="statusTone(t.status)">{{ t.status }}</span>
+        <span class="pill" [class]="statusTone(t.status)">{{ statusLabel(t.status) }}</span>
       </p>
     </div>
     @if (store.mayWrite()) {
@@ -74,7 +74,7 @@
         <div><dt>Municipality</dt><dd>{{ t.displayName }}</dd></div>
         <div><dt>Subdomain</dt><dd class="mono">{{ t.slug }}.ebpco.ph</dd></div>
         <div><dt>PSGC code</dt><dd class="mono">{{ t.psgcCode }}</dd></div>
-        <div><dt>Status</dt><dd><span class="pill" [class]="statusTone(t.status)">{{ t.status }}</span></dd></div>
+        <div><dt>Status</dt><dd><span class="pill" [class]="statusTone(t.status)">{{ statusLabel(t.status) }}</span></dd></div>
       </dl>
     </section>
 
@@ -82,14 +82,14 @@
       <h2 class="panel-title">Term and plan</h2>
       <dl class="facts">
         <div><dt>Plan</dt><dd class="cap">{{ t.plan }}</dd></div>
-        <div><dt>Term starts</dt><dd class="nums">{{ t.termStart ?? '—' }}</dd></div>
+        <div><dt>Term starts</dt><dd class="nums">{{ formatDate(t.termStart) }}</dd></div>
         <div>
           <dt>Term ends</dt>
           <dd class="nums">
             @if (t.termEnd) {
-              {{ t.termEnd }}
+              {{ formatDate(t.termEnd) }}
               @if (days() !== null) {
-                <span class="soft">· in {{ days() }} days</span>
+                <span class="soft">· in {{ plural(days()!, 'day') }}</span>
               } @else {
                 <span class="soft">· ended</span>
               }

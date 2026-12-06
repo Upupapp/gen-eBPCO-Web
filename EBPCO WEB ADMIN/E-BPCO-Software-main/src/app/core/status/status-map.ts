@@ -25,7 +25,8 @@ export interface StatusEntry {
 
 export type StatusFamily =
   | 'application' | 'applicantStatus' | 'payment' | 'gcashCheckout' | 'documentReview' | 'document' | 'assessment' | 'release'
-  | 'delivery' | 'business' | 'verification' | 'accessRequest' | 'recordClaim' | 'staffAccount' | 'citizenAccount';
+  | 'delivery' | 'business' | 'verification' | 'accessRequest' | 'recordClaim' | 'staffAccount' | 'citizenAccount'
+  | 'tenant';
 
 export type ChoiceList = 'receiveBy' | 'releaseMethod' | 'sex' | 'civilStatus';
 
@@ -155,6 +156,17 @@ export const BUNDLED_STATUS_MAP: StatusMap = {
     citizenAccount: {
       active: e('Active', 'green'),
       disabled: e('Disabled', 'grey'),
+    },
+    // The provider's console only (platform API tenants.status): not in the
+    // server's /public/status-map, which belongs to one municipality, so this
+    // bundled family is the one map for it. Expired is red, as everywhere.
+    tenant: {
+      provisioning: e('Provisioning', 'blue'),
+      active: e('Active', 'green'),
+      suspended: e('Suspended', 'red'),
+      expired: e('Expired', 'red'),
+      closed: e('Closed', 'grey'),
+      failed: e('Failed', 'red'),
     },
   },
   choices: {

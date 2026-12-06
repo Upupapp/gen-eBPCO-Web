@@ -103,7 +103,6 @@
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 700;
-  text-transform: capitalize;
   white-space: nowrap;
 
   &::before {
@@ -114,10 +113,12 @@
     background: currentColor;
   }
 
-  &.ok { background: $color-success-bg; color: $color-success-700; }
-  &.bad { background: $color-danger-bg; color: $color-danger-700; }
-  &.warn { background: $color-warning-bg; color: $color-warning; }
-  &.idle { background: $color-bg-muted; color: $color-ink-600; }
+  // The status map's colours (statusTone in platform-store.ts, standards round).
+  &.tone-green { background: $color-success-bg; color: $color-success-700; }
+  &.tone-red { background: $color-danger-bg; color: $color-danger-700; }
+  &.tone-amber { background: $color-warning-bg; color: $color-warning; }
+  &.tone-blue { background: $color-info-bg; color: $color-info-700; }
+  &.tone-grey { background: $color-bg-muted; color: $color-ink-600; }
 }
 
 // ---- A municipality: initials avatar + name + subdomain ----------------------

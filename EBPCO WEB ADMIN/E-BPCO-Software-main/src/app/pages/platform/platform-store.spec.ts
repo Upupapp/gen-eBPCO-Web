@@ -7,6 +7,7 @@ import {
   daysLeft,
   initials,
   provisionCommand,
+  statusLabel,
   statusTone,
 } from './platform-store';
 
@@ -130,11 +131,20 @@ describe('platform helpers', () => {
     expect(daysLeft(tenant({ termEnd: null }), now)).toBeNull();
   });
 
-  it('tones a status', () => {
-    expect(statusTone('active')).toBe('ok');
-    expect(statusTone('failed')).toBe('bad');
-    expect(statusTone('provisioning')).toBe('idle');
-    expect(statusTone('expired')).toBe('warn');
+  it('counts from today in Manila, not the browser\'s day', () => {
+    // 17:00 UTC on Dec 3 is 1 AM on Dec 4 in Manila: ten days to the 14th, the last day counting as 0 on the day.
+    expect(daysLeft(tenant({ termEnd: '2026-12-14' }), Date.parse('2026-12-03T17:00:00Z'))).toBe(10);
+    expect(daysLeft(tenant({ termEnd: '2026-12-04' }), Date.parse('2026-12-03T17:00:00Z'))).toBe(0);
+  });
+
+  it('shows a status in the status map\'s words and colours, Expired red', () => {
+    expect(statusLabel('active')).toBe('Active');
+    expect(statusTone('active')).toBe('tone-green');
+    expect(statusTone('failed')).toBe('tone-red');
+    expect(statusTone('provisioning')).toBe('tone-blue');
+    expect(statusLabel('expired')).toBe('Expired');
+    expect(statusTone('expired')).toBe('tone-red');
+    expect(statusTone('closed')).toBe('tone-grey');
   });
 
   it('prints the provisioning command with the name quoted', () => {
