@@ -24,7 +24,7 @@ export interface StatusEntry {
 }
 
 export type StatusFamily =
-  | 'application' | 'applicantStatus' | 'payment' | 'gcashCheckout' | 'document' | 'assessment' | 'release'
+  | 'application' | 'applicantStatus' | 'payment' | 'gcashCheckout' | 'documentReview' | 'document' | 'assessment' | 'release'
   | 'delivery' | 'business' | 'verification' | 'accessRequest' | 'recordClaim' | 'staffAccount' | 'citizenAccount';
 
 export type ChoiceList = 'receiveBy' | 'releaseMethod' | 'sex' | 'civilStatus';
@@ -36,7 +36,7 @@ export interface StatusMap {
 
 const e = (label: string, colour: StatusColour): StatusEntry => ({ label, colour });
 
-/** The server's map as of ebpco-api 6e551e5 (6 Dec 2026). Keep in step with it; the live call wins. */
+/** The server's map as of ebpco-api 0c9e45b (6 Dec 2026). Keep in step with it; the live call wins. */
 export const BUNDLED_STATUS_MAP: StatusMap = {
   families: {
     application: {
@@ -88,6 +88,19 @@ export const BUNDLED_STATUS_MAP: StatusMap = {
       Cancelled: e('Cancelled', 'grey'),
       Expired: e('Expired', 'grey'),
     },
+    /** An officer's verdict on one document (documents.review_status, API 26); no verdict yet reads key ''. */
+    documentReview: {
+      '': e('Not yet reviewed', 'grey'),
+      Missing: e('Missing', 'amber'),
+      Uploaded: e('Uploaded', 'blue'),
+      Submitted: e('Submitted', 'blue'),
+      'Under Review': e('Under Review', 'blue'),
+      Accepted: e('Accepted', 'green'),
+      Rejected: e('Rejected', 'red'),
+      'Revision Required': e('Revision Required', 'amber'),
+      Expired: e('Expired', 'red'),
+    },
+    /** documents.status: the file scan, not an officer's verdict. */
     document: {
       Pending: e('Pending', 'blue'),
       Approved: e('Approved', 'green'),
@@ -226,6 +239,15 @@ export function statusColour(family: StatusFamily, key: string | null | undefine
 /** The house chip class for a status: `tone-grey`, `tone-blue`, `tone-amber`, `tone-green` or `tone-red`. */
 export function statusTone(family: StatusFamily, key: string | null | undefined): string {
   return `tone-${statusColour(family, key)}`;
+}
+
+/**
+ * The documentReview key of one document row (API 26): `reviewKey` is the
+ * officer's verdict as the server sent it, '' while there is none ("Not yet
+ * reviewed"); a demo row has none and reads its own status.
+ */
+export function documentReviewKey(doc: { readonly status: string; readonly reviewKey?: string }): string {
+  return doc.reviewKey ?? doc.status;
 }
 
 /** The chip class for a colour name the caller already has. */

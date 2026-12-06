@@ -3,7 +3,7 @@ import { formatDate, formatDateTime, formatTime, manilaToday } from '../../core/
 import { formatCount } from '../../core/format/money';
 import { plural } from '../../core/format/plural';
 import { formatMobile } from '../../core/format/phone';
-import { choiceLabel, statusLabel, statusTone } from '../../core/status/status-map';
+import { choiceLabel, documentReviewKey, statusLabel, statusTone } from '../../core/status/status-map';
 import { addressLine } from '../../core/format/address';
 import { Component, DestroyRef, EffectRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -110,6 +110,8 @@ interface DocumentRow {
   /** `contentType` is only ever known for a real (`isReal`) document — the local demo store never recorded one, since no local-demo document has real bytes to describe. */
   doc: {
     id: string; fileName: string; status: DocumentStatus; remarks: string | null; uploadedAt: string; contentType?: string;
+    /** A real document's verdict as the server sent it, '' while there is none (status map documentReview, API 26); absent on a demo row. */
+    reviewKey?: string;
     /** Provenance the officer recorded at intake (server migration 051) — each `null` when not recorded. Only ever known for a real document. */
     issuingOffice?: string | null; issuedOn?: string | null; expiresOn?: string | null;
   } | null;
@@ -330,6 +332,8 @@ export class Applications {
   /** The chip class of any lifecycle status (a Draft, a timeline hop). */
   protected readonly statusTone = statusTone;
   protected readonly statusLabel = statusLabel;
+  /** A document row's chip key in the status map's documentReview family. */
+  protected readonly documentReviewKey = documentReviewKey;
   /** "Picked up by the holder", from the status map's releaseMethod choices. */
   protected readonly choiceLabel = choiceLabel;
   /** "Rizal St, Brgy. Aguila, San Jose, Batangas": a screen address (EV-19). */
@@ -2166,6 +2170,7 @@ export class Applications {
                 id: found.id,
                 fileName: found.fileName,
                 status: found.reviewStatus ?? 'Uploaded',
+                reviewKey: found.reviewStatus ?? '',
                 remarks: found.reviewRemark,
                 uploadedAt: found.uploadedAt,
                 contentType: found.contentType,

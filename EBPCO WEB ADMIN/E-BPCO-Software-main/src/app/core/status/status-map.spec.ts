@@ -1,5 +1,6 @@
 import {
-  BUNDLED_STATUS_MAP, choiceLabel, choiceOptions, resetStatusMap, statusLabel, statusTone, useStatusMap,
+  BUNDLED_STATUS_MAP, choiceLabel, choiceOptions, documentReviewKey, resetStatusMap, statusLabel, statusTone,
+  useStatusMap,
 } from './status-map';
 
 describe('One status key -> label -> colour map (GET /public/status-map)', () => {
@@ -36,5 +37,21 @@ describe('One status key -> label -> colour map (GET /public/status-map)', () =>
     expect(useStatusMap('<html>Not found</html>')).toBe(false);
     expect(useStatusMap(null)).toBe(false);
     expect(statusTone('application', 'Draft')).toBe('tone-grey');
+  });
+
+  it('reads a document review from families.documentReview: no verdict yet is key "" (API 26)', () => {
+    expect(statusLabel('documentReview', '')).toBe('Not yet reviewed');
+    expect(statusTone('documentReview', '')).toBe('tone-grey');
+    expect(statusTone('documentReview', 'Accepted')).toBe('tone-green');
+    expect(statusTone('documentReview', 'Revision Required')).toBe('tone-amber');
+    expect(statusTone('documentReview', 'Expired')).toBe('tone-red');
+    // A real row with no verdict reads '', a demo row its own status.
+    expect(documentReviewKey({ status: 'Uploaded', reviewKey: '' })).toBe('');
+    expect(documentReviewKey({ status: 'Accepted', reviewKey: 'Accepted' })).toBe('Accepted');
+    expect(documentReviewKey({ status: 'Submitted' })).toBe('Submitted');
+    // The server's words win once it answers.
+    useStatusMap({ families: { documentReview: { '': { label: 'Waiting for review', colour: 'grey' } } } });
+    expect(statusLabel('documentReview', '')).toBe('Waiting for review');
+    expect(statusLabel('documentReview', 'Accepted')).toBe('Accepted');
   });
 });

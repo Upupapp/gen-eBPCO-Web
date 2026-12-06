@@ -41,6 +41,7 @@ import {
 } from '../../core/api/staff-applications.api';
 import { sniffContentType } from '../applications/applications';
 import { onTick } from '../../core/session/live-refresh';
+import { documentReviewKey, statusLabel, statusTone } from '../../core/status/status-map';
 import {
   buildEvalTypeCards,
   buildEvalRows,
@@ -76,7 +77,8 @@ interface RecordDocumentRow {
   /** The evaluation stage that checks it: only that stage accepts it. */
   stage: ChecklistStage;
   /** `id`/`contentType` are only ever known for a real (`isReal`) document — the local demo store never recorded either, since no local-demo document has real bytes behind it. */
-  doc: { id: string; fileName: string; status: DocumentStatus; uploadedAt: string; contentType?: string } | null;
+  /** `reviewKey`: a real document's verdict as the server sent it, '' while there is none (status map documentReview, API 26); absent on a demo row. */
+  doc: { id: string; fileName: string; status: DocumentStatus; reviewKey?: string; uploadedAt: string; contentType?: string } | null;
   isReal: boolean;
 }
 
@@ -142,6 +144,10 @@ export class Evaluations implements OnInit {
   protected readonly formatCount = formatCount;
   /** A row's status chip colour (Passed green, Under Review blue, Revision Required amber). */
   protected readonly rowStatusTone = rowStatusTone;
+  /** A document row's chip, from the status map's documentReview family (API 26). */
+  protected readonly statusTone = statusTone;
+  protected readonly statusLabel = statusLabel;
+  protected readonly documentReviewKey = documentReviewKey;
   private readonly session = inject(SessionService);
 
   /**
@@ -504,6 +510,7 @@ export class Evaluations implements OnInit {
           doc: found
             ? {
                 id: found.id, fileName: found.fileName, status: found.reviewStatus ?? 'Uploaded',
+                reviewKey: found.reviewStatus ?? '',
                 uploadedAt: found.uploadedAt, contentType: found.contentType,
               }
             : null,

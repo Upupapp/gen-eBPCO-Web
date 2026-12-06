@@ -439,6 +439,10 @@ describe('Evaluations — record view is genuinely store-sourced (not the old Ap
     expect(uploadedRow.doc).not.toBeNull();
     // No staff verdict recorded yet — falls back to 'Uploaded', never 'Missing'.
     expect(uploadedRow.doc.status).toBe('Uploaded');
+    // Its chip reads the status map's documentReview key '' (API 26).
+    expect(uploadedRow.doc.reviewKey).toBe('');
+    expect(component.statusLabel('documentReview', component.documentReviewKey(uploadedRow.doc))).toBe('Not yet reviewed');
+    expect(component.statusTone('documentReview', component.documentReviewKey(uploadedRow.doc))).toBe('tone-grey');
 
     for (const req of stillMissingReqs) {
       const missingRow = rows.find((r: { requirementId: string }) => r.requirementId === req.id);

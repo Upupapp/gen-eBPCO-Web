@@ -1051,13 +1051,13 @@
                         </div>
                       </td>
                       <td>
-                        <!-- Red "Missing" only for a REQUIRED document with no file; an if-applicable one reads "Not attached", neutral. -->
+                        <!-- Status map documentReview (API 26). "Missing" only for a REQUIRED document with no file; an if-applicable one reads "Not attached", grey. -->
                         @if (r.doc) {
-                          <span class="status-pill" [class]="r.doc.status.toLowerCase().replace(' ', '-')">{{ r.doc.status }}</span>
+                          <span class="status-pill" [class]="statusTone('documentReview', documentReviewKey(r.doc))">{{ statusLabel('documentReview', documentReviewKey(r.doc)) }}</span>
                         } @else if (r.required) {
-                          <span class="status-pill missing">Missing</span>
+                          <span class="status-pill" [class]="statusTone('documentReview', 'Missing')">{{ statusLabel('documentReview', 'Missing') }}</span>
                         } @else {
-                          <span class="status-pill neutral">Not attached</span>
+                          <span class="status-pill tone-grey">Not attached</span>
                         }
                       </td>
                       <td>
