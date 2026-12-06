@@ -102,7 +102,7 @@ export interface QueueRow {
   /** Whether the applicant's account has a profile photo on file — the flag, never the bytes. Absent from an older server. */
   readonly applicantHasPhoto?: boolean;
   readonly location: string | null;
-  /** The site's barangay (one of the 34) and street/purok (API change 11), if a server ever lists them; absent today. */
+  /** The site's barangay (one of the LGU's barangays) and street/purok (API change 11), if a server ever lists them; absent today. */
   readonly siteBarangay?: string | null;
   readonly siteStreet?: string | null;
   readonly submittedAt: string | null;
@@ -436,7 +436,7 @@ export interface FileOnBehalfInput {
   priorPermitClaim?: string | null;
   location?: string;
   /**
-   * The site's barangay (one of the 34) and street/purok (API change 11,
+   * The site's barangay (one of the LGU's barangays) and street/purok (API change 11,
    * ED-12), sent beside `location`: a server that knows them builds the
    * location text itself and keeps the barangay in its own column; an older
    * one reads `location` alone.
@@ -679,7 +679,7 @@ export class StaffApplicationsApi {
     applicationId: string,
     patch: {
       location?: string | null;
-      /** The site's barangay (one of the 34) and street/purok (API change 11); the server builds `location` from them. */
+      /** The site's barangay (one of the LGU's barangays) and street/purok (API change 11); the server builds `location` from them. */
       siteBarangay?: string | null;
       siteStreet?: string | null;
       form?: Record<string, unknown>;

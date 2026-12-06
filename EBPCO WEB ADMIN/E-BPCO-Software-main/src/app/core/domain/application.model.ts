@@ -82,7 +82,7 @@ export interface ApplicationRecord {
   applicantHasPhoto?: boolean;
   location: string;
   /**
-   * The site's barangay, one of the 34 (API change 11, ED-12), when the
+   * The site's barangay, one of the LGU's barangays (API change 11, ED-12), when the
    * server sends it as its own field; absent today and on local-demo rows,
    * where `barangayOf` reads it from `location`.
    */

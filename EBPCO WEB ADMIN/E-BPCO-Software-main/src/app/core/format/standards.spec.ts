@@ -48,7 +48,7 @@ describe('Standards round (6 Dec 2026): one helper per standard', () => {
       expect(formatMobile('')).toBe('—');
       expect(formatMobile(null)).toBe('—');
       expect(formatMobile('ask at the desk')).toBe('ask at the desk');
-      expect(formatLandline('0561234567')).toBe('(056) 123 4567');
+      expect(formatLandline('0431234567')).toBe('(043) 123 4567');
     });
   });
 

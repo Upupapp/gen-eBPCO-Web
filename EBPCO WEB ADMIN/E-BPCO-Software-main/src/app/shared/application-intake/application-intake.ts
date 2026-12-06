@@ -1237,7 +1237,7 @@ export class ApplicationIntake {
 
   /**
    * The same site as its two parts (API change 11, ED-12): the barangay from
-   * the 34-name select and the street / purok box. Sent beside `location`
+   * the LGU barangay select and the street / purok box. Sent beside `location`
    * so the server keeps the barangay in its own column and the Businesses
    * board's filter reads it instead of guessing from the text. Nothing is
    * sent for a part not yet chosen (a half-filled draft).
