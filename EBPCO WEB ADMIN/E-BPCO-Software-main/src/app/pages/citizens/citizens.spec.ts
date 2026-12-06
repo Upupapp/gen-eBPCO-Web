@@ -597,7 +597,7 @@ describe('Citizens — account verification (migration 067)', () => {
     expect(component.detailTab()).toBe('records');
     expect(text()).toContain('Strong match');
     expect(text()).toContain('BP-2019-0412');
-    expect(text()).toContain('Link selected (2)');
+    expect(text()).toContain('Link Selected (2)');
     expect(text().toLowerCase()).toContain('not the same person');
   });
 

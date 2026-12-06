@@ -942,7 +942,7 @@ describe('ApplicationIntake — how the applicant receives the permit', () => {
     component.next();
     expect(component.currentStep()).toBe('application');
     expect(component.currentStepErrors())
-      .toContain('Delivery address: Give a mobile number the courier can call (09XXXXXXXXX).');
+      .toContain('Delivery address: Give a mobile number the courier can call, like 0917 123 4567.');
   });
 
   it('sends the delivery address once the application is filed', async () => {
