@@ -62,6 +62,7 @@ const SCREENS: ReadonlyArray<{ route: string; component: unknown }> = [
   { route: 'payments', component: Payments },
   { route: 'permit-release', component: PermitRelease },
   { route: 'businesses', component: Businesses },
+  { route: 'businesses/:id', component: Businesses },
   { route: 'citizens', component: Citizens },
   { route: 'citizens/:id', component: Citizens },
   { route: 'archive', component: Archive },
