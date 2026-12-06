@@ -1,9 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { PayrollStaffMember } from './payroll.model';
-
-function formatDate(d: Date): string {
-  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-}
+import { manilaToday } from '../format/date';
 
 /**
  * The office's own staff payroll roster — Payments > Configuration >
@@ -24,7 +21,8 @@ export class PayrollStore {
     actor: string,
   ): string {
     const id = `STAFF-${String(this.nextSeq++).padStart(3, '0')}`;
-    const today = formatDate(new Date());
+    // The Manila day "YYYY-MM-DD"; a screen formats it (core/format/date.ts).
+    const today = manilaToday();
     this._staff.update((rows) => [
       ...rows,
       { ...input, id, status: 'Active', lastUpdated: today, lastUpdatedBy: actor },
@@ -37,7 +35,7 @@ export class PayrollStore {
     patch: Partial<Omit<PayrollStaffMember, 'id' | 'lastUpdated' | 'lastUpdatedBy'>>,
     actor: string,
   ): void {
-    const today = formatDate(new Date());
+    const today = manilaToday();
     this._staff.update((rows) =>
       rows.map((s) =>
         s.id === id ? { ...s, ...patch, lastUpdated: today, lastUpdatedBy: actor } : s,

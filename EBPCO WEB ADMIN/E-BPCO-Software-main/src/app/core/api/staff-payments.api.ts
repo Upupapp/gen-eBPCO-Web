@@ -98,6 +98,10 @@ export type OnsitePaymentResult =
   | { readonly kind: 'unavailable' }
   | { readonly kind: 'failed'; readonly message: string };
 
+/**
+ * The stored payment statuses the queue can be narrowed to. Filtering stays on
+ * the stored key; what a row READS is its `displayStatus` (API change 3).
+ */
 export type PaymentStatus = 'Pending Verification' | 'Paid' | 'Not Yet Available' | 'Overdue';
 
 /** One row of `GET /staff/payments` — the cashier's queue, not a per-application list (see `StaffApplicationsApi`'s `payments`/`orderOfPayment` on the application detail for that). */
@@ -106,13 +110,39 @@ export interface PaymentQueueRow {
   readonly applicationId: string;
   readonly applicationReference: string;
   readonly referenceNumber: string;
+  /** The display name, "Juan S. Dela Cruz Jr." (shown). */
   readonly applicantName: string;
+  /**
+   * The sorted name, "Dela Cruz, Juan S. Jr." (standards round, API change 5):
+   * what an export carries so a spreadsheet sorts by last name. Absent from an
+   * older server: fall back to `applicantName`.
+   */
+  readonly applicantNameSort?: string | null;
   /** The business the application was filed for; null when it names none. Absent from servers older than this field. */
   readonly businessName?: string | null;
   readonly applicantHasPhoto?: boolean;
   readonly amountCentavos: number;
   readonly method: string;
+  /** The stored key: what the status filter and the action rules use. */
   readonly status: string;
+  /**
+   * What the row reads on screen (ED-34, API change 3): "Rejected" for a
+   * rejected proof, which the server keeps as "Not Yet Available" so the
+   * citizen can pay again. Absent from an older server: show `status`.
+   */
+  readonly displayStatus?: string | null;
+  /**
+   * The day the citizen says they paid, YYYY-MM-DD in Manila (owner decision
+   * ED-25, API change 21). Null for a payment made before it was kept, and
+   * absent from an older server.
+   */
+  readonly paidOn?: string | null;
+  /**
+   * The bank's own reference for a bank transfer, as the citizen typed it
+   * (owner decision ED-30, API change 22). Null when none was given; absent
+   * from an older server.
+   */
+  readonly bankReference?: string | null;
   readonly submittedAt: string;
   readonly officialReceiptNumber: string | null;
   /** The citizen's own bank-transfer proof upload, when this payment carries one — absent for Onsite. */
@@ -359,7 +389,12 @@ export class StaffPaymentsApi {
 
   // ---- Cashier's queue / verify / undo / receipt / reject ----------------
 
-  /** `GET /staff/payments` — returns every status by default. Pass `status` to narrow to the cashier's worklist or an archive view. */
+  /**
+   * `GET /staff/payments` — returns every status by default. Pass `status` (a
+   * stored key) to narrow to the cashier's worklist or an archive view. The
+   * server's order is the cashier's worklist (waiting payments first, oldest
+   * first), so the page keeps it rather than re-sorting by name.
+   */
   async queue(options: { status?: PaymentStatus; limit?: number } = {}): Promise<PaymentQueueResult> {
     try {
       const page = await this.api.get<{ items?: readonly PaymentQueueRow[] }>('/staff/payments', {

@@ -6,7 +6,6 @@ import {
   entriesFrom,
   gridFrom,
   invalidCells,
-  localToday,
   parseAmount,
   rowTotal,
   rowsFor,
@@ -85,6 +84,9 @@ describe('fee schedule editor rules', () => {
     expect(parseAmount('-5').kind).toBe('invalid');
     expect(parseAmount('12.345').kind).toBe('invalid');
     expect(parseAmount('20000000').kind).toBe('invalid');
+    // The portal's one parser (core/format/money.ts): 'PHP 1,200.50' reads too, a word does not.
+    expect(parseAmount('PHP 1,200.50')).toEqual({ kind: 'ok', centavos: 120050 });
+    expect(parseAmount('1.2.3').kind).toBe('invalid');
     const grid = gridFrom(rows, BASE);
     grid['Sign Permit'].others = 'abc';
     expect(invalidCells(rows, grid)).toEqual(['Sign Permit — Other Fees']);
@@ -106,9 +108,8 @@ describe('fee schedule editor rules', () => {
     expect(baseScheduleOf([s('2025.1', 'Superseded')])).toBeNull();
   });
 
-  it('takes today from the local clock, not UTC (Manila is ahead)', () => {
-    // 7:30 AM on Oct 6 in Manila is still Oct 5 in UTC.
-    const morning = new Date(2026, 9, 6, 7, 30);
-    expect(localToday(morning)).toBe('2026-10-06');
+  it('suggests the year of the start date, not of the browser clock', () => {
+    // The start date decides the year; "today" is core/format/date.ts's manilaToday() (tested there).
+    expect(suggestVersion(['2026.4'], '2027-01-01')).toBe('2027.1');
   });
 });

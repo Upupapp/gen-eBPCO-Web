@@ -1,6 +1,8 @@
 import { FeeLine, FEE_LINES } from '../../../core/api/staff-payments.api';
 import { FeeSchedule, FeeScheduleEntry } from '../../../core/api/staff-fee-config.api';
 import { ALL_PERMIT_TYPES, FILEABLE_PERMIT_TYPES } from '../../../core/domain/permit.model';
+import { manilaYear } from '../../../core/format/date';
+import { parsePeso } from '../../../core/format/money';
 
 /**
  * The fee schedule as a grid: one row per permit type, one cell per fee line.
@@ -90,14 +92,18 @@ export type ParsedAmount =
   | { readonly kind: 'ok'; readonly centavos: number }
   | { readonly kind: 'invalid'; readonly message: string };
 
-/** Pesos as typed ("1,200", "₱500", "75.5") to centavos. Blank means not charged. */
+/**
+ * Pesos as typed ("1,200", "₱500", "75.5") to centavos. Blank means not
+ * charged. Read by the portal's one amount parser (core/format/money.ts), so
+ * the grid and the assessment line refuse the same things: a minus sign, a
+ * word, or more than 2 decimals.
+ */
 export function parseAmount(raw: string): ParsedAmount {
-  const text = raw.replace(/[₱,\s]/g, '');
-  if (text === '') return { kind: 'blank' };
-  if (!/^\d+(\.\d{1,2})?$/.test(text)) {
+  if (raw.replace(/[₱,\s]/g, '') === '') return { kind: 'blank' };
+  const centavos = parsePeso(raw);
+  if (centavos === null) {
     return { kind: 'invalid', message: 'Enter an amount in pesos, like 500 or 1200.50.' };
   }
-  const centavos = Math.round(Number(text) * 100);
   if (centavos > MAX_CENTAVOS) return { kind: 'invalid', message: 'That is more than ₱10,000,000.' };
   return { kind: 'ok', centavos };
 }
@@ -208,7 +214,7 @@ export function baseScheduleOf(schedules: readonly FeeSchedule[]): FeeSchedule |
 
 /** "2026.2" after "2026.1"; "2027.1" for the first version effective in 2027. */
 export function suggestVersion(existing: readonly string[], effectiveFrom: string): string {
-  const year = /^\d{4}/.exec(effectiveFrom)?.[0] ?? String(new Date().getFullYear());
+  const year = /^\d{4}/.exec(effectiveFrom)?.[0] ?? String(manilaYear());
   const taken = new Set(existing);
   let n = 1;
   for (const v of existing) {
@@ -219,8 +225,6 @@ export function suggestVersion(existing: readonly string[], effectiveFrom: strin
   return `${year}.${n}`;
 }
 
-/** Today as YYYY-MM-DD in the browser's own time zone (never UTC, which is a day behind in Manila before 8 AM). */
-export function localToday(now: Date = new Date()): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
+// "Today" for the start date is core/format/date.ts's manilaToday(): the
+// Manila day whatever the officer's browser is set to, the day the server
+// checks the start date against (standards round, 6 Dec 2026).

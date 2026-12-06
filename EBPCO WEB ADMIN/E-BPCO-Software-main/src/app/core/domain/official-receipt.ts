@@ -4,7 +4,9 @@
  * so "abc" is refused before it is sent (QA TC-03, 2026-10-03), and an empty
  * field is asked for the number rather than for "a reason" (TC-08). Null when
  * the number is acceptable; the server still has the last word, including
- * whether the number is already on another payment.
+ * whether the number is already on another payment. That check compares the
+ * letters and digits only (API change 16), so "OR-0012345" and "or 0012345"
+ * are the same receipt; the number is sent as typed, never re-cased here.
  */
 export function officialReceiptProblem(value: string): string | null {
   const number = value.trim();

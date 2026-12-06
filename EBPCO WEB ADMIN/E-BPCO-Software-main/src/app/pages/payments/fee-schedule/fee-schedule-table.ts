@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { FeeLine, FEE_LINES } from '../../../core/api/staff-payments.api';
 import { FeeScheduleEntry } from '../../../core/api/staff-fee-config.api';
-import { formatPHP } from '../../../shared/generated-document/doc-format';
+import { formatPeso } from '../../../core/format/money';
 import { LINE_LABELS, LINE_SHORT, rowsFor } from './fee-schedule-model';
 
 /**
@@ -41,7 +41,7 @@ import { LINE_LABELS, LINE_SHORT, rowsFor } from './fee-schedule-model';
                   <td class="fst-num fst-blank" [title]="lineLabels[line] + ' — not charged'">—</td>
                 }
               }
-              <td class="fst-num fst-total">{{ row.total === null ? '—' : php(row.total) }}</td>
+              <td class="fst-num fst-total">{{ php(row.total) }}</td>
             </tr>
           }
         </tbody>
@@ -64,7 +64,8 @@ export class FeeScheduleTable {
   protected readonly lines = FEE_LINES;
   protected readonly lineLabels = LINE_LABELS;
   protected readonly lineShort = LINE_SHORT;
-  protected readonly php = formatPHP;
+  /** "₱1,234.00", and "—" for a type with no fees (core/format/money.ts). */
+  protected readonly php = formatPeso;
 
   protected readonly rows = computed(() =>
     rowsFor(this.entries()).map((row) => {

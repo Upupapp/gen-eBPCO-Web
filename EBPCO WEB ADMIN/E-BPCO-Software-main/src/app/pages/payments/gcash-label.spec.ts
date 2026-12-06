@@ -131,3 +131,108 @@ describe('GCash payments: the Payments page', () => {
     expect(text).toContain('Turned on for testing: citizens pay on a test checkout; no money is charged.');
   }, MOUNT_BUDGET);
 });
+
+/**
+ * What a payment row reads (standards round, 6 Dec 2026): the status from
+ * `displayStatus` (ED-34: a rejected proof reads "Rejected", stored "Not Yet
+ * Available"), the day the citizen paid (ED-25) and the bank's reference
+ * (ED-30), with an older server's row (none of the three) still shown.
+ */
+describe('Payments page: status, date paid and bank reference', () => {
+  const MOUNT_BUDGET = 20_000;
+
+  const rejected: PaymentQueueRow = {
+    id: 'PAY-72', applicationId: 'APP-72', applicationReference: 'E-BPCO-2026-000072',
+    referenceNumber: 'BT-PROOF-72', applicantName: 'Juan S. Dela Cruz Jr.', applicantNameSort: 'Dela Cruz, Juan S. Jr.',
+    amountCentavos: 150_000, method: 'Bank Transfer', status: 'Not Yet Available', displayStatus: 'Rejected',
+    paidOn: '2026-11-04', bankReference: 'FT2611040001',
+    // 1:30 AM on Nov 5 in Manila, still Nov 4 in UTC.
+    submittedAt: '2026-11-04T17:30:00.000Z', officialReceiptNumber: null, proofDocumentId: null,
+  };
+  /** A row from a server older than the three fields. */
+  const older: PaymentQueueRow = {
+    id: 'PAY-73', applicationId: 'APP-73', applicationReference: 'E-BPCO-2026-000073',
+    referenceNumber: 'ONSITE-1793779254699', applicantName: 'Maria Santos', amountCentavos: 50_000,
+    method: 'Onsite', status: 'Paid', submittedAt: '2026-11-03T02:00:00.000Z',
+    officialReceiptNumber: 'OR-0012345', proofDocumentId: null,
+  };
+
+  function mount() {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [Payments],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_BASE_URL, useValue: '' },
+        { provide: StaffPaymentsApi, useValue: { queue: async () => ({ kind: 'ok', rows: [rejected, older] }) } },
+        {
+          provide: StaffFeeConfigApi,
+          useValue: { schedules: async () => ({ kind: 'unavailable' }), methods: async () => ({ kind: 'ok', methods: [] }) },
+        },
+        { provide: StaffApplicationsApi, useValue: { page: async () => ({ rows: [], nextCursor: null }) } },
+      ],
+    });
+    const session = TestBed.inject(SessionService);
+    (session as unknown as { _session: { set(v: unknown): void } })._session.set({
+      name: 'Cashier Tester', email: 'cashier@example.gov.ph', role: 'Super Admin', scopes: null,
+      assignedForms: null, accountId: 'a0000000-0000-4000-8000-000000000072', wireRoles: [], stages: null,
+      position: 'Super Admin',
+    });
+    const fixture = TestBed.createComponent(Payments);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  type Testable = {
+    openPayment(row: unknown): void;
+    backToQueue(): void;
+    queueTableRows(): { payment: PaymentQueueRow }[];
+    filteredQueueRows(): { payment: PaymentQueueRow }[];
+    searchTerm: { set(value: string): void };
+    verifyMessage(payment: PaymentQueueRow): string;
+  };
+
+  it('reads the display status and the Manila day on the list, and the date paid and bank reference on the payment', async () => {
+    const fixture = mount();
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const c = fixture.componentInstance as unknown as Testable;
+
+    const rows = [...el.querySelectorAll('tbody tr')];
+    const chip = rows[0].querySelector('.status-pill.tone-red');
+    expect(chip?.textContent?.trim()).toBe('Rejected');
+    expect(rows[0].textContent).toContain('Nov 5, 2026');
+    expect(rows[0].querySelector('[data-testid="bank-reference"]')?.textContent?.trim()).toBe('Bank reference FT2611040001');
+    expect(rows[1].querySelector('.status-pill.tone-green')?.textContent?.trim()).toBe('Paid');
+
+    c.openPayment(c.queueTableRows()[0]);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="date-paid"]')?.textContent?.trim()).toBe('Nov 4, 2026');
+    expect(el.querySelector('[data-testid="bank-reference"]')?.textContent?.trim()).toBe('FT2611040001');
+    expect(c.verifyMessage(rejected)).toBe(
+      'Confirms ₱1,500.00 received via Bank Transfer for E-BPCO-2026-000072, bank reference FT2611040001, paid on Nov 4, 2026.',
+    );
+
+    c.backToQueue();
+    c.openPayment(c.queueTableRows()[1]);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="date-paid"]')?.textContent?.trim()).toBe('—');
+    expect(el.querySelector('[data-testid="bank-reference"]')).toBeNull();
+  }, MOUNT_BUDGET);
+
+  it('finds a name word by word, in either order', async () => {
+    const fixture = mount();
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const c = fixture.componentInstance as unknown as Testable;
+
+    c.searchTerm.set('dela cruz juan');
+    expect(c.filteredQueueRows().map((r) => r.payment.id)).toEqual(['PAY-72']);
+    c.searchTerm.set('E-BPCO-2026-000073');
+    expect(c.filteredQueueRows().map((r) => r.payment.id)).toEqual(['PAY-73']);
+  }, MOUNT_BUDGET);
+});

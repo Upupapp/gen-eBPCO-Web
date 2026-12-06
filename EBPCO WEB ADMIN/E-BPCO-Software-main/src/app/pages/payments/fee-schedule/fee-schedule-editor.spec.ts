@@ -3,10 +3,10 @@ import { FeeSchedule, FeeScheduleEntry, StaffFeeConfigApi } from '../../../core/
 import { FILEABLE_PERMIT_TYPES } from '../../../core/domain/permit.model';
 import { ToastService } from '../../../shared/toast/toast.service';
 import { FeeScheduleEditor } from './fee-schedule-editor';
-import { localToday } from './fee-schedule-model';
+import { manilaToday } from '../../../core/format/date';
 
 /**
- * The "Change fees" dialog (2026-10-06). It replaced one that started empty
+ * The "Change Fees" dialog (2026-10-06). It replaced one that started empty
  * and added fees one at a time: publishing it as most people would have
  * filled it left every other permit type with no fees, so no application of
  * those types could be assessed.
@@ -75,7 +75,7 @@ describe('FeeScheduleEditor', () => {
     const { el, input, type, click } = render();
     type(input('Sign Permit, Filing Fee'), '');
     type(input('Sign Permit, Processing Fee'), '');
-    click('Next: review');
+    click('Next: Review');
     expect(el.textContent).toContain('Sign Permit');
     expect(el.textContent).toContain('has no fees');
     expect(el.textContent).not.toContain('What happens when you publish');
@@ -85,7 +85,7 @@ describe('FeeScheduleEditor', () => {
     const { el, fixture, input, type, click, published } = render();
     type(input('Fencing Permit, Structural Fee'), '6000');
     expect(el.textContent).toContain('1 fee different');
-    click('Next: review');
+    click('Next: Review');
 
     expect(el.textContent).toContain('Fencing Permit');
     expect(el.textContent).toContain('₱5,120.00');
@@ -95,7 +95,7 @@ describe('FeeScheduleEditor', () => {
     type(ordinance, 'Municipal Ordinance No. 2026-011');
 
     // Not without the confirmation.
-    click('Publish fee schedule');
+    click('Publish Fee Schedule');
     expect(published).toEqual([]);
     expect(el.textContent).toContain('Tick the box');
 
@@ -103,13 +103,14 @@ describe('FeeScheduleEditor', () => {
     confirm.checked = true;
     confirm.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    click('Publish fee schedule');
+    click('Publish Fee Schedule');
     await fixture.whenStable();
 
     expect(published).toHaveLength(1);
     const body = published[0] as { version: string; effectiveFrom: string; publishedBy: string; entries: FeeScheduleEntry[] };
     expect(body.version).toBe('2026.2');
-    expect(body.effectiveFrom).toBe(localToday());
+    // Today in Manila, whatever the browser's time zone (standards round, 6 Dec 2026).
+    expect(body.effectiveFrom).toBe(manilaToday());
     expect(body.publishedBy).toBe('Municipal Ordinance No. 2026-011');
     expect(body.entries).toHaveLength(ENTRIES.length);
     const structural = body.entries.find((e) => e.permitType === 'Fencing Permit' && e.line === 'structural');
@@ -121,10 +122,10 @@ describe('FeeScheduleEditor', () => {
 
   it('refuses a version name that already exists', () => {
     const { el, type, click } = render();
-    click('Next: review');
+    click('Next: Review');
     const version = [...el.querySelectorAll<HTMLInputElement>('.fse-field input')].find((i) => i.value === '2026.2')!;
     type(version, '2026.1');
-    click('Publish fee schedule');
+    click('Publish Fee Schedule');
     expect(el.textContent).toContain('Version "2026.1" already exists');
   });
 });

@@ -2,7 +2,9 @@ import { Component, OnInit, computed, inject, input, output, signal } from '@ang
 import { FeeLine, FEE_LINES } from '../../../core/api/staff-payments.api';
 import { FeeSchedule, StaffFeeConfigApi } from '../../../core/api/staff-fee-config.api';
 import { ToastService } from '../../../shared/toast/toast.service';
-import { formatDocDate, formatPHP } from '../../../shared/generated-document/doc-format';
+import { formatDate, manilaToday } from '../../../core/format/date';
+import { formatPeso } from '../../../core/format/money';
+import { plural, pluralWord } from '../../../core/format/plural';
 import {
   FeeChange,
   FeeGridInput,
@@ -13,7 +15,6 @@ import {
   entriesFrom,
   gridFrom,
   invalidCells,
-  localToday,
   parseAmount,
   rowTotal,
   rowsFor,
@@ -53,9 +54,13 @@ export class FeeScheduleEditor implements OnInit {
   protected readonly lines = FEE_LINES;
   protected readonly lineLabels = LINE_LABELS;
   protected readonly lineShort = LINE_SHORT;
-  protected readonly php = formatPHP;
-  protected readonly date = formatDocDate;
-  protected readonly today = localToday();
+  /** The house formats (core/format): "₱1,234.00" and "Nov 4, 2026" on screen. */
+  protected readonly php = formatPeso;
+  protected readonly date = formatDate;
+  protected readonly plural = plural;
+  protected readonly pluralWord = pluralWord;
+  /** Today in Manila, the day the server checks the start date against. */
+  protected readonly today = manilaToday();
 
   protected readonly base = computed(() => baseScheduleOf(this.schedules()));
   protected readonly baseEntries = computed(() => this.base()?.entries ?? []);
@@ -116,7 +121,7 @@ export class FeeScheduleEditor implements OnInit {
     const label = LINE_LABELS[this.fillLine()];
     this.toast.success(value === ''
       ? `${label} cleared for every permit type people can file.`
-      : `${label} set to ${formatPHP(parsed.kind === 'ok' ? parsed.centavos : 0)} for every permit type people can file.`);
+      : `${label} set to ${formatPeso(parsed.kind === 'ok' ? parsed.centavos : 0)} for every permit type people can file.`);
     this.fillAmount.set('');
   }
 
@@ -154,7 +159,7 @@ export class FeeScheduleEditor implements OnInit {
 
   protected wasText(permitType: string, line: FeeLine): string {
     const was = this.baseEntries().find((e) => e.permitType === permitType && e.line === line);
-    return was ? `Was ${formatPHP(was.amountCentavos)}` : 'Not charged before';
+    return was ? `Was ${formatPeso(was.amountCentavos)}` : 'Not charged before';
   }
 
   protected total(permitType: string): number {
@@ -218,7 +223,7 @@ export class FeeScheduleEditor implements OnInit {
   protected readonly startsToday = computed(() => this.effectiveFrom() === this.today);
 
   protected readonly effectSentence = computed(() => {
-    const when = this.startsToday() ? 'From today' : `From ${formatDocDate(this.effectiveFrom())}`;
+    const when = this.startsToday() ? 'From today' : `From ${formatDate(this.effectiveFrom())}`;
     const b = this.base();
     if (!b) return `${when}, every new assessment uses these fees.`;
     const until = this.startsToday() ? '' : ' (it stays in force until then)';
@@ -259,7 +264,7 @@ export class FeeScheduleEditor implements OnInit {
       });
       if (result.kind === 'done') {
         this.toast.success(
-          `Fee schedule ${result.schedule.version} published. It takes effect ${this.startsToday() ? 'today' : 'on ' + formatDocDate(this.effectiveFrom())}.`,
+          `Fee schedule ${result.schedule.version} published. It takes effect ${this.startsToday() ? 'today' : 'on ' + formatDate(this.effectiveFrom())}.`,
         );
         this.published.emit(result.schedule);
         return;

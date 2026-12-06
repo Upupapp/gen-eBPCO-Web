@@ -1,6 +1,6 @@
 <app-topbar
   title="Payments"
-  [crumb]="applicationId() ? 'Payment assessment' : activeTab() === 'transactions' && queueView() === 'detail' && selectedPayment() ? referenceText(selectedPayment()!) : null"
+  [crumb]="applicationId() ? 'Payment Assessment' :activeTab() === 'transactions' && queueView() === 'detail' && selectedPayment() ? referenceText(selectedPayment()!) : null"
   searchPlaceholder="Search by reference or name"
   [searchTerm]="searchTerm()"
   (searchChange)="searchTerm.set($event); onSearchChange()"
@@ -43,26 +43,26 @@
           <dl class="detail-fields">
             <div><dt>Fee schedule version</dt><dd>{{ order.feeScheduleVersion }}</dd></div>
             <div><dt>Assessed</dt><dd>{{ formatDateTime(order.assessedAt) }}</dd></div>
-            <div><dt>Due date</dt><dd>{{ order.dueDate ?? 'Not set' }}</dd></div>
+            <div><dt>Due date</dt><dd>{{ formatDate(order.dueDate) }}</dd></div>
           </dl>
           <div class="table-wrap">
             <table class="detail-table">
               <thead><tr><th>Line</th><th class="num">Amount</th></tr></thead>
               <tbody>
                 <!-- Only the fees that apply: a ₱0.00 line beside the real ones read as a charge (QA TC-05). -->
-                @if (order.filingCentavos > 0) { <tr><td>{{ lineLabel('filing') }}</td><td class="num">{{ formatPHP(order.filingCentavos) }}</td></tr> }
-                @if (order.processingCentavos > 0) { <tr><td>{{ lineLabel('processing') }}</td><td class="num">{{ formatPHP(order.processingCentavos) }}</td></tr> }
-                @if (order.architecturalCentavos > 0) { <tr><td>{{ lineLabel('architectural') }}</td><td class="num">{{ formatPHP(order.architecturalCentavos) }}</td></tr> }
-                @if (order.structuralCentavos > 0) { <tr><td>{{ lineLabel('structural') }}</td><td class="num">{{ formatPHP(order.structuralCentavos) }}</td></tr> }
-                @if (order.electricalCentavos > 0) { <tr><td>{{ lineLabel('electrical') }}</td><td class="num">{{ formatPHP(order.electricalCentavos) }}</td></tr> }
-                @if (order.othersCentavos > 0) { <tr><td>{{ lineLabel('others') }}</td><td class="num">{{ formatPHP(order.othersCentavos) }}</td></tr> }
-                <tr class="strong-cell"><td>Total amount due</td><td class="num">{{ formatPHP(order.totalCentavos) }}</td></tr>
+                @if (order.filingCentavos > 0) { <tr><td>{{ lineLabel('filing') }}</td><td class="num">{{ formatPeso(order.filingCentavos) }}</td></tr> }
+                @if (order.processingCentavos > 0) { <tr><td>{{ lineLabel('processing') }}</td><td class="num">{{ formatPeso(order.processingCentavos) }}</td></tr> }
+                @if (order.architecturalCentavos > 0) { <tr><td>{{ lineLabel('architectural') }}</td><td class="num">{{ formatPeso(order.architecturalCentavos) }}</td></tr> }
+                @if (order.structuralCentavos > 0) { <tr><td>{{ lineLabel('structural') }}</td><td class="num">{{ formatPeso(order.structuralCentavos) }}</td></tr> }
+                @if (order.electricalCentavos > 0) { <tr><td>{{ lineLabel('electrical') }}</td><td class="num">{{ formatPeso(order.electricalCentavos) }}</td></tr> }
+                @if (order.othersCentavos > 0) { <tr><td>{{ lineLabel('others') }}</td><td class="num">{{ formatPeso(order.othersCentavos) }}</td></tr> }
+                <tr class="strong-cell"><td>Total amount due</td><td class="num">{{ formatPeso(order.totalCentavos) }}</td></tr>
               </tbody>
             </table>
           </div>
 
           @if (canRecordPayment() && workspacePayments().length === 0) {
-            <button type="button" class="btn-primary" (click)="openPaymentForm()">Record onsite payment</button>
+            <button type="button" class="btn-primary" (click)="openPaymentForm()">Record Onsite Payment</button>
           }
         </div>
 
@@ -75,22 +75,30 @@
               <table class="detail-table">
                 <thead>
                   <tr>
-                    <th>Reference</th><th>Method</th><th class="num">Amount</th><th>Status</th><th>OR No.</th><th>Submitted</th><th>Action</th>
+                    <th>Reference</th><th>Method</th><th class="num">Amount</th><th>Status</th><th>OR no.</th><th>Date paid</th><th>Submitted</th><th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (p of workspacePayments(); track p.id) {
                     <tr>
-                      <td>{{ referenceText(p) }}</td>
+                      <td>
+                        <div class="cell-stack">
+                          <span>{{ referenceText(p) }}</span>
+                          @if (bankReferenceOf(p); as bankRef) {
+                            <span class="cell-sub" data-testid="bank-reference">Bank reference {{ bankRef }}</span>
+                          }
+                        </div>
+                      </td>
                       <td class="nowrap">
                         {{ p.method }}
                         @if (gcashTestMode(p)) {
                           <span class="status-pill warning test-mode-chip" data-testid="gcash-test-chip">Test mode</span>
                         }
                       </td>
-                      <td class="num">{{ formatPHP(p.amountCentavos) }}</td>
-                      <td><span class="status-pill" [class]="statusClass(p.status)">{{ p.status }}</span></td>
+                      <td class="num">{{ formatPeso(p.amountCentavos) }}</td>
+                      <td><span class="status-pill" [class]="paymentStatusTone(p)">{{ paymentStatusLabel(p) }}</span></td>
                       <td>{{ p.officialReceiptNumber ?? '—' }}</td>
+                      <td class="date">{{ paidOnText(p) }}</td>
                       <td class="date">{{ formatDateTime(p.submittedAt) }}</td>
                       <td>
                         <div class="txn-actions-cell">
@@ -127,7 +135,11 @@
         <!-- A Draft/Submitted/Approved assessment — being built up before an Order is issued. -->
         <div class="summary-card">
           <div class="card-head">
-            <h2>Assessment — {{ assessment.status }}</h2>
+            <!-- The status as a chip from the one status map (family "assessment"). -->
+            <div class="detail-title">
+              <h2>Assessment</h2>
+              <span class="status-pill" [class]="statusTone('assessment', assessment.status)" data-testid="assessment-status">{{ statusLabel('assessment', assessment.status) }}</span>
+            </div>
             <span class="muted-sub">Fee schedule version {{ assessment.feeScheduleVersion }}</span>
           </div>
 
@@ -163,7 +175,7 @@
               } @else {
                 <div class="fee-line fee-line--readonly">
                   <span class="fee-line-name">{{ lineLabel(line) }}</span>
-                  <span class="fee-line-amount-value">{{ formatPHP(+lineDrafts[line].amount * 100) }}</span>
+                  <span class="fee-line-amount-value">{{ lineAmountText(line) }}</span>
                   <span class="fee-line-basis-value">{{ lineDrafts[line].basis || 'No basis on file' }}</span>
                 </div>
               }
@@ -172,13 +184,13 @@
 
           <div class="fee-total">
             <span>Total</span>
-            <span>{{ formatPHP(assessment.totalCentavos) }}</span>
+            <span>{{ formatPeso(assessment.totalCentavos) }}</span>
           </div>
 
           <div class="assessment-actions">
             @if (assessment.status === 'Draft' && canEditAssessment()) {
               <button type="button" class="btn-primary" [disabled]="workspaceWorking()" (click)="submitAssessment()">
-                Submit for approval
+                Submit for Approval
               </button>
             }
             @if (assessment.status === 'Submitted' && canApproveAssessment()) {
@@ -202,7 +214,7 @@
               </label>
               <button type="button" class="btn-primary" [disabled]="workspaceWorking() || !orderDueDate" (click)="issueOrder()"
                 [attr.title]="orderDueDate ? null : 'Set the Payment due date first.'">
-                Issue order of payment
+                Issue Order of Payment
               </button>
               @if (!orderDueDate) {
                 <!-- The button was disabled with nothing saying why (6 Oct 2026 live test). -->
@@ -234,7 +246,7 @@
           }
           @if (canEditAssessment()) {
             <button type="button" class="btn-primary" [disabled]="workspaceWorking()" (click)="startAssessment()">
-              Start assessment
+              Start Assessment
             </button>
           }
         </div>
@@ -279,7 +291,7 @@
               (ngModelChange)="onQueueStatusChange()"
             >
               @for (opt of queueStatusOptions; track opt) {
-                <option [value]="opt">{{ opt }}</option>
+                <option [value]="opt">{{ opt === 'All' ? 'All' : statusLabel('payment', opt) }}</option>
               }
             </select>
             <button type="button" class="btn-outline" (click)="exportQueue()">
@@ -300,7 +312,7 @@
             <table>
               <thead>
                 <tr>
-                  <th>Application</th>
+                  <th>Application no.</th>
                   <th>Applicant</th>
                   <th>Reference</th>
                   <th class="num">Amount</th>
@@ -342,6 +354,10 @@
                     <td>
                       <div class="cell-stack">
                         <span class="nowrap">{{ referenceText(row.payment) }}</span>
+                        @if (bankReferenceOf(row.payment); as bankRef) {
+                          <!-- The bank's own reference for a transfer (owner decision ED-30). -->
+                          <span class="cell-sub" data-testid="bank-reference">Bank reference {{ bankRef }}</span>
+                        }
                         <span class="method-chips" [attr.title]="gcashLine(row.payment)">
                           <span class="status-pill neutral small category">{{ row.payment.method }}</span>
                           @if (gcashTestMode(row.payment)) {
@@ -350,11 +366,12 @@
                         </span>
                       </div>
                     </td>
-                    <td class="num">{{ formatPHP(row.payment.amountCentavos) }}</td>
+                    <td class="num">{{ formatPeso(row.payment.amountCentavos) }}</td>
                     <td>
-                      <span class="status-pill" [class]="statusClass(row.payment.status)">{{ row.payment.status }}</span>
+                      <span class="status-pill" [class]="paymentStatusTone(row.payment)">{{ paymentStatusLabel(row.payment) }}</span>
                     </td>
-                    <td class="date">{{ row.payment.submittedAt | slice: 0 : 10 | listDate }}</td>
+                    <!-- The Manila day it was submitted (the whole moment, not its first ten characters, which are the UTC day). -->
+                    <td class="date">{{ row.payment.submittedAt | listDate }}</td>
                     @if (queueHasActions()) {
                       <td (click)="$event.stopPropagation()">
                         <div class="txn-actions-cell">
@@ -389,13 +406,13 @@
           <div class="detail-head-text">
             <div class="detail-title">
               <h1>{{ paymentTitle(p) }}</h1>
-              <span class="status-pill" [class]="statusClass(p.status)">{{ p.status }}</span>
+              <span class="status-pill" [class]="paymentStatusTone(p)">{{ paymentStatusLabel(p) }}</span>
             </div>
             <p class="detail-subtitle">{{ p.applicantName }} · {{ p.applicationReference }}</p>
           </div>
           <div class="header-actions">
             <button type="button" class="btn-outline" (click)="openApplicationRecord(p.applicationId)">
-              View application
+              View Application
             </button>
           </div>
         </div>
@@ -405,11 +422,11 @@
             <!-- The amount is what this page is about: a hero, then the details. -->
             <div class="amount-hero">
               <span class="amount-hero-label">Amount</span>
-              <strong class="amount-hero-value">{{ formatPHP(p.amountCentavos) }}</strong>
+              <strong class="amount-hero-value">{{ formatPeso(p.amountCentavos) }}</strong>
               <span class="amount-hero-sub">{{ p.method }} · submitted {{ formatDateTime(p.submittedAt) }}</span>
             </div>
             <dl class="detail-fields">
-              <div><dt>Application</dt><dd>{{ p.applicationReference }}</dd></div>
+              <div><dt>Application no.</dt><dd>{{ p.applicationReference }}</dd></div>
               <div><dt>Reference</dt><dd>{{ referenceText(p) }}</dd></div>
               <div>
                 <dt>Method</dt>
@@ -420,7 +437,13 @@
                   }
                 </dd>
               </div>
-              <div><dt>OR no.</dt><dd>{{ p.officialReceiptNumber ?? 'Not yet verified' }}</dd></div>
+              <!-- The day the citizen says they paid (owner decision ED-25); "—" for a payment from before it was kept. -->
+              <div><dt>Date paid</dt><dd data-testid="date-paid">{{ paidOnText(p) }}</dd></div>
+              @if (bankReferenceOf(p); as bankRef) {
+                <!-- The bank's own reference, when the citizen gave one (owner decision ED-30). -->
+                <div><dt>Bank reference</dt><dd data-testid="bank-reference">{{ bankRef }}</dd></div>
+              }
+              <div><dt>OR no.</dt><dd>{{ p.officialReceiptNumber ?? '—' }}</dd></div>
             </dl>
 
             <div class="assessment-actions">
@@ -434,7 +457,7 @@
                 <span class="actions-spacer"></span>
               }
               @if (p.status === 'Pending Verification' && canVerifyPayment()) {
-                <button type="button" class="btn-primary" (click)="openVerify(p)">Verify payment</button>
+                <button type="button" class="btn-primary" (click)="openVerify(p)">Verify Payment</button>
                 <button type="button" class="btn-outline danger" (click)="openReject(p)">Reject</button>
               }
               @if (p.proofDocumentId) {
@@ -467,7 +490,7 @@
               <h3>Fees in force now</h3>
               @if (feeScheduleInForce(); as cur) {
                 <p class="fee-meta">
-                  Version <strong>{{ cur.version }}</strong> · since {{ formatDocDate(cur.effectiveFrom) }} ·
+                  Version <strong>{{ cur.version }}</strong> · since {{ formatDate(cur.effectiveFrom) }} ·
                   {{ cur.publishedBy ?? 'No ordinance named' }}
                 </p>
               } @else {
@@ -475,13 +498,13 @@
               }
             </div>
             @if (canConfigurePayments()) {
-              <button type="button" class="btn-primary" (click)="openFeeEditor()">Change fees</button>
+              <button type="button" class="btn-primary" (click)="openFeeEditor()">Change Fees</button>
             }
           </div>
 
           @if (feeScheduleScheduled(); as next) {
             <p class="fee-next">
-              Version <strong>{{ next.version }}</strong> takes over on {{ formatDocDate(next.effectiveFrom) }}.
+              Version <strong>{{ next.version }}</strong> takes over on {{ formatDate(next.effectiveFrom) }}.
               Until then, the fees below apply. Its fees are under All versions.
             </p>
           }
@@ -525,11 +548,12 @@
                 @for (s of schedules(); track s.version) {
                   <tr class="row-clickable" (click)="toggleSchedule(s.version)">
                     <td class="id-cell">{{ s.version }}</td>
-                    <td><span class="status-pill" [class]="statusClass(s.status)">{{ s.status }}</span></td>
-                    <td>{{ formatDocDate(s.effectiveFrom) }}</td>
-                    <td>{{ s.effectiveTo ? formatDocDate(s.effectiveTo) : '—' }}</td>
+                    <!-- A fee schedule's state is not a status-map family; its chip stays neutral, as it always read. -->
+                    <td><span class="status-pill neutral">{{ s.status }}</span></td>
+                    <td>{{ formatDate(s.effectiveFrom) }}</td>
+                    <td>{{ formatDate(s.effectiveTo) }}</td>
                     <td>{{ s.publishedBy ?? '—' }}</td>
-                    <td>{{ s.entries.length }}</td>
+                    <td>{{ formatCount(s.entries.length) }}</td>
                   </tr>
                   @if (expandedScheduleVersion() === s.version) {
                     <tr>
@@ -579,7 +603,7 @@
             <div class="table-wrap">
               <table>
                 <thead>
-                  <tr><th>Method</th><th>Instructions Shown to Applicant</th><th>Active</th><th></th></tr>
+                  <tr><th>Method</th><th>Instructions shown to applicant</th><th>Active</th><th></th></tr>
                 </thead>
                 <tbody>
                   @for (method of paymentMethods(); track method.method) {
@@ -637,10 +661,10 @@
                 <div><dt>Bank name</dt><dd>{{ bankInfo().bankName }}</dd></div>
                 <div><dt>Account name</dt><dd>{{ bankInfo().accountName }}</dd></div>
                 <div><dt>Account number</dt><dd>{{ bankInfo().accountNumber }}</dd></div>
-                <div><dt>Branch</dt><dd>{{ bankInfo().branch || 'Not provided' }}</dd></div>
+                <div><dt>Branch</dt><dd>{{ bankInfo().branch || '—' }}</dd></div>
               </dl>
               <p class="muted-sub">
-                Last updated {{ bankInfo().lastUpdated }} by {{ bankInfo().lastUpdatedBy }}
+                Last updated {{ formatDate(bankInfo().lastUpdated) }} by {{ bankInfo().lastUpdatedBy || '—' }}
               </p>
             } @else {
               <p class="muted-sub">Not yet configured.</p>
@@ -691,15 +715,15 @@
           <div class="table-wrap">
             <table>
               <thead>
-                <tr><th>Name</th><th>Position</th><th>Monthly Salary</th><th>Date Hired</th><th>Status</th><th>Action</th></tr>
+                <tr><th>Name</th><th>Position</th><th>Monthly salary</th><th>Date hired</th><th>Status</th><th>Action</th></tr>
               </thead>
               <tbody>
                 @for (staff of payrollRows(); track staff.id) {
                   <tr>
                     <td class="strong-cell">{{ staff.name }}</td>
                     <td>{{ staff.position }}</td>
-                    <td>{{ formatPHP(staff.monthlySalaryCentavos) }}</td>
-                    <td>{{ staff.dateHired ?? '—' }}</td>
+                    <td>{{ formatPeso(staff.monthlySalaryCentavos) }}</td>
+                    <td>{{ formatDate(staff.dateHired) }}</td>
                     <td>
                       <label class="toggle-switch">
                         <input type="checkbox" [checked]="staff.status === 'Active'" (change)="togglePayrollStatus(staff)" />
@@ -724,7 +748,7 @@
                 <form class="create-form" (ngSubmit)="savePayroll()">
                   <label>Name <input type="text" [(ngModel)]="payrollForm.name" name="name" required /></label>
                   <label>Position <input type="text" [(ngModel)]="payrollForm.position" name="position" required /></label>
-                  <label>Monthly Salary (₱) <input type="number" min="0" step="0.01" [(ngModel)]="payrollForm.monthlySalary" name="monthlySalary" /></label>
+                  <label>Monthly salary (₱) <input type="number" min="0" step="0.01" [(ngModel)]="payrollForm.monthlySalary" name="monthlySalary" /></label>
                   <label>Date hired <input type="date" [(ngModel)]="payrollForm.dateHired" name="dateHired" /></label>
                   <div class="modal-actions">
                     <button type="button" class="modal-btn neutral" (click)="cancelEditPayroll()">Cancel</button>
@@ -752,16 +776,17 @@
         verification step for cash across the counter.
       </p>
       @if (workspaceOrder(); as order) {
-        <p class="detail-total">Amount due: {{ formatPHP(order.totalCentavos) }}</p>
+        <p class="detail-total">Amount due: {{ formatPeso(order.totalCentavos) }}</p>
       }
       <form class="create-form" (ngSubmit)="submitPaymentForm()">
         <label>
-          Official receipt number
+          OR no.
           <input type="text" [(ngModel)]="paymentForm.officialReceiptNumber" name="orNumber" required />
         </label>
         <div class="modal-actions">
           <button type="button" class="modal-btn neutral" (click)="cancelPaymentForm()">Cancel</button>
-          <button type="submit" class="modal-btn confirm" [disabled]="workspaceWorking()">Record Payment</button>
+          <!-- The same words as the button that opened this form and its title (EV-13). -->
+          <button type="submit" class="modal-btn confirm" [disabled]="workspaceWorking()">Record Onsite Payment</button>
         </div>
       </form>
     </div>
@@ -774,7 +799,7 @@
     [message]="verifyMessage(t)"
     confirmLabel="Verify"
     tone="default"
-    reasonLabel="Official Receipt Number"
+    reasonLabel="OR no."
     reasonPlaceholder="As printed on the receipt, e.g. OR-2026-000123"
     [reasonMinLength]="1"
     [valueCheck]="officialReceiptProblem"
@@ -814,7 +839,7 @@
 @if (adjustTarget(); as target) {
   <app-confirm-dialog
     title="Undo this payment?"
-    [message]="'For ' + target.payment.applicationReference + ', ' + formatPHP(target.payment.amountCentavos) + '. Choose what happened.'"
+    [message]="'For ' + target.payment.applicationReference + ', ' + formatPeso(target.payment.amountCentavos) + '. Choose what happened.'"
     [confirmLabel]="target.type + ' Payment'"
     tone="danger"
     reasonLabel="Reason"
@@ -888,11 +913,12 @@
 @if (correctReceiptTarget(); as t) {
   <div class="modal-backdrop" (click)="cancelCorrectReceipt()">
     <div class="modal-box" (click)="$event.stopPropagation()">
-      <h2>Correct Official Receipt Number</h2>
+      <!-- The same words as the button that opens it. -->
+      <h2>Correct OR Number</h2>
       <p class="muted-sub">For {{ t.applicationReference }} — currently "{{ t.officialReceiptNumber }}".</p>
       <form class="create-form" (ngSubmit)="confirmCorrectReceipt()">
         <label>
-          Corrected OR number
+          Corrected OR no.
           <input type="text" [(ngModel)]="correctReceiptForm.officialReceiptNumber" name="orNumber" required />
         </label>
         <label>

@@ -16,6 +16,7 @@ import {
 } from '../../core/api/staff-payments.api';
 import { StaffFeeConfigApi } from '../../core/api/staff-fee-config.api';
 import { StaffApplicationsApi } from '../../core/api/staff-applications.api';
+import { statusTone } from '../../core/status/status-map';
 
 /**
  * Withdrawing an open assessment (ebpco-api 3f21cd3, 18 Nov 2026).
@@ -215,11 +216,16 @@ describe('Payments — Withdraw Assessment in the Assessment Workspace', () => {
   const withdrawButton = (el: HTMLElement) =>
     el.querySelector<HTMLButtonElement>('[data-testid="withdraw-assessment"]');
 
+  /** The open assessment's status chip (status map, family "assessment"); null when none is open. */
+  const statusChip = (el: HTMLElement) => el.querySelector<HTMLElement>('[data-testid="assessment-status"]');
+  const assessmentStatus = (el: HTMLElement) => statusChip(el)?.textContent?.trim() ?? null;
+
   for (const status of ['Draft', 'Submitted', 'Approved'] as const) {
     it(`is offered on a ${status} assessment, as a plain (archive) button with a Title Case label`, async () => {
       const fixture = mount({ officer: superAdmin, status });
       const el = await settle(fixture);
-      expect(el.textContent).toContain(`Assessment — ${status}`);
+      expect(assessmentStatus(el)).toBe(status);
+      expect(statusChip(el)?.classList).toContain(statusTone('assessment', status));
       const button = withdrawButton(el);
       expect(button?.textContent?.trim()).toBe('Withdraw Assessment');
       expect(button?.classList).toContain('archive');
@@ -229,13 +235,13 @@ describe('Payments — Withdraw Assessment in the Assessment Workspace', () => {
 
   it('is not offered to an officer without staff:assess (an Auditor)', async () => {
     const el = await settle(mount({ officer: auditor }));
-    expect(el.textContent).toContain('Assessment — Submitted');
+    expect(assessmentStatus(el)).toBe('Submitted');
     expect(withdrawButton(el)).toBeNull();
   }, MOUNT_BUDGET);
 
   it('follows the team rule: not a member it is not assigned to; yes to its preparer and the team lead', async () => {
     let el = await settle(mount({ officer: assessor(MEMBER, 'member'), responsibility: takenByPreparer }));
-    expect(el.textContent).toContain('Assessment — Submitted');
+    expect(assessmentStatus(el)).toBe('Submitted');
     expect(withdrawButton(el)).toBeNull();
 
     el = await settle(mount({ officer: assessor(PREPARER, 'member'), responsibility: takenByPreparer }));
@@ -278,10 +284,10 @@ describe('Payments — Withdraw Assessment in the Assessment Workspace', () => {
     expect(withdraw).toHaveBeenCalledWith(ASSESSMENT_ID, 'The structural fee used the wrong floor area.');
     expect(success).toHaveBeenCalledWith('Assessment withdrawn. It is kept on record; a new one can be drafted.');
     expect(el.querySelector('[role="alertdialog"]')).toBeNull();
-    // The workspace was read again: no open assessment, and Start assessment is back.
-    expect(el.textContent).not.toContain('Assessment — Approved');
+    // The workspace was read again: no open assessment, and Start Assessment is back.
+    expect(assessmentStatus(el)).toBeNull();
     expect(el.querySelector('[data-testid="assessment-withdrawn-note"]')?.textContent).toContain('kept on record as Withdrawn');
-    expect(el.textContent).toContain('Start assessment');
+    expect(el.textContent).toContain('Start Assessment');
   }, MOUNT_BUDGET);
 
   it('shows a refusal in the error toast and the assessment as it now stands', async () => {
@@ -301,7 +307,7 @@ describe('Payments — Withdraw Assessment in the Assessment Workspace', () => {
     const el = await settle(fixture);
 
     expect(error).toHaveBeenCalledWith(detail);
-    expect(el.textContent).not.toContain('Assessment — Approved');
+    expect(assessmentStatus(el)).toBeNull();
   }, MOUNT_BUDGET);
 
   it('says so plainly when the API does not have the route yet', async () => {
@@ -320,14 +326,14 @@ describe('Payments — Withdraw Assessment in the Assessment Workspace', () => {
   it('shows another officer’s withdrawal live, on the next payments pulse, without a reload', async () => {
     const fixture = mount({ officer: superAdmin, status: 'Submitted' });
     let el = await settle(fixture);
-    expect(el.textContent).toContain('Assessment — Submitted');
+    expect(assessmentStatus(el)).toBe('Submitted');
 
     // The lead withdrew it from their own screen.
     open = null;
     await TestBed.inject(LiveRefresh).pulse(new Set(['payments']));
     el = await settle(fixture);
 
-    expect(el.textContent).not.toContain('Assessment — Submitted');
+    expect(assessmentStatus(el)).toBeNull();
     expect(el.querySelector('[data-testid="assessment-withdrawn-note"]')).not.toBeNull();
     expect(withdraw).not.toHaveBeenCalled();
   }, MOUNT_BUDGET);
@@ -342,5 +348,22 @@ describe('Payments — Withdraw Assessment in the Assessment Workspace', () => {
     await TestBed.inject(LiveRefresh).pulse(new Set(['payments']));
     await settle(fixture);
     expect(page.lineDrafts['filing'].amount).toBe('2000.00');
+  }, MOUNT_BUDGET);
+
+  it('refuses a cleared amount box or 3 decimals rather than saving 0 or rounding (ED-28)', async () => {
+    const fixture = mount({ officer: superAdmin, status: 'Draft' });
+    await settle(fixture);
+    const error = vi.spyOn(TestBed.inject(ToastService), 'error');
+    const page = fixture.componentInstance as unknown as {
+      lineDrafts: Record<string, { amount: unknown; basis: string; included: boolean }>;
+      saveLine(line: string): Promise<void>;
+    };
+    // The mock has no setAssessmentLine: reaching the server would throw.
+    page.lineDrafts['filing'].amount = null; // a cleared number box
+    await page.saveLine('filing');
+    page.lineDrafts['filing'].amount = 12.345;
+    await page.saveLine('filing');
+    expect(error).toHaveBeenCalledTimes(2);
+    expect(error.mock.calls[0][0]).toContain('no more than 2 decimals');
   }, MOUNT_BUDGET);
 });

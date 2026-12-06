@@ -17,10 +17,11 @@ import {
 import { PermitType } from './permit.model';
 import { PaymentConfigStore } from './payment-config-store';
 import { AuditEvent } from './audit.model';
-
-function formatDate(d: Date): string {
-  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-}
+// The house date ("Nov 4, 2026", the Manila day) and peso ("₱1,234.00")
+// formats (standards round, 6 Dec 2026): this demo store used its own
+// "04 Nov 2026" and an ungrouped "₱1234.00".
+import { formatDate } from '../format/date';
+import { formatPeso } from '../format/money';
 
 function addDays(base: Date, days: number): Date {
   const d = new Date(base);
@@ -502,7 +503,7 @@ export class AssessmentStore {
       assessment.applicationId,
       actor,
       role,
-      `${method} payment of ₱${(amountCentavos / 100).toFixed(2)} recorded (${ref}) against assessment ${assessment.id}`,
+      `${method} payment of ${formatPeso(amountCentavos)} recorded (${ref}) against assessment ${assessment.id}`,
     );
     return txn;
   }

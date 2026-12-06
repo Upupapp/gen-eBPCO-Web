@@ -7,10 +7,7 @@ import {
 } from './payment-config.model';
 import { FEE_RULES, FeeRule, feeMatrixFor, feeRulesForPermitType } from './fee-rule.model';
 import { PermitType } from './permit.model';
-
-function formatDate(d: Date): string {
-  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-}
+import { manilaToday } from '../format/date';
 
 /**
  * Super Admin Configuration — the single place fee rules and payment
@@ -83,7 +80,9 @@ export class PaymentConfigStore {
   ): string | null {
     const current = this._feeRules().find((r) => r.id === id && r.active);
     if (!current) return null;
-    const today = formatDate(new Date());
+    // Stored as the Manila day "YYYY-MM-DD", the shape the seeded rules use;
+    // screens format it (core/format/date.ts), never the store.
+    const today = manilaToday();
     const newId = `${this.rootIdFor(id)}-v${current.version + 1}-${this.nextRuleSeq++}`;
     const next: FeeRule = {
       ...current,
@@ -119,7 +118,7 @@ export class PaymentConfigStore {
   updateBankInfo(patch: Omit<OfficeBankInfo, 'lastUpdated' | 'lastUpdatedBy'>, actor: string): void {
     this._bankInfo.set({
       ...patch,
-      lastUpdated: formatDate(new Date()),
+      lastUpdated: manilaToday(),
       lastUpdatedBy: actor,
     });
   }

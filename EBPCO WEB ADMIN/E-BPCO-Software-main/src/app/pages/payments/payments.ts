@@ -1,8 +1,10 @@
 import { applicantLabel, businessNameOf } from '../../core/domain/applicant-label';
-import { formatDateTime, manilaDay } from '../../core/format/date';
+import { formatDate, formatDateTime, manilaDay } from '../../core/format/date';
+import { formatCount, formatPeso, parsePeso } from '../../core/format/money';
+import { plural } from '../../core/format/plural';
+import { statusLabel, statusTone } from '../../core/status/status-map';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { SlicePipe } from '@angular/common';
 import { ListDatePipe } from '../../shared/utils/list-date.pipe';
 import { OverlayModule } from '@angular/cdk/overlay';
 import { Router } from '@angular/router';
@@ -53,35 +55,32 @@ import { ApplicantPhotoService } from '../../shared/avatar/applicant-photo.servi
 import { onTick } from '../../core/session/live-refresh';
 import { workStateFor } from '../../core/domain/teams';
 import { officialReceiptProblem } from '../../core/domain/official-receipt';
-import { formatDocDate } from '../../shared/generated-document/doc-format';
 import { FeeScheduleEditor } from './fee-schedule/fee-schedule-editor';
 import { FeeScheduleTable } from './fee-schedule/fee-schedule-table';
+import { LINE_LABELS } from './fee-schedule/fee-schedule-model';
 
 type PaymentsTab = 'transactions' | 'fee-schedule' | 'configuration';
 type ConfigSubTab = 'payment-methods' | 'bank-information' | 'payroll';
 
-function formatPHP(centavos: number | null): string {
-  if (centavos === null) return '—';
-  return `₱${(centavos / 100).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/**
+ * What any payment row on this page may carry beyond its stored status: the
+ * queue row has all of it; the application detail's own payment list (the
+ * Assessment Workspace) has none yet, so it borrows the queue's copy.
+ */
+interface PaymentFacts {
+  readonly id: string;
+  readonly status: string;
+  readonly displayStatus?: string | null;
+  readonly paidOn?: string | null;
+  readonly bankReference?: string | null;
 }
-
-
-function statusClass(status: string): string {
-  return status.toLowerCase().replace(/[\s_]+/g, '-');
-}
-
-const LINE_LABELS: Record<FeeLine, string> = {
-  filing: 'Filing Fee',
-  processing: 'Processing Fee',
-  architectural: 'Architectural Fee',
-  structural: 'Structural Fee',
-  electrical: 'Electrical Fee',
-  others: 'Other Fees',
-};
 
 interface PaymentRow {
   readonly payment: PaymentQueueRow;
+  /** The display name, "Juan S. Dela Cruz Jr.". */
   readonly applicant: string;
+  /** The sorted name, "Dela Cruz, Juan S. Jr.": what the export carries (API change 5). */
+  readonly applicantSort: string;
   readonly applicantHasPhoto: boolean;
   readonly businessName: string;
   readonly permitType: string;
@@ -134,7 +133,6 @@ const WITHDRAW_REASON_MAX = 2000;
     Avatar,
     Pagination,
     FormsModule,
-    SlicePipe,
     ConfirmDialog,
     OverlayModule,
     DocumentPreview,
@@ -179,12 +177,67 @@ export class Payments {
     });
   }
 
-  protected formatPHP = formatPHP;
-  protected formatDateTime = formatDateTime;
-  protected statusClass = statusClass;
+  /** The house peso, date and count formats (core/format): "₱1,234.00", "Nov 4, 2026", "1,234". */
+  protected readonly formatPeso = formatPeso;
+  protected readonly formatDate = formatDate;
+  protected readonly formatDateTime = formatDateTime;
+  protected readonly formatCount = formatCount;
+  /** Status chips read their label and colour from the one status map (GET /public/status-map). */
+  protected readonly statusLabel = statusLabel;
+  protected readonly statusTone = statusTone;
   protected readonly feeLines = FEE_LINES;
   protected lineLabel(line: FeeLine): string {
     return LINE_LABELS[line];
+  }
+
+  /** A line's amount as saved ("₱1,200.00"); the draft holds what the server last sent. */
+  protected lineAmountText(line: FeeLine): string {
+    return formatPeso(parsePeso(this.lineDrafts[line].amount));
+  }
+
+  // ---- What a payment row reads (standards round, 6 Dec 2026) --------------
+
+  /**
+   * The queue's copy of each payment, by id. The application detail behind the
+   * Assessment Workspace does not send `displayStatus`, `paidOn` or
+   * `bankReference` yet; the queue does, so a workspace row borrows them.
+   */
+  private readonly queueRowById = computed(() => new Map(this.queueRows().map((row) => [row.id, row])));
+
+  private factsOf(payment: PaymentFacts): PaymentFacts {
+    const queued = this.queueRowById().get(payment.id);
+    // Only a copy that agrees on the stored status: a queue read from before
+    // the latest change must not lend an old "Rejected".
+    return queued && queued.status === payment.status ? queued : payment;
+  }
+
+  /**
+   * The status a payment READS (ED-34, API change 3): "Rejected" for a
+   * rejected proof the server keeps as "Not Yet Available". Filtering and the
+   * action rules stay on the stored `status`; an older server sends no
+   * `displayStatus`, and the stored status is shown.
+   */
+  protected paymentStatusKey(payment: PaymentFacts): string {
+    return payment.displayStatus ?? this.factsOf(payment).displayStatus ?? payment.status;
+  }
+
+  protected paymentStatusLabel(payment: PaymentFacts): string {
+    return statusLabel('payment', this.paymentStatusKey(payment));
+  }
+
+  protected paymentStatusTone(payment: PaymentFacts): string {
+    return statusTone('payment', this.paymentStatusKey(payment));
+  }
+
+  /** "Date paid": the day the citizen says they paid (owner decision ED-25), "—" when not on record. */
+  protected paidOnText(payment: PaymentFacts): string {
+    return formatDate(payment.paidOn ?? this.factsOf(payment).paidOn);
+  }
+
+  /** "Bank reference": the bank's own reference for a transfer (owner decision ED-30); null when none was given. */
+  protected bankReferenceOf(payment: PaymentFacts): string | null {
+    const reference = payment.bankReference ?? this.factsOf(payment).bankReference;
+    return reference?.trim() || null;
   }
 
   // ---- Permissions ---------------------------------------------------------
@@ -290,15 +343,13 @@ export class Payments {
    * could once read no Completed application, so every finished payment read
    * "—" / "Not provided"; the row does not depend on the list either way.
    */
-  private applicationLabel(payment: PaymentQueueRow): {
-    applicant: string;
-    applicantHasPhoto: boolean;
-    businessName: string;
-    permitType: string;
-  } {
+  private applicationLabel(payment: PaymentQueueRow): Omit<PaymentRow, 'payment'> {
     const ctx = this.store.getApplicationContext(payment.applicationId);
+    const applicant = payment.applicantName || ctx?.applicant || '—';
     return {
-      applicant: payment.applicantName || ctx?.applicant || '—',
+      applicant,
+      // An older server sends no sorted name: the display name stands in.
+      applicantSort: payment.applicantNameSort?.trim() || applicant,
       applicantHasPhoto: payment.applicantHasPhoto ?? ctx?.applicantHasPhoto ?? false,
       businessName: applicantLabel({ businessName: businessNameOf(payment.businessName) ?? ctx?.businessLabel }),
       permitType: ctx?.permitType ?? '—',
@@ -490,15 +541,21 @@ export class Payments {
     const assessment = this.workspaceAssessment();
     if (!assessment || !this.canEditAssessment()) return;
     const draft = this.lineDrafts[line];
-    const pesos = Number(draft.amount);
-    if (!Number.isFinite(pesos) || pesos < 0) {
-      this.toast.error('Enter a valid, non-negative amount.');
+    // The one amount parser (ED-28): a cleared box is not 0, and 3 or more
+    // decimals are refused rather than rounded, the same rule as the fee
+    // schedule. The number box hands over a number, or null when cleared.
+    const amountCentavos = parsePeso(draft.amount);
+    if (amountCentavos === null) {
+      this.toast.error(
+        `Enter the ${this.lineLabel(line)} in pesos, with no more than 2 decimals, like 500 or 1200.50. ` +
+          'Type 0 if nothing is charged.',
+      );
       return;
     }
     this.workspaceWorking.set(true);
     try {
       const result = await this.paymentsApi.setAssessmentLine(assessment.id, line, {
-        amountCentavos: Math.round(pesos * 100),
+        amountCentavos,
         included: draft.included,
         basis: draft.basis.trim(),
       });
@@ -579,7 +636,7 @@ export class Payments {
 
   protected withdrawMessage(assessment: Assessment): string {
     return (
-      `This ${assessment.status} assessment (${formatPHP(assessment.totalCentavos)}) is kept on record as Withdrawn, ` +
+      `This ${statusLabel('assessment', assessment.status)} assessment (${formatPeso(assessment.totalCentavos)}) is kept on record as Withdrawn, ` +
       'with your reason and your name. It no longer counts, and a new assessment can be drafted for this application.'
     );
   }
@@ -775,7 +832,7 @@ export class Payments {
     return paymentMethodText(payment.method, payment.referenceNumber);
   }
 
-  /** The reference as the Cashier reads it: "Onsite · OR No. at verification", never "ONSITE-<ms>". */
+  /** The reference as the Cashier reads it: "Onsite · OR no. at verification", never "ONSITE-<ms>". */
   protected referenceText(payment: { referenceNumber: string; officialReceiptNumber?: string | null }): string {
     return paymentReferenceText(payment.referenceNumber, payment.officialReceiptNumber);
   }
@@ -792,14 +849,20 @@ export class Payments {
 
   /** What the verify dialog says it confirms; a GCash payment says so once, with its test mode and reference. */
   protected verifyMessage(payment: PaymentQueueRow): string {
-    const amount = this.formatPHP(payment.amountCentavos);
+    const amount = formatPeso(payment.amountCentavos);
     if (payment.method === GCASH_METHOD) {
       const test = this.gcashTestMode(payment) ? ' (test mode)' : '';
       const ref = payment.referenceNumber?.trim();
       return `Confirms ${amount} paid through GCash${test} for ${payment.applicationReference}`
         + `${ref ? `, reference ${ref}` : ''}.`;
     }
-    return `Confirms ${amount} received via ${payment.method} for ${payment.applicationReference}.`;
+    // The bank's reference and the day the citizen says they paid, when on
+    // record (ED-25, ED-30): what the cashier matches against the bank statement.
+    const bankReference = this.bankReferenceOf(payment);
+    const paidOn = payment.paidOn ?? this.factsOf(payment).paidOn;
+    return `Confirms ${amount} received via ${payment.method} for ${payment.applicationReference}`
+      + `${bankReference ? `, bank reference ${bankReference}` : ''}`
+      + `${paidOn ? `, paid on ${formatDate(paidOn)}` : ''}.`;
   }
 
   /** The Configuration tab's name for a server payment-methods row: GCash says it is in test mode. */
@@ -863,16 +926,25 @@ export class Payments {
     })),
   );
 
+  /**
+   * Word by word (API change 5): "juan dela cruz" and "dela cruz juan" both
+   * find "Juan S. Dela Cruz", as a reference number still finds its payment.
+   * Every word typed has to appear somewhere in the row.
+   */
   protected readonly filteredQueueRows = computed(() => {
-    const term = this.searchTerm().trim().toLowerCase();
-    if (!term) return this.queueTableRows();
-    return this.queueTableRows().filter(
-      (r) =>
-        r.payment.referenceNumber.toLowerCase().includes(term) ||
-        r.payment.applicationReference.toLowerCase().includes(term) ||
-        r.applicant.toLowerCase().includes(term) ||
-        r.businessName.toLowerCase().includes(term),
-    );
+    const words = this.searchTerm().trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (words.length === 0) return this.queueTableRows();
+    return this.queueTableRows().filter((r) => {
+      const haystack = [
+        r.payment.referenceNumber,
+        r.payment.applicationReference,
+        r.applicant,
+        r.applicantSort,
+        r.businessName,
+        r.payment.bankReference ?? '',
+      ].join(' ').toLowerCase();
+      return words.every((word) => haystack.includes(word));
+    });
   });
 
   protected readonly pagedQueueRows = computed(() => {
@@ -1208,7 +1280,6 @@ export class Payments {
 
   // ---- Changing fees: see fee-schedule/fee-schedule-editor.ts --------------
 
-  protected readonly formatDocDate = formatDocDate;
   protected readonly showFeeEditor = signal(false);
   protected readonly feeScheduleInForce = computed(() => this.schedules().find((s) => s.status === 'In force') ?? null);
   protected readonly feeScheduleScheduled = computed(() => this.schedules().find((s) => s.status === 'Scheduled') ?? null);
@@ -1345,12 +1416,12 @@ export class Payments {
     }
     const { bankName, accountName, accountNumber, branch } = this.bankInfoForm;
     if (!bankName.trim() || !accountName.trim() || !accountNumber.trim()) {
-      this.toast.error('Bank Name, Account Name, and Account Number are required.');
+      this.toast.error('Enter the bank name, account name and account number.');
       return;
     }
     this.paymentConfig.updateBankInfo(
       { bankName: bankName.trim(), accountName: accountName.trim(), accountNumber: accountNumber.trim(), branch: branch.trim() },
-      this.session.name() || 'Super Admin',
+      this.session.personName() || 'Super Admin',
     );
     this.editingBankInfo.set(false);
     this.toast.success('Bank information saved (local only — not sent anywhere real; see the note above).');
@@ -1397,16 +1468,24 @@ export class Payments {
     const id = this.editingPayrollId();
     if (!id) return;
     if (!this.payrollForm.name.trim() || !this.payrollForm.position.trim()) {
-      this.toast.error('Name and Position are required.');
+      this.toast.error('Enter the name and position.');
       return;
     }
-    const actor = this.session.name() || 'Super Admin';
+    // The one amount parser: blank is "no salary on record"; anything else
+    // must be pesos with at most 2 decimals, never rounded silently. The
+    // number box hands over a number, or null when cleared.
+    const salaryInput: unknown = this.payrollForm.monthlySalary;
+    const salaryBlank = salaryInput === null || salaryInput === undefined || String(salaryInput).trim() === '';
+    const monthlySalaryCentavos = salaryBlank ? null : parsePeso(String(salaryInput));
+    if (!salaryBlank && monthlySalaryCentavos === null) {
+      this.toast.error('Enter the monthly salary in pesos, with no more than 2 decimals, like 25000 or 25000.50.');
+      return;
+    }
+    const actor = this.session.personName() || 'Super Admin';
     const patch = {
       name: this.payrollForm.name.trim(),
       position: this.payrollForm.position.trim(),
-      monthlySalaryCentavos: this.payrollForm.monthlySalary
-        ? Math.round(Number(this.payrollForm.monthlySalary) * 100)
-        : null,
+      monthlySalaryCentavos,
       dateHired: this.payrollForm.dateHired || null,
     };
     if (id === 'new') {
@@ -1425,7 +1504,7 @@ export class Payments {
       return;
     }
     const nextStatus = staff.status === 'Active' ? 'Inactive' : 'Active';
-    this.payrollStore.setStaffStatus(staff.id, nextStatus, this.session.name() || 'Super Admin');
+    this.payrollStore.setStaffStatus(staff.id, nextStatus, this.session.personName() || 'Super Admin');
     this.toast.success(`"${staff.name}" marked ${nextStatus}.`);
   }
 
@@ -1443,16 +1522,20 @@ export class Payments {
       'payments',
       rows.map((r) => ({
         'Payment ID': r.payment.id,
-        Application: r.payment.applicationReference,
-        Applicant: r.applicant,
+        'Application no.': r.payment.applicationReference,
+        // The sorted name, so the spreadsheet sorts by last name (API change 5).
+        Applicant: r.applicantSort,
         'Applying as': r.businessName,
-        Amount: formatPHP(r.payment.amountCentavos),
+        Amount: formatPeso(r.payment.amountCentavos),
         Method: r.payment.method,
-        Status: r.payment.status,
-        'OR No.': r.payment.officialReceiptNumber ?? '',
-        'Submitted At': r.payment.submittedAt,
+        Status: this.paymentStatusLabel(r.payment),
+        'OR no.': r.payment.officialReceiptNumber ?? '',
+        // Days and moments as machine-readable text, so the columns sort.
+        'Date paid': r.payment.paidOn ?? '',
+        'Bank reference': r.payment.bankReference?.trim() ?? '',
+        'Submitted at': r.payment.submittedAt,
       })),
     );
-    this.toast.success(`Exported ${rows.length} payment${rows.length === 1 ? '' : 's'}.`);
+    this.toast.success(`Exported ${plural(rows.length, 'payment')}.`);
   }
 }

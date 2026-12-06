@@ -9,7 +9,7 @@
   >
     <header class="fse-head">
       <div>
-        <h2 id="fse-title">Change fees</h2>
+        <h2 id="fse-title">Change Fees</h2>
         <p class="fse-sub">
           @if (base(); as b) {
             Starting from version <strong>{{ b.version }}</strong>, the fees
@@ -59,7 +59,7 @@
             />
           </span>
           <button type="button" class="fse-btn fse-btn--ghost" (click)="applyFill()">Apply</button>
-          <button type="button" class="fse-btn fse-btn--link" (click)="reset()">Undo all changes</button>
+          <button type="button" class="fse-btn fse-btn--link" (click)="reset()">Undo All Changes</button>
         </div>
 
         <div class="fse-grid-wrap">
@@ -126,7 +126,7 @@
             @if (missing().length > 0) {
               <p>
                 <strong>{{ missing().join(', ') }}</strong>
-                {{ missing().length === 1 ? 'has' : 'have' }} no fees. Applications of that type could not be assessed.
+                {{ pluralWord(missing().length, 'has', 'have') }} no fees. Applications of that type could not be assessed.
                 Enter at least one fee, or 0 if it is free.
               </p>
             }
@@ -221,17 +221,17 @@
         @if (changes().length === 0) {
           No changes yet
         } @else {
-          {{ changes().length }} {{ changes().length === 1 ? 'fee' : 'fees' }} different
+          {{ plural(changes().length, 'fee') }} different
         }
       </span>
       <div class="fse-actions">
         @if (step() === 'fees') {
           <button type="button" class="fse-btn fse-btn--ghost" (click)="close()">Cancel</button>
-          <button type="button" class="fse-btn fse-btn--primary" (click)="next()">Next: review</button>
+          <button type="button" class="fse-btn fse-btn--primary" (click)="next()">Next: Review</button>
         } @else {
-          <button type="button" class="fse-btn fse-btn--ghost" [disabled]="publishing()" (click)="back()">Back to fees</button>
+          <button type="button" class="fse-btn fse-btn--ghost" [disabled]="publishing()" (click)="back()">Back to Fees</button>
           <button type="button" class="fse-btn fse-btn--primary" [disabled]="publishing()" (click)="publish()">
-            {{ publishing() ? 'Publishing…' : 'Publish fee schedule' }}
+            {{ publishing() ? 'Publishing…' : 'Publish Fee Schedule' }}
           </button>
         }
       </div>

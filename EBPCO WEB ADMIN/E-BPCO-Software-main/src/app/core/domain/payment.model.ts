@@ -46,13 +46,14 @@ export function isOnsitePlaceholder(reference: string | null | undefined): boole
 }
 
 /**
- * A payment's reference as staff read it: "Onsite · OR No. at verification"
+ * A payment's reference as staff read it: "Onsite · OR no. at verification"
  * (or the OR number once recorded) in place of the stand-in "ONSITE-1793779254699"
- * (design review, 4 Nov 2026); any real reference as it is.
+ * (design review, 4 Nov 2026); any real reference as it is. "OR no." is the
+ * house label for the receipt number (standards round, EV-25).
  */
 export function paymentReferenceText(reference: string, officialReceiptNumber: string | null | undefined): string {
   if (!isOnsitePlaceholder(reference)) return reference;
-  return officialReceiptNumber ? `Onsite · OR No. ${officialReceiptNumber}` : 'Onsite · OR No. at verification';
+  return officialReceiptNumber ? `Onsite · OR no. ${officialReceiptNumber}` : 'Onsite · OR no. at verification';
 }
 
 export type PaymentTransactionStatus = 'Pending Verification' | 'Verified' | 'Rejected' | 'Voided';
