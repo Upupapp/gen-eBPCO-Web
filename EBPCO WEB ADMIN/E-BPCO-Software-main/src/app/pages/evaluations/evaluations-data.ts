@@ -1,4 +1,5 @@
 import { assignedToLabel } from '../../core/domain/responsibility';
+import { manilaDay } from '../../core/format/date';
 import { KpiIllustration, KpiTone } from '../../shared/kpi-card/kpi-card';
 import { requirementsFor } from '../../core/domain/requirements-catalog';
 import { departmentName } from '../../core/domain/department.model';
@@ -177,7 +178,8 @@ export function buildEvalRows(rows: EvaluationQueueRow[], stageKey: EvalTypeKey)
       businessId: r.businessId ?? '',
       businessName: r.businessName ?? '—',
       type: permitType,
-      dateSubmitted: r.submittedAt ? r.submittedAt.slice(0, 10) : '—',
+      // The Manila day: the UTC day is the day before between midnight and 8 AM (30 Nov 2026).
+      dateSubmitted: r.submittedAt ? submittedDay(r.submittedAt) : '—',
       officer: appStage !== null && r.nextStage === appStage ? assignedToLabel(r.responsibility) : '—',
       status: STAGE_STATUS[stage],
       stage,
@@ -270,3 +272,9 @@ export const STAGE_TABS: { key: Stage; label: string; icon: string }[] = [
   { key: 'returned', label: 'Returned', icon: 'alert-triangle' },
   { key: 'passed', label: 'Passed', icon: 'check-circle' },
 ];
+
+/** A submitted moment as its YYYY-MM-DD day in Manila time; text that is not a moment is cut to its date part as before. */
+export function submittedDay(submittedAt: string): string {
+  const at = new Date(submittedAt);
+  return Number.isNaN(at.getTime()) ? submittedAt.slice(0, 10) : manilaDay(at);
+}

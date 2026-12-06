@@ -1,5 +1,5 @@
 import { EvaluationDecision, EvaluationQueueRow } from '../../core/api/staff-evaluations.api';
-import { buildEvalRows, buildEvalTypeCards } from './evaluations-data';
+import { buildEvalRows, buildEvalTypeCards, submittedDay } from './evaluations-data';
 
 function makeRow(overrides: Partial<EvaluationQueueRow> = {}): EvaluationQueueRow {
   return {
@@ -105,5 +105,15 @@ describe('evaluations-data — applications with no recorded stage', () => {
       const ids = buildEvalRows([unknown], key).map((r) => r.id);
       expect(ids).not.toContain('SRV-1');
     }
+  });
+});
+
+describe('Evaluations: the submitted day is the Manila day (30 Nov 2026)', () => {
+  it('reads a moment filed at 1:40 AM Manila time as that day, not the UTC day before', () => {
+    expect(submittedDay('2026-11-29T17:40:00.000Z')).toBe('2026-11-30');
+    expect(submittedDay('2026-11-30T03:00:00Z')).toBe('2026-11-30');
+  });
+  it('keeps a plain day as it is', () => {
+    expect(submittedDay('2026-11-30')).toBe('2026-11-30');
   });
 });
