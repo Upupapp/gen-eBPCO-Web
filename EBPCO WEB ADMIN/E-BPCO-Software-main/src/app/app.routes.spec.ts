@@ -1,5 +1,7 @@
+import { TestBed } from '@angular/core/testing';
 import { Route } from '@angular/router';
 import { routes } from './app.routes';
+import { IS_PLATFORM_CONSOLE } from './core/config/tenant.config';
 
 // Canonical routes this consolidation introduced — every one must resolve
 // under the single guarded AdminLayout parent, not a second `/tenant` tree.
@@ -39,10 +41,20 @@ function findAdminLayoutRoute(): Route {
 }
 
 describe('app.routes root', () => {
-  it('sends the bare sign-in link to /login, where the welcome intro plays', () => {
+  it('sends the bare sign-in link to /login, where the welcome intro plays (the console host to /platform)', () => {
     const root = routes.find((r) => r.path === '' && r.pathMatch === 'full');
-    expect(root?.redirectTo).toBe('login');
     expect(root?.loadComponent).toBeFalsy();
+    // A function since the one-deploy console (tenant.config.ts): which page
+    // depends on the host the bundle was loaded from.
+    const redirect = root?.redirectTo;
+    expect(typeof redirect).toBe('function');
+    const on = (isConsole: boolean): unknown => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [{ provide: IS_PLATFORM_CONSOLE, useValue: isConsole }] });
+      return TestBed.runInInjectionContext(() => (typeof redirect === 'function' ? redirect({} as never) : redirect));
+    };
+    expect(on(false)).toBe('login');
+    expect(on(true)).toBe('platform');
   });
 });
 
